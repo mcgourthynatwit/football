@@ -427,10 +427,10 @@ export function creditLimit(l: League, o: OwnerState): number {
 // ---------- season boundaries ----------
 
 /** endSeason, owner mode: close the books, then a forced sale if you're broke. Returns true if the league forces a sale. */
-export function closeOwnerSeason(l: League, result: string): boolean {
+export function closeOwnerSeason(l: League, champion: boolean): boolean {
   const o = ownerOf(l);
   if (!o) return false;
-  if (result === 'Champion') o.titleSeason = l.season;
+  if (champion) o.titleSeason = l.season;
   const floor = Math.round(l.cap * O.salaryFloor) - (o.cost.players ?? 0);
   if (floor > 0) {
     spend(o, 'players', floor);

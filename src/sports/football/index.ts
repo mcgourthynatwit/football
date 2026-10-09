@@ -5,7 +5,13 @@ import { athleticScore } from './combine';
 import { ATTR_LABELS, ATTRS, POSITIONS, type FootballAttr } from './keys';
 import { BODY, createPlayer, generateDraftClass } from './gen';
 import { STRONG_NOTES, WEAK_NOTES } from './notes';
+import { STAFF } from './staff-defs';
+import { makeSchedule } from './schedule';
+import { seasonAwards } from './awards';
+import { createSim } from './match';
+import { emptyLine } from './match/game';
 import { aiPlan, defaultPlan } from './plan';
+import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
 import {
   DRAFT_VALUE,
@@ -18,6 +24,7 @@ import {
   ROSTER_TEMPLATE,
   SPECIALISTS,
   STARTERS,
+  STRUCTURE,
   STRENGTH_WEIGHT,
   TRADE_VALUE,
 } from './rules';
@@ -29,6 +36,7 @@ export const football = defineSport({
   attrLabels: ATTR_LABELS,
   physical: PHYSICAL,
   overallWeights: POS_WEIGHTS,
+  structure: STRUCTURE,
   rosterTemplate: ROSTER_TEMPLATE,
   starters: STARTERS,
   peakAge: PEAK_AGE,
@@ -45,6 +53,10 @@ export const football = defineSport({
   bodyNorms: BODY,
   athleticScore,
   archetypes: ARCHETYPES,
+  staff: STAFF,
   gen: { createPlayer, draftClass: generateDraftClass },
+  season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
+  match: { create: createSim },
+  stats: { empty: emptyLine },
   plans: { initial: defaultPlan, ai: aiPlan },
 });

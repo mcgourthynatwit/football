@@ -6,8 +6,33 @@
 // adding a sport widens them, and the compiler then flags core code that assumed one sport's keys.
 
 import type { Archetype } from './archetypes';
+import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
-import type { GamePlan, League, Player, Team } from './types';
+import type { BoxScore, DecisionRecord, Game, GamePlan, League, Player, StatLine, Team } from './types';
+
+/** How far a team went in the postseason: the label history shows, the deepest round played (0 = missed), the title. */
+export interface PostseasonResult {
+  label: string;
+  depth: number;
+  champion: boolean;
+}
+
+export interface AwardResult {
+  id: string; // the SeasonHistory key
+  label: string;
+  playerId: number | undefined;
+}
+
+/** What core needs from a running match: play it out, then book the result. */
+export interface MatchSim {
+  readonly score: [number, number];
+  readonly ot: boolean;
+  readonly box: BoxScore;
+  readonly log: string[];
+  readonly decisions: DecisionRecord[];
+  readonly injuries: readonly { pid: number; weeks: number; desc: string }[];
+  simToEnd(): void;
+}
 
 export interface NewPlayerOptions {
   potential?: number;
@@ -22,6 +47,9 @@ export interface SportKeys {}
 type Keys = SportKeys[keyof SportKeys];
 export type Pos = Keys extends { pos: infer P extends string } ? P : never;
 export type Attr = Keys extends { attr: infer A extends string } ? A : never;
+/** Coaching chairs and the two sides of the game (football: offense, defense). */
+export type StaffRole = Keys extends { role: infer R extends string } ? R : never;
+export type Side = Keys extends { side: infer S extends string } ? S : never;
 
 export interface Sport {
   id: string;
@@ -32,6 +60,11 @@ export interface Sport {
   physical: readonly Attr[];
   /** Position overall = weighted average of these attributes (PLAN §2.2: one universal vector, weighted per position). */
   overallWeights: Readonly<Record<Pos, Readonly<Partial<Record<Attr, number>>>>>;
+  /** League shape: how many clubs, and each club's conference and division by its index. */
+  structure: {
+    teams: number;
+    group(index: number): { conf: number; div: number };
+  };
   /** Roster shape: the roster a club carries by position, and how many of each start. */
   rosterTemplate: PosTable;
   starters: PosTable;
@@ -64,11 +97,31 @@ export interface Sport {
     createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, target: number, age: number, opts?: NewPlayerOptions): Player;
     draftClass(sport: Sport, rng: Rng, startId: number, strength: number): Player[];
   };
+  /** The season's shape: the schedule, the postseason (started after the regular season, advanced weekly), and awards. */
+  season: {
+    schedule(l: League, rng: Rng): Game[];
+    /** Postseason rounds; the last is the final. */
+    postseasonRounds: number;
+    startPostseason(l: League): void;
+    /** Schedules the next round once this one is played; true when the final is done. */
+    advancePostseason(l: League): boolean;
+    postseasonResult(l: League, teamId: number): PostseasonResult;
+    roundName(l: League, round: number): string;
+    awards(l: League): AwardResult[];
+  };
+  /** The match engine for a scheduled game. */
+  match: {
+    create(l: League, g: Game, opts: { interactive: boolean; recordLog: boolean; playCalls?: boolean }): MatchSim;
+  };
+  /** A blank player stat line (the shape the match engine's box score uses). */
+  stats: { empty(): StatLine };
   /** Game plans: a new team's, and an AI staff's plan for its personnel. */
   plans: {
     initial(): GamePlan;
     ai(l: League, team: Team): GamePlan;
   };
+  /** The coaching staff: roles, sides, archetypes, schemes and role tables (staff/model.ts). */
+  staff: StaffSpec;
   /** Derived by defineSport: each position's weighted attributes, in weight-table order. */
   keyAttrs: Readonly<Record<Pos, readonly Attr[]>>;
   /** Derived by defineSport: an attribute's index in `attrs`. */

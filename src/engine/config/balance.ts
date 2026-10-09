@@ -15,14 +15,12 @@ export const CONFIG = {
     minSalaryCap: 1_300,
     tradeDeadlineWeek: 9, // trades allowed through this week
     regularWeeks: 18,
-    playoffTeamsPerConf: 7,
     vetBonusShare: 0.3, // share of AAV paid as prorated signing bonus
     maxProrationYears: 5,
     scoutPointsPerWeek: 6,
     scoutPointsPreDraft: 40,
     interviewCost: 2,
     newsMax: 300, // news items kept (newest first)
-    teams: 32,
     draftRounds: 7,
     seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },

@@ -1,7 +1,8 @@
 import { Check, ChevronDown, ChevronLeft, ChevronRight, FastForward, Minus, Pause, Play, SkipForward, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applyGame, createSim, userGameThisWeek } from '../../engine/season/flow';
+import { applyGame, userGameThisWeek } from '../../engine/season/flow';
+import { createSim } from '../../sports/football/match';
 import { OFF_CALLS, OFF_LABEL } from '../../sports/football/match/calls';
 import type { Decision, DecisionOption, GameSim } from '../../sports/football/match/game';
 import { liveLine, pregameLine, spreadFor, type Line } from '../../sports/football/match/line';

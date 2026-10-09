@@ -52,7 +52,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   const tune: GenTuning = { ...defaultTuning(), ...opts.tuning };
   const sp = sportOf({ sport: opts.sport });
   const ln = leagueName(rng.fork('name'));
-  const ids = teamIdentities(rng.fork('teams'), CONFIG.league.teams);
+  const ids = teamIdentities(rng.fork('teams'), sp.structure.teams);
   const teams: Team[] = ids.map((idn, i) => {
     const [c1, c2] = teamColors(rng.fork('color', i));
     const climate = rng.weighted(['warm', 'mild', 'cold'] as const, [1, 1.2, 1]);
@@ -63,8 +63,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       abbrev: idn.abbrev,
       color1: c1,
       color2: c2,
-      conf: (i < 16 ? 0 : 1) as 0 | 1,
-      div: (Math.floor(i / 4) % 4) as 0 | 1 | 2 | 3,
+      ...sp.structure.group(i),
       roof: rng.chance(climate === 'cold' ? 0.3 : 0.18) ? 'dome' : 'open',
       climate,
       depth: emptyDepth(sp),
@@ -203,7 +202,7 @@ function initialContract(sp: Sport, rng: Rng, p: Player, season: number) {
   if (p.experience <= C.rookieMaxExp && p.age <= C.rookieMaxAge) {
     const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), C.slotRange[0], C.slotRange[1]);
     const aav = rookieSalary(pick);
-    const early = pick <= M.rookieBonusShare.earlyRounds * CONFIG.league.teams;
+    const early = pick <= M.rookieBonusShare.earlyRounds * sp.structure.teams;
     const c = makeContract(aav, M.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
     c.yearsLeft = Math.max(1, M.rookieYears - p.experience);
     return c;

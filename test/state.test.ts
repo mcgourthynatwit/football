@@ -10,8 +10,8 @@ import { signPlayer } from '../src/engine/offseason/market';
 import { computeStandings } from '../src/engine/season/standings';
 import { perceivedStrengthRank } from '../src/engine/trade/trade';
 import { winProb } from '../src/sports/football/match/wp';
-import { simCoaching } from '../src/engine/staff/staff';
 import { useStore } from '../src/store/store';
+import { simCoaching } from '../src/sports/football/match/coaching';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

@@ -17,7 +17,8 @@ import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, create
 import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { startOwner } from '../src/engine/owner/owner';
-import { advance, applyCutDown, applyGame, createSim, jobOffers, rosterLimitProblem, takeJob, userGameThisWeek } from '../src/engine/season/flow';
+import { advance, applyCutDown, applyGame, jobOffers, rosterLimitProblem, takeJob, userGameThisWeek } from '../src/engine/season/flow';
+import { createSim } from '../src/sports/football/match';
 import type { GameSim } from '../src/sports/football/match/game';
 import type { League } from '../src/engine/types';
 

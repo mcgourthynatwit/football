@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarPlus, ClipboardList, UserMinus, UserPlus } from 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CONFIG } from '../../engine/config/balance';
-import { ASSISTANT_ROLES, coachArchetype, POS_COACH, ROLE_LABEL, ROLE_SHORT, schemeById, schemeFit, sideOf } from '../../sports/football/staff-defs';
+import { ASSISTANT_ROLES, coachArchetype, POS_COACH, ROLE_LABEL, ROLE_SHORT, schemeById, sideOf, STAFF } from '../../sports/football/staff-defs';
 import {
   applyExtend,
   applyFire,
@@ -22,7 +22,7 @@ import {
   teamSchemes,
 } from '../../engine/staff/staff';
 import { applyUserCoach, applyUserSchemes, buildLeft, buildProblem, canChangeSchemes, defaultBuild, isCoachMode, userCoach, type CoachBuild } from '../../engine/staff/user-coach';
-import { STAFF_ROLES, type League, type Player, type Staffer, type StaffRole } from '../../engine/types';
+import type { League, Player, Staffer, StaffRole } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { CoachBuilder } from '../components/CoachBuilder';
 import { ArchBadge, CoachGrade, CoachName, FitBadge, SchemeLabel, SkillGrade } from '../components/Staff';
@@ -31,6 +31,8 @@ import { archetypeEst, money, pname, rosterFitEst, teamName } from '../view';
 import { TeamSwatch } from '../components/bits';
 import { TeamShell } from './TeamPages';
 import { football } from '../../sports/football';
+import { schemeFit } from '../../engine/staff/model';
+import { STAFF_ROLES } from '../../sports/football/keys';
 
 const yrs = (n: number) => `${n} yr`;
 
@@ -672,7 +674,7 @@ function SystemsButton({ l, me }: { l: League; me: Staffer }) {
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
   const [open, setOpen] = useState(false);
-  const cur: CoachBuild = { arch: me.arch, off: me.schemes!.off, def: me.schemes!.def, tactics: me.tactics, develop: me.develop, lead: me.lead };
+  const cur: CoachBuild = { arch: me.arch, schemes: { ...me.schemes! }, tactics: me.tactics, develop: me.develop, lead: me.lead };
   const [build, setBuild] = useState<CoachBuild>(cur);
   const can = canChangeSchemes(l);
   return (
@@ -696,7 +698,7 @@ function SystemsButton({ l, me }: { l: League; me: Staffer }) {
             <Button
               variant="primary"
               onClick={() => {
-                const err = act((lg) => applyUserSchemes(lg, build.off, build.def));
+                const err = act((lg) => applyUserSchemes(lg, build.schemes));
                 if (typeof err === 'string') notify(err);
                 setOpen(false);
               }}
@@ -715,8 +717,8 @@ function TakeOverCard({ l }: { l: League }) {
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
   const [open, setOpen] = useState(false);
-  const [build, setBuild] = useState<CoachBuild>(defaultBuild);
-  const problem = buildProblem(build);
+  const [build, setBuild] = useState<CoachBuild>(() => defaultBuild(STAFF));
+  const problem = buildProblem(STAFF, build);
   const hc = staffOf(l, l.userTeamId, 'hc');
   return (
     <Card title="You're the head coach now">
@@ -733,7 +735,7 @@ function TakeOverCard({ l }: { l: League }) {
         <Modal title="Build your head coach" width="max-w-5xl" onClose={() => setOpen(false)}>
           <CoachBuilder l={l} teamId={l.userTeamId} value={build} onChange={setBuild} />
           <div className="mt-4 flex items-center justify-end gap-2">
-            {buildLeft(build) > 0 && <span className="mr-auto text-[13px] text-warn">{buildLeft(build)} points unspent</span>}
+            {buildLeft(STAFF, build) > 0 && <span className="mr-auto text-[13px] text-warn">{buildLeft(STAFF, build)} points unspent</span>}
             <Button onClick={() => setOpen(false)}>Cancel</Button>
             <Button
               variant="primary"

@@ -1,19 +1,19 @@
-// Coach mode: the user is the head coach who also runs the front office. He's a Staffer in his team's `hc`
-// chair (flagged `user`), built from a pool of skill points: an archetype (its tier costs points), the offensive
-// and defensive systems he installs, and his three skills. He's never fired, aged, poached or paid off by the
+// Coach mode: the user is the head coach who also runs the front office. He's a Staffer in his team's head
+// chair (flagged `user`), built from a pool of skill points: an archetype (its tier costs points), the system he
+// installs on each side of the game, and his three skills. He's never fired, aged, poached or paid off by the
 // carousel, and he follows the user to a new job.
 import { CONFIG } from '../config/balance';
-import type { League, Staffer } from '../types';
-import { COACH_ARCHETYPES, coachArchetype, DEF_SCHEMES, OFF_SCHEMES, schemeById } from '../../sports/football/staff-defs';
-import { applyFire, staffOf, SKILLS, type Skill } from './staff';
+import type { League, Side, Staffer } from '../types';
 import { addNews } from '../news';
+import { sportOf } from '../sport';
+import { coachArchetype, schemeById, schemesFor, type CoachArchetype, type StaffSpec } from './model';
+import { applyFire, staffOf, SKILLS, type Skill } from './staff';
 
 const U = CONFIG.staff.userCoach;
 
 export interface CoachBuild {
   arch: string;
-  off: string; // offensive scheme id
-  def: string; // defensive scheme id
+  schemes: Record<Side, string>; // the scheme id he installs on each side
   tactics: number;
   develop: number;
   lead: number;
@@ -22,49 +22,57 @@ export interface CoachBuild {
 export const isCoachMode = (l: League) => (l.mode ?? 'coach') === 'coach';
 
 /** Every archetype is open to the user, whatever chairs it's drawn for at generation. */
-export const USER_ARCHETYPES = COACH_ARCHETYPES;
+export const userArchetypes = (st: StaffSpec): readonly CoachArchetype[] => st.archetypes;
 
-export function archCost(archId: string): number {
-  const a = coachArchetype(archId);
+export function archCost(st: StaffSpec, archId: string): number {
+  const a = coachArchetype(st, archId);
   return a ? U.archCost[a.tier] : 0;
 }
 
-export function buildSpent(b: CoachBuild): number {
-  return SKILLS.reduce((sum, k) => sum + (b[k] - U.base), 0) + archCost(b.arch);
+export function buildSpent(st: StaffSpec, b: CoachBuild): number {
+  return SKILLS.reduce((sum, k) => sum + (b[k] - U.base), 0) + archCost(st, b.arch);
 }
 
-export const buildLeft = (b: CoachBuild) => U.points - buildSpent(b);
+export const buildLeft = (st: StaffSpec, b: CoachBuild) => U.points - buildSpent(st, b);
 
 /** An even, pro-tier build that spends every point. */
-export function defaultBuild(): CoachBuild {
+export function defaultBuild(st: StaffSpec): CoachBuild {
   const each = Math.floor(U.points / SKILLS.length);
-  const b: CoachBuild = { arch: 'journeyman', off: OFF_SCHEMES[0]!.id, def: DEF_SCHEMES[0]!.id, tactics: U.base + each, develop: U.base + each, lead: U.base + each };
-  b.tactics += U.points - buildSpent(b);
+  const schemes = Object.fromEntries(st.sides.map((sd) => [sd, schemesFor(st, sd)[0]!.id])) as Record<Side, string>;
+  const b: CoachBuild = { arch: st.fallbackArchetype, schemes, tactics: U.base + each, develop: U.base + each, lead: U.base + each };
+  b.tactics += U.points - buildSpent(st, b);
   return b;
 }
 
 /** Highest `k` can go in this build (the skill cap, or what the points left allow). */
-export function skillRoom(b: CoachBuild, k: Skill): number {
-  return Math.min(U.max, b[k] + buildLeft(b));
+export function skillRoom(st: StaffSpec, b: CoachBuild, k: Skill): number {
+  return Math.min(U.max, b[k] + buildLeft(st, b));
 }
 
-export function buildProblem(b: CoachBuild): string | null {
-  if (!coachArchetype(b.arch)) return 'Pick an archetype.';
-  if (schemeById(b.off)?.side !== 'off') return 'Pick an offensive scheme.';
-  if (schemeById(b.def)?.side !== 'def') return 'Pick a defensive scheme.';
+/** Why a set of schemes isn't valid (one per side, each of that side), or null. */
+function schemesProblem(st: StaffSpec, schemes: Record<Side, string>): string | null {
+  for (const sd of st.sides) if (schemeById(st, schemes[sd])?.side !== sd) return `Pick ${/^[aeiou]/.test(st.sideAdjective[sd]) ? 'an' : 'a'} ${st.sideAdjective[sd]} scheme.`;
+  return null;
+}
+
+export function buildProblem(st: StaffSpec, b: CoachBuild): string | null {
+  if (!coachArchetype(st, b.arch)) return 'Pick an archetype.';
+  const schemes = schemesProblem(st, b.schemes);
+  if (schemes) return schemes;
   for (const k of SKILLS) if (!Number.isInteger(b[k]) || b[k] < U.base || b[k] > U.max) return `Each skill must be between ${U.base} and ${U.max}.`;
-  if (buildLeft(b) < 0) return `That build is ${-buildLeft(b)} points over.`;
+  if (buildLeft(st, b) < 0) return `That build is ${-buildLeft(st, b)} points over.`;
   return null;
 }
 
 export function userCoach(l: League): Staffer | null {
-  const s = staffOf(l, l.userTeamId, 'hc');
+  const s = staffOf(l, l.userTeamId, sportOf(l).staff.head);
   return s?.user ? s : null;
 }
 
 /** The user's own pay: a typical head coach's salary, from the same staff budget. */
 export function userCoachSalary(l: League): number {
-  return Math.round((CONFIG.staff.salary.base.hc * l.cap) / CONFIG.league.cap / 10) * 10;
+  const st = sportOf(l).staff;
+  return Math.round((st.salary[st.head] * l.cap) / CONFIG.league.cap / 10) * 10;
 }
 
 function splitName(name: string): { first: string; last: string } {
@@ -77,22 +85,23 @@ function splitName(name: string): { first: string; last: string } {
 export function applyUserCoach(l: League, b: CoachBuild): string | null {
   if (!isCoachMode(l)) return 'Only a head coach and GM builds his own coach.';
   if (!l.staff || !l.teams[l.userTeamId]) return 'No team to coach.';
-  const problem = buildProblem(b);
+  const st = sportOf(l).staff;
+  const problem = buildProblem(st, b);
   if (problem) return problem;
   if (userCoach(l)) return 'You already run this staff.';
-  if (staffOf(l, l.userTeamId, 'hc')) applyFire(l, l.userTeamId, 'hc', { quiet: true, noBuyout: true });
+  if (staffOf(l, l.userTeamId, st.head)) applyFire(l, l.userTeamId, st.head, { quiet: true, noBuyout: true });
   const s: Staffer = {
     id: l.nextStaffId!++,
     ...splitName(l.coach.name),
-    role: 'hc',
+    role: st.head,
     age: l.coach.age,
     arch: b.arch,
     tactics: b.tactics,
     develop: b.develop,
     lead: b.lead,
-    fourth: 'normal',
+    ...st.userCoach,
     user: true,
-    schemes: { off: b.off, def: b.def },
+    schemes: { ...b.schemes },
     teamId: l.userTeamId,
     salary: userCoachSalary(l),
     yearsLeft: 0,
@@ -101,7 +110,7 @@ export function applyUserCoach(l: League, b: CoachBuild): string | null {
     record: [],
   };
   l.staff[s.id] = s;
-  l.teams[l.userTeamId]!.staff = { ...l.teams[l.userTeamId]!.staff, hc: s.id };
+  l.teams[l.userTeamId]!.staff = { ...l.teams[l.userTeamId]!.staff, [st.head]: s.id };
   return null;
 }
 
@@ -110,24 +119,27 @@ export function canChangeSchemes(l: League): boolean {
   return l.phase !== 'regular' && l.phase !== 'playoffs' && !l.live;
 }
 
-export function applyUserSchemes(l: League, off: string, def: string): string | null {
+export function applyUserSchemes(l: League, schemes: Record<Side, string>): string | null {
   const s = userCoach(l);
   if (!s) return 'You are not the head coach.';
   if (!canChangeSchemes(l)) return 'Schemes can only change in the offseason.';
-  if (schemeById(off)?.side !== 'off' || schemeById(def)?.side !== 'def') return 'Pick an offensive and a defensive scheme.';
-  if (s.schemes?.off === off && s.schemes.def === def) return null;
-  s.schemes = { off, def };
-  addNews(l, `You're installing the ${schemeById(off)!.name} offense and the ${schemeById(def)!.name} defense.`, 'transaction', 'clipboard');
+  const st = sportOf(l).staff;
+  const problem = schemesProblem(st, schemes);
+  if (problem) return problem;
+  if (st.sides.every((sd) => s.schemes?.[sd] === schemes[sd])) return null;
+  s.schemes = { ...schemes };
+  addNews(l, `You're installing ${st.sides.map((sd) => `the ${schemeById(st, schemes[sd])!.name} ${st.sideNoun[sd]}`).join(' and ')}.`, 'transaction', 'clipboard');
   return null;
 }
 
 /** A new job: the user's coach leaves his old chair empty (the carousel fills it) and replaces the new team's head coach. */
 export function moveUserCoach(l: League, fromTeamId: number, toTeamId: number) {
-  const s = staffOf(l, fromTeamId, 'hc');
+  const head = sportOf(l).staff.head;
+  const s = staffOf(l, fromTeamId, head);
   if (!s?.user) return;
-  delete l.teams[fromTeamId]!.staff!.hc;
-  if (staffOf(l, toTeamId, 'hc')) applyFire(l, toTeamId, 'hc', { quiet: true, noBuyout: true });
+  delete l.teams[fromTeamId]!.staff![head];
+  if (staffOf(l, toTeamId, head)) applyFire(l, toTeamId, head, { quiet: true, noBuyout: true });
   s.teamId = toTeamId;
   s.since = l.season;
-  l.teams[toTeamId]!.staff = { ...l.teams[toTeamId]!.staff, hc: s.id };
+  l.teams[toTeamId]!.staff = { ...l.teams[toTeamId]!.staff, [head]: s.id };
 }

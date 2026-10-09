@@ -53,8 +53,13 @@ export const ATTR_LABELS: Record<FootballAttr, string> = {
   kac: 'Kick Accuracy',
 };
 
+/** Coaching chairs: head coach, coordinators, position coaches (staff-defs.ts). */
+export const STAFF_ROLES = ['hc', 'oc', 'dc', 'qb', 'skill', 'ol', 'dl', 'db'] as const;
+export type FootballRole = (typeof STAFF_ROLES)[number];
+export type FootballSide = 'off' | 'def';
+
 declare module '../../engine/sport' {
   interface SportKeys {
-    football: { pos: FootballPos; attr: FootballAttr };
+    football: { pos: FootballPos; attr: FootballAttr; role: FootballRole; side: FootballSide };
   }
 }

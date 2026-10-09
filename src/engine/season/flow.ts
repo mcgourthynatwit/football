@@ -22,14 +22,10 @@ import { applyScoutYear, applyStaffClubScouts } from '../scouts';
 import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, isOwnerMode, openOwnerProjects, openOwnerYear } from '../owner/owner';
 import { clearPerceptionCache, MEDIA, perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
-import { sportOf } from '../sport';
+import { sportOf, type MatchSim, type PostseasonResult, type Sport } from '../sport';
 import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
-import { buildSimTeam, gameWeather } from '../../sports/football/match/build';
-import { emptyLine, GameSim } from '../../sports/football/match/game';
-import { NO_USER, type Game, type League, type Player, type StatLine } from '../types';
-import { computeAwards } from '../../sports/football/awards';
-import { makeSchedule } from '../../sports/football/schedule';
-import { computeStandings, pct, playoffSeeds, rankTeams, recordStr } from './standings';
+import { NO_USER, type Game, type League, type Player, type SeasonHistory, type StatLine } from '../types';
+import { computeStandings, pct, rankTeams, recordStr } from './standings';
 import { addNews } from '../news';
 
 const L = CONFIG.league;
@@ -63,32 +59,12 @@ export function nextUserGame(l: League): Game | undefined {
   return l.games.filter((g) => isUserGame(l, g) && !g.played).sort((a, b) => a.week - b.week)[0];
 }
 
-export function createSim(l: League, g: Game, opts: { interactive: boolean; recordLog: boolean; playCalls?: boolean }): GameSim {
-  const r = rngFor(l, 'game', g.id);
-  const home = l.teams[g.home]!;
-  const away = l.teams[g.away]!;
-  const playoff = !!g.playoffRound;
-  g.weather = g.weather ?? (g.neutral ? 'dome' : gameWeather(r.fork('wx'), home, g.week));
-  return new GameSim({
-    home: buildSimTeam(l, home, r.fork('home'), { isUser: g.home === l.userTeamId, playoff }),
-    away: buildSimTeam(l, away, r.fork('away'), { isUser: g.away === l.userTeamId, playoff }),
-    rng: r.fork('sim'),
-    weather: g.weather,
-    neutral: g.neutral,
-    playoff,
-    recordLog: opts.recordLog,
-    interactive: opts.interactive,
-    playCalls: opts.playCalls,
-  });
-}
+const statKeys = new WeakMap<Sport, (keyof StatLine)[]>();
+const keysOf = (sp: Sport) => statKeys.get(sp) ?? statKeys.set(sp, Object.keys(sp.stats.empty()) as (keyof StatLine)[]).get(sp)!;
 
-const STAT_KEYS = Object.keys(emptyLine()) as (keyof StatLine)[];
-
-function addStats(target: StatLine, src: StatLine) {
-  for (const k of STAT_KEYS) target[k] += src[k];
-}
-
-export function applyGame(l: League, g: Game, sim: GameSim) {
+export function applyGame(l: League, g: Game, sim: MatchSim) {
+  const sp = sportOf(l);
+  const keys = keysOf(sp);
   g.played = true;
   g.score = [sim.score[0], sim.score[1]];
   g.ot = sim.ot;
@@ -102,9 +78,9 @@ export function applyGame(l: League, g: Game, sim: GameSim) {
     if (!p) continue;
     const line = sim.box.players[Number(pidStr)]!;
     if (!g.playoffRound) {
-      const st = (p.stats[l.season] ??= { ...emptyLine(), teamId: p.teamId ?? -1 });
+      const st = (p.stats[l.season] ??= { ...sp.stats.empty(), teamId: p.teamId ?? -1 });
       st.teamId = p.teamId ?? st.teamId;
-      addStats(st, line);
+      for (const k of keys) st[k] += line[k];
     }
   }
   for (const inj of sim.injuries) {
@@ -136,7 +112,7 @@ export function applyGame(l: League, g: Game, sim: GameSim) {
     const verb = my > their ? 'Beat' : my < their ? 'Lost to' : 'Tied';
     news(
       l,
-      `${g.playoffRound ? ['', 'Wild Card', 'Divisional', 'Conference', l.champName][g.playoffRound] + ': ' : `Week ${g.week}: `}${verb} the ${opp.city} ${opp.name} ${my}-${their}${g.ot ? ' (OT)' : ''}.`,
+      `${g.playoffRound ? sp.season.roundName(l, g.playoffRound) + ': ' : `Week ${g.week}: `}${verb} the ${opp.city} ${opp.name} ${my}-${their}${g.ot ? ' (OT)' : ''}.`,
       'game',
       my > their ? 'win' : my < their ? 'loss' : 'tie',
     );
@@ -149,7 +125,7 @@ export function simWeek(l: League): void {
   autoResolveEvents(l);
   for (const g of currentWeekGames(l)) {
     if (g.played) continue;
-    const sim = createSim(l, g, { interactive: false, recordLog: isUserGame(l, g) });
+    const sim = sportOf(l).match.create(l, g, { interactive: false, recordLog: isUserGame(l, g) });
     sim.simToEnd();
     applyGame(l, g, sim);
   }
@@ -203,112 +179,30 @@ function endWeek(l: League) {
     if (l.week === L.tradeDeadlineWeek) news(l, 'The trade deadline has passed.', 'league', 'clock');
     l.week++;
     if (l.week > L.regularWeeks) {
-      setupPlayoffs(l);
+      sportOf(l).season.startPostseason(l);
       return;
     }
     const n = rngFor(l, 'evcount', l.season, l.week).chance(CONFIG.events.perWeekChance) ? 1 : 0;
     if (n && hasUser(l)) generateEvents(l, 'season', n, `${l.season}-${l.week}`);
     return;
   }
-  // playoffs
-  advancePlayoffs(l);
-}
-
-function setupPlayoffs(l: League) {
-  const st = computeStandings(l);
-  l.playoffSeeds = [playoffSeeds(l, 0, st), playoffSeeds(l, 1, st)];
-  l.phase = 'playoffs';
-  l.week = 19;
-  const inIt = l.playoffSeeds.some((s) => s.includes(l.userTeamId));
-  if (hasUser(l))
-    news(
-      l,
-      inIt
-        ? `You're in the playoffs as the #${l.playoffSeeds.find((s) => s.includes(l.userTeamId))!.indexOf(l.userTeamId) + 1} seed!`
-        : 'Your season is over. No playoffs this year.',
-      'league',
-      inIt ? 'ticket' : 'sun',
-    );
-  if (inIt) l.coach.playoffApps++;
-  for (const seeds of l.playoffSeeds) {
-    for (const [a, b] of [
-      [1, 6],
-      [2, 5],
-      [3, 4],
-    ] as const)
-      l.games.push({ id: l.nextGameId++, season: l.season, week: 19, home: seeds[a]!, away: seeds[b]!, played: false, playoffRound: 1 });
-  }
+  if (sportOf(l).season.advancePostseason(l)) endSeason(l);
 }
 
 function winner(g: Game): number {
   return g.score![0] > g.score![1] ? g.home : g.away;
 }
 
-function advancePlayoffs(l: League) {
-  const round = l.week - 18;
-  const games = l.games.filter((g) => g.playoffRound === round);
-  if (games.some((g) => !g.played)) return;
-  const seeds = l.playoffSeeds!;
-  const seedOf = (id: number) => {
-    for (const s of seeds) {
-      const i = s.indexOf(id);
-      if (i >= 0) return i;
-    }
-    return 9;
-  };
-  const alive = (conf: number) => {
-    const s = seeds[conf]!;
-    const winners = games.map(winner).filter((id) => s.includes(id));
-    if (round === 1) winners.push(s[0]!);
-    return winners.sort((a, b) => seedOf(a) - seedOf(b));
-  };
-  const add = (h: number, a: number, r: number, neutral = false) =>
-    l.games.push({ id: l.nextGameId++, season: l.season, week: 18 + r, home: h, away: a, played: false, playoffRound: r, neutral });
-  if (round === 1) {
-    for (const c of [0, 1]) {
-      const w = alive(c);
-      add(w[0]!, w[3]!, 2);
-      add(w[1]!, w[2]!, 2);
-    }
-  } else if (round === 2) {
-    for (const c of [0, 1]) {
-      const w = alive(c);
-      add(w[0]!, w[1]!, 3);
-    }
-  } else if (round === 3) {
-    const c0 = games.map(winner).find((id) => seeds[0]!.includes(id))!;
-    const c1 = games.map(winner).find((id) => seeds[1]!.includes(id))!;
-    add(c0, c1, 4, true);
-  } else {
-    endSeason(l);
-    return;
-  }
-  l.week++;
-  const userLost = games.some((g) => isUserGame(l, g) && winner(g) !== l.userTeamId);
-  if (userLost) news(l, `Eliminated in the ${['', 'Wild Card round', 'Divisional round', 'Conference Championship'][round]}.`, 'game', 'x');
-}
-
-function playoffResult(l: League, teamId: number): string {
-  let deepest = 0;
-  let wonFinal = false;
-  for (const g of l.games) {
-    if (!g.playoffRound || (g.home !== teamId && g.away !== teamId)) continue;
-    deepest = Math.max(deepest, g.playoffRound);
-    if (g.playoffRound === 4 && winner(g) === teamId) wonFinal = true;
-  }
-  if (wonFinal) return 'Champion';
-  return ['Missed playoffs', 'Lost Wild Card', 'Lost Divisional', 'Lost Conference', 'Lost Final'][deepest]!;
-}
-
 export function endSeason(l: League) {
-  const final = l.games.find((g) => g.playoffRound === 4)!;
+  const S = sportOf(l).season;
+  const final = l.games.find((g) => g.playoffRound === S.postseasonRounds)!;
   const champ = winner(final);
   const runner = final.home === champ ? final.away : final.home;
   const st = computeStandings(l);
-  // Final ranking for the draft: playoff depth, then record.
+  // Final ranking for the draft: the champion, then how deep each team went, then record.
   const depth = (id: number) => {
-    const r = playoffResult(l, id);
-    return ['Champion', 'Lost Final', 'Lost Conference', 'Lost Divisional', 'Lost Wild Card', 'Missed playoffs'].indexOf(r);
+    const r = S.postseasonResult(l, id);
+    return r.champion ? 0 : S.postseasonRounds - r.depth + 1;
   };
   const byRecord = rankTeams(
     l,
@@ -319,27 +213,24 @@ export function endSeason(l: League) {
   for (const t of l.teams) {
     const s = st[t.id]!;
     const seed = (l.playoffSeeds ?? []).map((sd) => sd.indexOf(t.id)).find((i) => i >= 0);
-    t.history.push({ season: l.season, w: s.w, l: s.l, t: s.t, result: playoffResult(l, t.id), pf: s.pf, pa: s.pa, ...(seed !== undefined ? { seed: seed + 1 } : {}) });
+    t.history.push({ season: l.season, w: s.w, l: s.l, t: s.t, result: S.postseasonResult(l, t.id).label, pf: s.pf, pa: s.pa, ...(seed !== undefined ? { seed: seed + 1 } : {}) });
   }
   recordStaffSeason(l);
-  const aw = computeAwards(l);
-  const tag = (id: number | undefined, label: string) => {
-    if (id === undefined) return;
-    const p = l.players[id]!;
+  const aw = S.awards(l);
+  for (const { label, playerId } of aw) {
+    if (playerId === undefined) continue;
+    const p = l.players[playerId]!;
     p.awards.push(`${l.season} ${label}`);
     news(l, `${label}: ${p.pos} ${p.first} ${p.last} (${l.teams[p.stats[l.season]?.teamId ?? 0]?.abbrev ?? ''})`, 'award', 'trophy');
-  };
-  tag(aw.mvp, 'MVP');
-  tag(aw.opoy, 'Offensive Player of the Year');
-  tag(aw.dpoy, 'Defensive Player of the Year');
-  tag(aw.oroy, 'Offensive Rookie of the Year');
-  tag(aw.droy, 'Defensive Rookie of the Year');
+  }
+  const awards = Object.fromEntries(aw.map((a) => [a.id, a.playerId])) as Partial<SeasonHistory>;
   const playoffs = l.games
     .filter((g) => g.playoffRound && g.score)
     .map((g) => ({ round: g.playoffRound!, home: g.home, away: g.away, score: g.score!, ...(g.ot ? { ot: true } : {}) }));
   const us = st[l.userTeamId];
-  const result = us ? playoffResult(l, l.userTeamId) : '';
-  l.history.push({ season: l.season, champion: champ, runnerUp: runner, ...aw, userTeam: l.userTeamId, userRecord: us ? recordStr(us) : '', userResult: result, playoffs });
+  const res = us ? S.postseasonResult(l, l.userTeamId) : null;
+  const result = res?.label ?? '';
+  l.history.push({ season: l.season, champion: champ, runnerUp: runner, ...awards, userTeam: l.userTeamId, userRecord: us ? recordStr(us) : '', userResult: result, playoffs });
   const ct = l.teams[champ]!;
   news(l, `The ${ct.city} ${ct.name} win the ${l.champName}!`, 'league', 'trophy');
   if (!us) {
@@ -351,10 +242,10 @@ export function endSeason(l: League) {
   // Owner evaluation
   const c = l.coach;
   const O = CONFIG.owner;
-  const met = goalMet(l, result, us.w);
-  const rounds = ['Lost Wild Card', 'Lost Divisional', 'Lost Conference', 'Lost Final', 'Champion'].indexOf(result) + 1;
-  adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (result === 'Champion' ? O.titleBonus : 0), fans: met ? O.goalFans : -O.goalFans });
-  if (result === 'Champion') {
+  const met = goalMet(l, res!, us.w);
+  const rounds = res!.depth + (res!.champion ? 1 : 0); // rounds reached, the title counting as one more
+  adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (res!.champion ? O.titleBonus : 0), fans: met ? O.goalFans : -O.goalFans });
+  if (res!.champion) {
     c.titles++;
     adjust(l, { fans: O.titleFans, chem: O.titleChem });
   }
@@ -367,29 +258,29 @@ export function endSeason(l: League) {
     met ? 'briefcase' : 'alert',
   );
   // In owner mode nobody can fire you; the bank or the league can force a sale (§14).
-  if (owner) l.phase = closeOwnerSeason(l, result) ? 'fired' : 'seasonEnd';
+  if (owner) l.phase = closeOwnerSeason(l, res!.champion) ? 'fired' : 'seasonEnd';
   else l.phase = c.trust < O.fireThreshold ? 'fired' : 'seasonEnd';
   if (l.phase === 'fired' && !owner) news(l, `You have been fired by the ${l.teams[l.userTeamId]!.name}.`, 'career', 'fired');
   l.events = [];
 }
 
-function goalMet(l: League, result: string, wins: number): boolean {
+function goalMet(l: League, res: PostseasonResult, wins: number): boolean {
   const g = l.coach.goal;
   switch (g.kind) {
     case 'wins':
       return wins >= g.wins;
     case 'playoffs':
-      return result !== 'Missed playoffs';
+      return res.depth > 0;
     case 'division': {
       const t = l.teams[l.userTeamId]!;
       const st = computeStandings(l);
       const div = l.teams.filter((x) => x.conf === t.conf && x.div === t.div).map((x) => x.id);
       return rankTeams(l, div, st)[0] === t.id;
     }
-    case 'conf':
-      return result === 'Lost Final' || result === 'Champion' || result === 'Lost Conference';
+    case 'conf': // the semifinal round: a conference final
+      return res.depth >= sportOf(l).season.postseasonRounds - 1;
     case 'title':
-      return result === 'Champion';
+      return res.champion;
   }
 }
 
@@ -566,7 +457,7 @@ export function updateTeamModes(l: League) {
 export function preparePreseason(l: League) {
   if (hasUser(l)) applyRecordScoutReads(l, l.season);
   const rng = rngFor(l, 'preseason', l.season);
-  l.games = makeSchedule(l, rng.fork('schedule'));
+  l.games = sportOf(l).season.schedule(l, rng.fork('schedule'));
   l.week = 0;
   l.phase = 'preseason';
   // Picks three drafts out

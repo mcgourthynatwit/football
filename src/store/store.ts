@@ -14,7 +14,7 @@
 import { useMemo, type DependencyList } from 'react';
 import { create } from 'zustand';
 import { invalidateCaches } from '../engine/core/cache';
-import { createSim } from '../engine/season/flow';
+import { createSim } from '../sports/football/match';
 import type { GameSim } from '../sports/football/match/game';
 import type { Game, League } from '../engine/types';
 import { saves } from './saves';

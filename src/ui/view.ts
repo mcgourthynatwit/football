@@ -8,10 +8,11 @@ import { perceivedDev, personas, type DevRead, type Persona } from '../engine/ma
 import { positionFits, suggestedMove, type PositionFit } from '../sports/football/position-change';
 import { letterGrade, playerGradeOf } from '../engine/ratings';
 import { NO_USER, type League, type Player, type Pos, type Team } from '../engine/types';
-import { schemeFit, sideOf, type Fit, type Scheme } from '../sports/football/staff-defs';
+import { sideOf } from '../sports/football/staff-defs';
 import { schemeFor } from '../engine/staff/staff';
 import { POSITIONS } from '../sports/football/keys';
 import { football } from '../sports/football';
+import { type Fit, type Scheme, schemeFit } from '../engine/staff/model';
 
 export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((p, i) => [p, i])) as Record<Pos, number>;
 

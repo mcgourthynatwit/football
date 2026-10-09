@@ -9,9 +9,10 @@ import { progressPlayer } from '../offseason/progression';
 import { posOverall } from '../ratings';
 import { buildSimTeam } from '../../sports/football/match/build';
 import { GameSim } from '../../sports/football/match/game';
-import { NO_USER, STAFF_ROLES, type League, type Player } from '../types';
+import { NO_USER, type League, type Player } from '../types';
+import { STAFF_ROLES } from '../../sports/football/keys';
 import { advanceStaffYear, ensureStaff, generateStaff } from './carousel';
-import { COACH_ARCHETYPES, DEF_SCHEMES, OFF_SCHEMES, schemeFit } from '../../sports/football/staff-defs';
+import { COACH_ARCHETYPES, DEF_SCHEMES, OFF_SCHEMES } from '../../sports/football/staff-defs';
 import {
   applyFire,
   applyHire,
@@ -21,7 +22,6 @@ import {
   hireProblem,
   playerFit,
   reputation,
-  simCoaching,
   staffBudget,
   staffOf,
   staffPayroll,
@@ -29,6 +29,8 @@ import {
   staffRankings,
 } from './staff';
 import { football } from '../../sports/football';
+import { simCoaching } from '../../sports/football/match/coaching';
+import { schemeFit } from './model';
 
 const fresh = (seed: string) => testLeague(seed, 'T', { priorSeason: false });
 
@@ -67,7 +69,7 @@ describe('coaching staff generation', () => {
       expect(staffOf(a, t.id, 'oc')!.scheme && OFF_SCHEMES.some((s) => s.id === staffOf(a, t.id, 'oc')!.scheme)).toBe(true);
       expect(DEF_SCHEMES.some((s) => s.id === staffOf(a, t.id, 'dc')!.scheme)).toBe(true);
     }
-    for (const role of STAFF_ROLES) expect(staffPool(a, role).length).toBe(CONFIG.staff.carousel.poolTarget[role]);
+    for (const role of STAFF_ROLES) expect(staffPool(a, role).length).toBe(football.staff.poolTarget[role]);
   });
 
   it('keeps legendary coaches rare', () => {
@@ -250,7 +252,7 @@ describe('the coaching carousel', () => {
           seen.set(s.id, t.id);
         }
       }
-      for (const role of STAFF_ROLES) expect(staffPool(l, role).length).toBeGreaterThanOrEqual(CONFIG.staff.carousel.poolTarget[role]);
+      for (const role of STAFF_ROLES) expect(staffPool(l, role).length).toBeGreaterThanOrEqual(football.staff.poolTarget[role]);
     }
     // Firings happen: somebody changed head coaches in four years.
     expect(l.news.some((n) => /fire head coach/.test(n.text))).toBe(true);

@@ -143,20 +143,6 @@ export function divisionOrder(league: League, conf: number, div: number, st: Rec
   );
 }
 
-/** Seeds 1–7 for a conference: 4 division winners then 3 wild cards. */
-export function playoffSeeds(league: League, conf: number, st: Record<number, Standing>): number[] {
-  const winners: number[] = [];
-  const rest: number[] = [];
-  for (let d = 0; d < 4; d++) {
-    const o = divisionOrder(league, conf, d, st);
-    winners.push(o[0]!);
-    rest.push(...o.slice(1));
-  }
-  const seededWinners = rankTeams(league, winners, st);
-  const wc = rankTeams(league, rest, st).slice(0, 3);
-  return [...seededWinners, ...wc];
-}
-
 export function recordStr(s: Standing): string {
   return `${s.w}-${s.l}${s.t ? `-${s.t}` : ''}`;
 }

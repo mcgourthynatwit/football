@@ -6,14 +6,15 @@ import { perceivedOverall } from '../../../engine/perception';
 import { posOverall } from '../../../engine/ratings';
 import { perceivedArchetype } from '../../../engine/prospect-report';
 import type { Game, League, Player, Pos, Team } from '../../../engine/types';
-import { schemeFit } from '../staff-defs';
-import { coachingIndex, fitInScheme, fitRatingBonus, schemeFor } from '../../../engine/staff/staff';
+import { fitInScheme, schemeFor } from '../../../engine/staff/staff';
 import { available } from './build';
 import type { GameSim } from './game';
 import { expectedPoints } from './wp';
 import { sportOf } from '../../../engine/sport';
 import { POSITIONS } from '../keys';
 import { STARTERS } from '../rules';
+import { coachingIndex, fitRatingBonus } from './coaching';
+import { schemeFit } from '../../../engine/staff/model';
 
 const LN = CONFIG.sim.line;
 

@@ -1,3 +1,4 @@
+import type { AwardResult } from '../../engine/sport';
 import type { League, Player, StatLine } from '../../engine/types';
 import { computeStandings } from '../../engine/season/standings';
 
@@ -45,4 +46,16 @@ export function computeAwards(l: League): Awards {
     oroy: best(players.filter((p) => offPos.has(p.pos) && isRookie(p)), (p) => off(p) * (p.pos === 'QB' ? 0.85 : 1)),
     droy: best(players.filter((p) => defPos.has(p.pos) && isRookie(p)), def),
   };
+}
+
+/** The season's awards in announcement order, for sport.season.awards. */
+export function seasonAwards(l: League): AwardResult[] {
+  const aw = computeAwards(l);
+  return [
+    { id: 'mvp', label: 'MVP', playerId: aw.mvp },
+    { id: 'opoy', label: 'Offensive Player of the Year', playerId: aw.opoy },
+    { id: 'dpoy', label: 'Defensive Player of the Year', playerId: aw.dpoy },
+    { id: 'oroy', label: 'Offensive Rookie of the Year', playerId: aw.oroy },
+    { id: 'droy', label: 'Defensive Rookie of the Year', playerId: aw.droy },
+  ];
 }

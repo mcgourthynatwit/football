@@ -2,13 +2,14 @@
 // systems he installs. Skills are the user's own choices, so they're shown as exact numbers.
 import { Minus, Plus } from 'lucide-react';
 import { CONFIG } from '../../engine/config/balance';
-import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, type CoachTier, type Scheme } from '../../sports/football/staff-defs';
 import { SKILL_LABEL, SKILLS, type Skill } from '../../engine/staff/staff';
-import { archCost, buildLeft, skillRoom, USER_ARCHETYPES, type CoachBuild } from '../../engine/staff/user-coach';
+import { archCost, buildLeft, skillRoom, userArchetypes, type CoachBuild } from '../../engine/staff/user-coach';
 import { letterGrade } from '../../engine/ratings';
 import type { League } from '../../engine/types';
 import { gradeTone, rosterFitEst } from '../view';
 import { Badge, cx, IconButton } from './ui';
+import type { CoachTier, Scheme } from '../../engine/staff/model';
+import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
 
 const U = CONFIG.staff.userCoach;
 
@@ -63,12 +64,12 @@ export function CoachBuilder({
   onChange: (b: CoachBuild) => void;
   schemesOnly?: boolean;
 }) {
-  const left = buildLeft(value);
-  const setSkill = (k: Skill, v: number) => onChange({ ...value, [k]: Math.max(U.base, Math.min(skillRoom(value, k), Math.round(v))) });
+  const left = buildLeft(STAFF, value);
+  const setSkill = (k: Skill, v: number) => onChange({ ...value, [k]: Math.max(U.base, Math.min(skillRoom(STAFF, value, k), Math.round(v))) });
   // Switching archetype refunds the old tier's cost first; if the new one costs more than is left, trim the top skill.
   const setArch = (arch: string) => {
     const next = { ...value, arch };
-    let over = -buildLeft(next);
+    let over = -buildLeft(STAFF, next);
     for (const k of [...SKILLS].sort((a, b) => next[b] - next[a])) {
       if (over <= 0) break;
       const cut = Math.min(over, next[k] - U.base);
@@ -118,7 +119,7 @@ export function CoachBuilder({
                       </IconButton>
                       <span className="w-7 text-right font-semibold tabular text-fg">{value[k]}</span>
                       <span className={cx('w-5 text-xs font-semibold', gradeTone(g))}>{g}</span>
-                      <IconButton label={`Raise ${SKILL_LABEL[k]}`} disabled={value[k] >= skillRoom(value, k)} onClick={() => setSkill(k, value[k] + 1)}>
+                      <IconButton label={`Raise ${SKILL_LABEL[k]}`} disabled={value[k] >= skillRoom(STAFF, value, k)} onClick={() => setSkill(k, value[k] + 1)}>
                         <Plus size={13} />
                       </IconButton>
                     </div>
@@ -131,8 +132,8 @@ export function CoachBuilder({
           <section>
             <h3 className="mb-2 text-[13px] font-semibold text-fg">Archetype</h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {USER_ARCHETYPES.map((a) => {
-                const cost = archCost(a.id);
+              {userArchetypes(STAFF).map((a) => {
+                const cost = archCost(STAFF, a.id);
                 const on = value.arch === a.id;
                 return (
                   <button
@@ -171,8 +172,24 @@ export function CoachBuilder({
           {!schemesOnly && ' You can change systems in any offseason.'}
         </p>
         <div className="grid gap-4 md:grid-cols-2">
-          <SchemePick l={l} teamId={teamId} viewerId={viewerId} title="Offense" schemes={OFF_SCHEMES} value={value.off} onChange={(off) => onChange({ ...value, off })} />
-          <SchemePick l={l} teamId={teamId} viewerId={viewerId} title="Defense" schemes={DEF_SCHEMES} value={value.def} onChange={(def) => onChange({ ...value, def })} />
+          <SchemePick
+            l={l}
+            teamId={teamId}
+            viewerId={viewerId}
+            title="Offense"
+            schemes={OFF_SCHEMES}
+            value={value.schemes.off}
+            onChange={(off) => onChange({ ...value, schemes: { ...value.schemes, off } })}
+          />
+          <SchemePick
+            l={l}
+            teamId={teamId}
+            viewerId={viewerId}
+            title="Defense"
+            schemes={DEF_SCHEMES}
+            value={value.schemes.def}
+            onChange={(def) => onChange({ ...value, schemes: { ...value.schemes, def } })}
+          />
         </div>
       </section>
     </div>

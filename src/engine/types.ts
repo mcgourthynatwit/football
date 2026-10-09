@@ -1,4 +1,4 @@
-import type { Attr, Pos } from './sport';
+import type { Attr, Pos, Side, StaffRole } from './sport';
 
 export type { Attr, Pos } from './sport';
 export type Ratings = Record<Attr, number>;
@@ -152,8 +152,8 @@ export interface Team {
   abbrev: string;
   color1: string;
   color2: string;
-  conf: 0 | 1;
-  div: 0 | 1 | 2 | 3;
+  conf: number; // by index within the sport's structure (sport.structure.group)
+  div: number;
   roof: 'open' | 'dome';
   climate: 'warm' | 'mild' | 'cold';
   depth: DepthChart;
@@ -342,8 +342,7 @@ export interface Coach {
   goal: { text: string; wins: number; kind: 'wins' | 'playoffs' | 'division' | 'conf' | 'title' };
 }
 
-export const STAFF_ROLES = ['hc', 'oc', 'dc', 'qb', 'skill', 'ol', 'dl', 'db'] as const;
-export type StaffRole = (typeof STAFF_ROLES)[number];
+export type { Side, StaffRole } from './sport';
 
 /** A coach (engine/staff). The three skills are hidden truth; the UI shows reputation grades. */
 export interface Staffer {
@@ -359,7 +358,7 @@ export interface Staffer {
   lead: number; // leadership and discipline
   fourth?: 'conservative' | 'normal' | 'aggressive'; // head coach's 4th-down philosophy
   user?: boolean; // the user as head coach (coach mode): built from skill points, never fired, aged or poached
-  schemes?: { off: string; def: string }; // a head coach who installs his own systems (the user); overrides the coordinators'
+  schemes?: Record<Side, string>; // a head coach who installs his own systems (the user); overrides the coordinators'
   teamId: number | null;
   salary: number; // $K per league year
   yearsLeft: number; // including this league year (0 while unemployed)

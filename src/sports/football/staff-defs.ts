@@ -1,11 +1,12 @@
-// Coaching staff definitions: roles, coach archetypes (by rarity tier) and schemes with their player-archetype fits.
-// Magnitudes live in CONFIG.staff; this file is names, blurbs and structure.
-import type { Pos, StaffRole } from '../../engine/types';
+// Football's coaching staff (PLAN §15): eight chairs, offense and defense, coach archetypes by rarity tier, and
+// schemes with their player-archetype fits. Magnitudes live in CONFIG.staff; this file is names, blurbs and structure.
+import { CONFIG } from '../../engine/config/balance';
+import type { Rng } from '../../engine/core/rng';
+import { coachArchetype as archetypeIn, schemeById as schemeIn, type CoachArchetype, type Scheme, type StaffSpec } from '../../engine/staff/model';
+import type { Staffer } from '../../engine/types';
+import { POSITIONS, STAFF_ROLES, type FootballPos, type FootballRole, type FootballSide } from './keys';
 
-export type CoachTier = 'legendary' | 'elite' | 'pro';
-export type Side = 'off' | 'def';
-
-export const ROLE_LABEL: Record<StaffRole, string> = {
+export const ROLE_LABEL: Record<FootballRole, string> = {
   hc: 'Head coach',
   oc: 'Offensive coordinator',
   dc: 'Defensive coordinator',
@@ -15,12 +16,23 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
   dl: 'Front seven coach',
   db: 'Secondary coach',
 };
-export const ROLE_SHORT: Record<StaffRole, string> = { hc: 'HC', oc: 'OC', dc: 'DC', qb: 'QB', skill: 'Skill', ol: 'OL', dl: 'Front 7', db: 'DB' };
+export const ROLE_SHORT: Record<FootballRole, string> = { hc: 'HC', oc: 'OC', dc: 'DC', qb: 'QB', skill: 'Skill', ol: 'OL', dl: 'Front 7', db: 'DB' };
+/** In a sentence: "Fired QB coach Sam Rivers." */
+const ROLE_NOUN: Record<FootballRole, string> = {
+  hc: 'head coach',
+  oc: 'offensive coordinator',
+  dc: 'defensive coordinator',
+  qb: 'QB coach',
+  skill: 'skill positions coach',
+  ol: 'O-line coach',
+  dl: 'front seven coach',
+  db: 'secondary coach',
+};
 
-export const ASSISTANT_ROLES = ['qb', 'skill', 'ol', 'dl', 'db'] as const satisfies readonly StaffRole[];
+export const ASSISTANT_ROLES = ['qb', 'skill', 'ol', 'dl', 'db'] as const satisfies readonly FootballRole[];
 
 /** The position coach who teaches each position (kickers and punters have none). */
-export const POS_COACH: Record<Pos, StaffRole | null> = {
+export const POS_COACH: Record<FootballPos, FootballRole | null> = {
   QB: 'qb',
   RB: 'skill',
   WR: 'skill',
@@ -36,22 +48,9 @@ export const POS_COACH: Record<Pos, StaffRole | null> = {
   P: null,
 };
 
-export function sideOf(pos: Pos): Side | null {
+export function sideOf(pos: FootballPos): FootballSide | null {
   if (pos === 'K' || pos === 'P') return null;
   return pos === 'QB' || pos === 'RB' || pos === 'WR' || pos === 'TE' || pos === 'OT' || pos === 'IOL' ? 'off' : 'def';
-}
-
-export type RoleGroup = 'hc' | 'coord' | 'assistant';
-export const roleGroup = (r: StaffRole): RoleGroup => (r === 'hc' ? 'hc' : r === 'oc' || r === 'dc' ? 'coord' : 'assistant');
-
-export interface CoachArchetype {
-  id: string;
-  name: string;
-  tier: CoachTier;
-  blurb: string;
-  roles: readonly ('hc' | 'oc' | 'dc')[]; // where it's drawn at generation
-  tilt: { tactics?: number; develop?: number; lead?: number }; // -1..1, times CONFIG.staff.archTilt
-  teaches?: Side | readonly Pos[]; // where its development bonus applies (whole team when absent)
 }
 
 export const COACH_ARCHETYPES: readonly CoachArchetype[] = [
@@ -184,24 +183,6 @@ export const COACH_ARCHETYPES: readonly CoachArchetype[] = [
   { id: 'journeyman', name: 'Journeyman', tier: 'pro', blurb: 'Has seen it all. No real calling card either way.', roles: ['hc', 'oc', 'dc'], tilt: {} },
 ];
 
-/** Position coaches have no archetype; this is what they carry. */
-export const ASSISTANT_ARCH = 'assistant';
-
-const BY_ID = new Map(COACH_ARCHETYPES.map((a) => [a.id, a]));
-export function coachArchetype(id: string): CoachArchetype | null {
-  return BY_ID.get(id) ?? null;
-}
-
-export interface Scheme {
-  id: string;
-  side: Side;
-  name: string;
-  blurb: string;
-  // Player archetype ids (engine/archetypes.ts) by position that thrive or struggle in it. Well-Rounded is always neutral.
-  fits: Partial<Record<Pos, readonly string[]>>;
-  misfits: Partial<Record<Pos, readonly string[]>>;
-}
-
 export const OFF_SCHEMES: readonly Scheme[] = [
   {
     id: 'west-coast',
@@ -288,18 +269,33 @@ export const DEF_SCHEMES: readonly Scheme[] = [
   },
 ];
 
-const SCHEMES = new Map([...OFF_SCHEMES, ...DEF_SCHEMES].map((s) => [s.id, s]));
-export function schemeById(id: string | undefined): Scheme | null {
-  return id ? (SCHEMES.get(id) ?? null) : null;
-}
+/** Football's staff as the sport describes it (engine/staff/model.ts). */
+export const STAFF: StaffSpec = {
+  roles: STAFF_ROLES,
+  head: 'hc',
+  sides: ['off', 'def'],
+  coordinator: { off: 'oc', def: 'dc' },
+  sideOf: Object.fromEntries(POSITIONS.map((p) => [p, sideOf(p)])) as Record<FootballPos, FootballSide | null>,
+  posCoach: POS_COACH,
+  label: ROLE_LABEL,
+  short: ROLE_SHORT,
+  noun: ROLE_NOUN,
+  sideNoun: { off: 'offense', def: 'defense' },
+  sideAdjective: { off: 'offensive', def: 'defensive' },
+  archetypes: COACH_ARCHETYPES,
+  savant: { off: 'off-savant', def: 'def-savant' },
+  fallbackArchetype: 'journeyman',
+  effects: CONFIG.staff.effects,
+  schemes: [...OFF_SCHEMES, ...DEF_SCHEMES],
+  salary: CONFIG.staff.salary.base,
+  poolTarget: CONFIG.staff.carousel.poolTarget,
+  chairWeights: CONFIG.staff.chairWeights,
+  onCreate(s: Staffer, rng: Rng) {
+    if (s.role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, CONFIG.staff.fourthDownWeights);
+  },
+  userCoach: { fourth: 'normal' },
+};
 
-export type Fit = 1 | 0 | -1;
-/** How a player archetype sits in a scheme: 1 thrives, -1 struggles, 0 neutral. */
-export function schemeFit(scheme: Scheme | null, pos: Pos, archId: string): Fit {
-  if (!scheme) return 0;
-  if (scheme.fits[pos]?.includes(archId)) return 1;
-  if (scheme.misfits[pos]?.includes(archId)) return -1;
-  return 0;
-}
-
-export const FIT_LABEL: Record<Fit, string> = { 1: 'Scheme fit', 0: 'Neutral', [-1]: 'Poor fit' };
+/** Football's archetype and scheme lookups, for football code and UI that has no league at hand. */
+export const coachArchetype = (id: string): CoachArchetype | null => archetypeIn(STAFF, id);
+export const schemeById = (id: string | undefined): Scheme | null => schemeIn(STAFF, id);

@@ -4,6 +4,9 @@ import type { FootballPos } from './keys';
 
 type ByPos = Record<FootballPos, number>;
 
+/** 32 clubs: two conferences of four four-team divisions, by index. */
+export const STRUCTURE = { teams: 32, group: (i: number) => ({ conf: i < 16 ? 0 : 1, div: Math.floor(i / 4) % 4 }) };
+
 /** Starting roster (53). */
 export const ROSTER_TEMPLATE: ByPos = { QB: 3, RB: 4, WR: 6, TE: 3, OT: 4, IOL: 6, EDGE: 5, DT: 4, LB: 5, CB: 6, S: 5, K: 1, P: 1 };
 

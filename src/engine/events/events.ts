@@ -14,7 +14,7 @@ import { computeStandings } from '../season/standings';
 import { rememberMorale } from '../morale';
 import { resolveCareerEvent } from '../career/events';
 import { isOwnerMode, OWNER_VOICE_EVENTS } from '../owner/hooks';
-import { ASSISTANT_ROLES, ROLE_LABEL } from '../../sports/football/staff-defs';
+import { roleGroup } from '../staff/model';
 import { applyFire, reputation, staffName, staffOf } from '../staff/staff';
 import { resolveOwnerEvent } from '../owner/events';
 import { addNews } from '../news';
@@ -572,12 +572,15 @@ const DEFS: EventDef[] = [
       }
       adjust(l, { trust: 5, chem: -4, fans: 2 });
       // The least-regarded position coach takes the fall; his chair stays empty until you hire (Staff page).
-      const goat = ASSISTANT_ROLES.map((r) => staffOf(l, l.userTeamId, r))
+      const st = sportOf(l).staff;
+      const goat = st.roles
+        .filter((r) => roleGroup(st, r) === 'assistant')
+        .map((r) => staffOf(l, l.userTeamId, r))
         .filter((s): s is Staffer => s !== null)
         .sort((a, b) => reputation(l, a) - reputation(l, b) || a.id - b.id)[0];
       if (goat) {
         applyFire(l, l.userTeamId, goat.role, { quiet: true });
-        return `You let ${ROLE_LABEL[goat.role].toLowerCase()} ${staffName(goat)} go. The owner likes the accountability; the staff is spooked. The chair is open on the Staff page.`;
+        return `You let ${st.label[goat.role].toLowerCase()} ${staffName(goat)} go. The owner likes the accountability; the staff is spooked. The chair is open on the Staff page.`;
       }
       return 'The owner likes the accountability. The staff is spooked.';
     },

@@ -8,9 +8,9 @@ import { generateLeague } from '../src/engine/gen/league';
 import { buildSimTeam } from '../src/sports/football/match/build';
 import { GameSim } from '../src/sports/football/match/game';
 import { posStrengths, trueRate } from '../src/sports/football/match/line';
-import { coachingIndex } from '../src/engine/staff/staff';
 import { type League } from '../src/engine/types';
 import { POSITIONS } from '../src/sports/football/keys';
+import { coachingIndex } from '../src/sports/football/match/coaching';
 
 const games = Number(process.argv[2] ?? 30000);
 const seeds = ['fl-a', 'fl-b', 'fl-c', 'fl-d', 'fl-e', 'fl-f'];

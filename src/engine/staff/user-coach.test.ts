@@ -3,9 +3,9 @@ import { CONFIG } from '../config/balance';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
 import { takeJob } from '../season/flow';
-import { STAFF_ROLES } from '../types';
+import { STAFF_ROLES } from '../../sports/football/keys';
 import { advanceStaffYear } from './carousel';
-import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES } from '../../sports/football/staff-defs';
+import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
 import { applyExtend, applyFire, hireProblem, reputation, staffOf, staffPool, staffPayroll, teamSchemes } from './staff';
 import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, defaultBuild, userCoach, userCoachSalary, type CoachBuild } from './user-coach';
 
@@ -17,28 +17,28 @@ function coachLeague(seed = 'uc') {
   return l;
 }
 
-const build = (over: Partial<CoachBuild> = {}): CoachBuild => ({ ...defaultBuild(), ...over });
+const build = (over: Partial<CoachBuild> = {}): CoachBuild => ({ ...defaultBuild(STAFF), ...over });
 
 describe('building the user coach', () => {
   it('the default build is valid and spends every point', () => {
-    expect(buildProblem(defaultBuild())).toBeNull();
-    expect(buildLeft(defaultBuild())).toBe(0);
+    expect(buildProblem(STAFF, defaultBuild(STAFF))).toBeNull();
+    expect(buildLeft(STAFF, defaultBuild(STAFF))).toBe(0);
   });
 
   it('an archetype tier costs points from the same pool', () => {
     const legend = 'off-savant';
     expect(coachArchetype(legend)?.tier).toBe('legendary');
-    expect(archCost(legend)).toBe(U.archCost.legendary);
-    expect(buildProblem(build({ arch: legend }))).toMatch(/over/);
+    expect(archCost(STAFF, legend)).toBe(U.archCost.legendary);
+    expect(buildProblem(STAFF, build({ arch: legend }))).toMatch(/over/);
     const b = build({ arch: legend, tactics: U.base, develop: U.base, lead: U.base + U.points - U.archCost.legendary });
-    expect(buildProblem(b)).toBeNull();
+    expect(buildProblem(STAFF, b)).toBeNull();
   });
 
   it('rejects skills out of range and schemes on the wrong side', () => {
-    expect(buildProblem(build({ tactics: U.max + 1, develop: U.base, lead: U.base }))).toMatch(/between/);
-    expect(buildProblem(build({ tactics: U.base - 1 }))).toMatch(/between/);
-    expect(buildProblem(build({ off: DEF_SCHEMES[0]!.id }))).toMatch(/offensive/);
-    expect(buildProblem(build({ def: OFF_SCHEMES[0]!.id }))).toMatch(/defensive/);
+    expect(buildProblem(STAFF, build({ tactics: U.max + 1, develop: U.base, lead: U.base }))).toMatch(/between/);
+    expect(buildProblem(STAFF, build({ tactics: U.base - 1 }))).toMatch(/between/);
+    expect(buildProblem(STAFF, build({ schemes: { ...defaultBuild(STAFF).schemes, off: DEF_SCHEMES[0]!.id } }))).toMatch(/offensive/);
+    expect(buildProblem(STAFF, build({ schemes: { ...defaultBuild(STAFF).schemes, def: OFF_SCHEMES[0]!.id } }))).toMatch(/defensive/);
   });
 });
 
@@ -46,7 +46,7 @@ describe('the user as head coach', () => {
   it('takes the chair; the incumbent goes to the pool with no buyout', () => {
     const l = coachLeague();
     const old = staffOf(l, 3, 'hc')!;
-    const b = build({ off: 'power-run', def: 'tampa-2' });
+    const b = build({ schemes: { off: 'power-run', def: 'tampa-2' } });
     expect(applyUserCoach(l, b)).toBeNull();
     const me = userCoach(l)!;
     expect(me.user).toBe(true);
@@ -63,7 +63,7 @@ describe('the user as head coach', () => {
 
   it('installs his own schemes over the coordinators', () => {
     const l = coachLeague();
-    applyUserCoach(l, build({ off: 'air-raid', def: 'press-man' }));
+    applyUserCoach(l, build({ schemes: { off: 'air-raid', def: 'press-man' } }));
     const s = teamSchemes(l, 3);
     expect(s.off?.id).toBe('air-raid');
     expect(s.def?.id).toBe('press-man');
@@ -84,9 +84,9 @@ describe('the user as head coach', () => {
     const l = coachLeague();
     applyUserCoach(l, build());
     l.phase = 'regular';
-    expect(applyUserSchemes(l, 'wide-zone', 'multiple')).toMatch(/offseason/);
+    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toMatch(/offseason/);
     l.phase = 'resign';
-    expect(applyUserSchemes(l, 'wide-zone', 'multiple')).toBeNull();
+    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toBeNull();
     expect(teamSchemes(l, 3).off?.id).toBe('wide-zone');
   });
 

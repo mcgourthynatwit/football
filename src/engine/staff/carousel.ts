@@ -4,20 +4,8 @@ import { careerLog } from '../career/state';
 import { CONFIG } from '../config/balance';
 import { clamp, Rng } from '../core/rng';
 import { randomName } from '../gen/names';
-import { NO_USER, STAFF_ROLES, type League, type Staffer, type StaffRole, type Team } from '../types';
-import {
-  ASSISTANT_ARCH,
-  COACH_ARCHETYPES,
-  coachArchetype,
-  DEF_SCHEMES,
-  OFF_SCHEMES,
-  POS_COACH,
-  ROLE_LABEL,
-  roleGroup,
-  schemeById,
-  sideOf,
-  type CoachTier,
-} from '../../sports/football/staff-defs';
+import { NO_USER, type League, type Staffer, type StaffRole, type Team } from '../types';
+import { ASSISTANT_ARCH, coachArchetype, coordinators, roleGroup, schemeById, schemesFor, sideOfRole, type CoachTier, type StaffSpec } from './model';
 import {
   applyFire,
   applyHire,
@@ -41,11 +29,13 @@ import { sportOf } from '../sport';
 
 const S = CONFIG.staff;
 const C = S.carousel;
+const ST = (l: League): StaffSpec => sportOf(l).staff;
 
 const news = (l: League, text: string, icon: string, kind: League['news'][number]['kind'] = 'transaction') => addNews(l, text, kind, icon);
 
 export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { teamId: number | null; tier?: CoachTier; young?: boolean }): Staffer {
-  const group = roleGroup(role);
+  const st = ST(l);
+  const group = roleGroup(st, role);
   const { first, last } = randomName(rng);
   let arch = ASSISTANT_ARCH;
   let sk: { mean: number; sd: number } = S.skill.assistant;
@@ -53,8 +43,8 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
   if (group !== 'assistant') {
     const W = S.tierWeights;
     const tier = opts.tier ?? rng.weighted<CoachTier>(['legendary', 'elite', 'pro'], [W.legendary, W.elite, W.pro]);
-    const options = COACH_ARCHETYPES.filter((a) => a.tier === tier && a.roles.includes(role as 'hc' | 'oc' | 'dc'));
-    const a = options.length ? rng.pick(options) : coachArchetype('journeyman')!;
+    const options = st.archetypes.filter((a) => a.tier === tier && a.roles.includes(role));
+    const a = options.length ? rng.pick(options) : coachArchetype(st, st.fallbackArchetype)!;
     arch = a.id;
     tilt = a.tilt;
     sk = S.skill[a.tier];
@@ -79,9 +69,9 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
     since: l.season,
     record: [],
   };
-  if (role === 'oc') s.scheme = rng.pick(OFF_SCHEMES).id;
-  if (role === 'dc') s.scheme = rng.pick(DEF_SCHEMES).id;
-  if (role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, S.fourthDownWeights);
+  const side = sideOfRole(st, role);
+  if (side) s.scheme = rng.pick(schemesFor(st, side)).id;
+  st.onCreate?.(s, rng);
   if (opts.teamId !== null) {
     s.yearsLeft = rng.int(1, S.hireYears[group] + 1);
     s.since = l.season - rng.int(0, Math.min(s.exp, C.startExp.tenureMax));
@@ -95,9 +85,10 @@ export function generateStaff(l: League) {
   const rng = new Rng(l.seed).fork('staff-gen');
   l.staff = {};
   l.nextStaffId = l.nextStaffId ?? 1;
+  const st = ST(l);
   for (const t of l.teams) {
     t.staff = {};
-    for (const role of STAFF_ROLES) {
+    for (const role of st.roles) {
       const s = createStaffer(l, rng.fork(t.id, role), role, { teamId: t.id });
       l.staff[s.id] = s;
       t.staff[role] = s.id;
@@ -105,11 +96,14 @@ export function generateStaff(l: League) {
     // Starting staffs fit inside the budget: trim salaries (not skills) if the draw ran long.
     const pay = staffPayroll(l, t.id);
     const cap = staffBudget(l) * C.startBudgetFill;
-    if (pay > cap) for (const r of STAFF_ROLES) staffOf(l, t.id, r)!.salary = Math.round((staffOf(l, t.id, r)!.salary * cap) / pay / 10) * 10;
+    if (pay > cap) for (const r of st.roles) staffOf(l, t.id, r)!.salary = Math.round((staffOf(l, t.id, r)!.salary * cap) / pay / 10) * 10;
   }
-  for (const role of STAFF_ROLES) {
-    for (let i = 0; i < C.poolTarget[role]; i++) {
-      const s = createStaffer(l, rng.fork('pool', role, i), role, { teamId: null, tier: roleGroup(role) === 'assistant' ? undefined : poolTier(rng.fork('pool-tier', role, i)) });
+  for (const role of st.roles) {
+    for (let i = 0; i < st.poolTarget[role]; i++) {
+      const s = createStaffer(l, rng.fork('pool', role, i), role, {
+        teamId: null,
+        tier: roleGroup(st, role) === 'assistant' ? undefined : poolTier(rng.fork('pool-tier', role, i)),
+      });
       l.staff[s.id] = s;
     }
   }
@@ -133,7 +127,7 @@ export function recordStaffSeason(l: League) {
   for (const t of l.teams) {
     const h = t.history.find((x) => x.season === l.season);
     if (!h) continue;
-    for (const role of STAFF_ROLES) {
+    for (const role of ST(l).roles) {
       const s = staffOf(l, t.id, role);
       if (!s) continue;
       s.record.unshift({ season: l.season, teamId: t.id, role, w: h.w, l: h.l, t: h.t });
@@ -165,6 +159,7 @@ export function advanceStaffYear(l: League) {
   const season = l.season;
   const user = l.userTeamId;
   const before = careerStaffKey(l);
+  const st = ST(l);
   for (const t of l.teams) t.staffDead = 0;
 
   // Aging, growth, experience, contracts, retirement.
@@ -195,14 +190,14 @@ export function advanceStaffYear(l: League) {
     const r = rng.fork('fire', t.id);
     const wp = lastWinPct(t, season);
     if (wp === null) continue;
-    const hc = staffOf(l, t.id, 'hc');
+    const hc = staffOf(l, t.id, st.head);
     const rule = hc ? C.fireHc.find(([below, minYears]) => wp < below && tenure(hc, season) >= minYears) : undefined;
     if (hc && rule && r.chance(rule[2])) {
-      applyFire(l, t.id, 'hc');
-      news(l, `The ${t.name} fire head coach ${staffName(hc)} after a ${recordOf(t, season)} season.`, 'fired', 'league');
-      for (const role of ['oc', 'dc'] as const) if (staffOf(l, t.id, role) && r.chance(C.fireCoordWithHc)) applyFire(l, t.id, role);
+      applyFire(l, t.id, st.head);
+      news(l, `The ${t.name} fire ${st.noun[st.head]} ${staffName(hc)} after a ${recordOf(t, season)} season.`, 'fired', 'league');
+      for (const role of coordinators(st)) if (staffOf(l, t.id, role) && r.chance(C.fireCoordWithHc)) applyFire(l, t.id, role);
     } else if (wp < C.fireCoordWin) {
-      const role = r.pick(['oc', 'dc'] as const);
+      const role = r.pick(coordinators(st));
       if (staffOf(l, t.id, role) && r.chance(C.fireCoord)) applyFire(l, t.id, role);
     }
   }
@@ -211,12 +206,12 @@ export function advanceStaffYear(l: League) {
   for (const s of Object.values(l.staff).sort((a, b) => a.id - b.id)) {
     if (s.teamId === null || s.yearsLeft > 0 || s.user) continue;
     const t = l.teams[s.teamId]!;
-    if (t.id !== user && coachOverall(s) >= C.resignMinOvr && askingSalary(l, s) <= roomFor(l, t.id, s.role)) {
+    if (t.id !== user && coachOverall(l, s) >= C.resignMinOvr && askingSalary(l, s) <= roomFor(l, t.id, s.role)) {
       s.salary = askingSalary(l, s);
-      s.yearsLeft = S.hireYears[roleGroup(s.role)];
+      s.yearsLeft = S.hireYears[roleGroup(st, s.role)];
       continue;
     }
-    if (t.id === user) news(l, `${ROLE_LABEL[s.role]} ${staffName(s)}'s contract expired. He's a free agent.`, 'door');
+    if (t.id === user) news(l, `${st.label[s.role]} ${staffName(s)}'s contract expired. He's a free agent.`, 'door');
     applyFire(l, t.id, s.role, { quiet: true, noBuyout: true });
   }
 
@@ -232,18 +227,19 @@ function recordOf(t: Team, season: number): string {
 }
 
 function maybeSavant(l: League, s: Staffer, r: Rng) {
-  const a = coachArchetype(s.arch);
+  const st = ST(l);
+  const a = coachArchetype(st, s.arch);
   if (!a || a.tier === 'legendary' || s.tactics < C.savantMin || !r.chance(C.savantChance)) return;
-  const side = s.role === 'oc' ? 'off' : s.role === 'dc' ? 'def' : r.chance(0.5) ? 'off' : 'def';
-  s.arch = side === 'off' ? 'off-savant' : 'def-savant';
+  const side = sideOfRole(st, s.role) ?? (r.chance(0.5) ? st.sides[0]! : st.sides[1]!);
+  s.arch = st.savant[side];
   const where = s.teamId !== null ? ` of the ${l.teams[s.teamId]!.name}` : '';
-  news(l, `${ROLE_LABEL[s.role]} ${staffName(s)}${where} is now regarded as a ${coachArchetype(s.arch)!.name}.`, 'star', 'league');
+  news(l, `${st.label[s.role]} ${staffName(s)}${where} is now regarded as a ${coachArchetype(st, s.arch)!.name}.`, 'star', 'league');
 }
 
 function retireCoach(l: League, s: Staffer) {
   if (s.teamId !== null) {
     const t = l.teams[s.teamId]!;
-    if (t.id === l.userTeamId) news(l, `${ROLE_LABEL[s.role]} ${staffName(s)} retires from coaching.`, 'retire');
+    if (t.id === l.userTeamId) news(l, `${ST(l).label[s.role]} ${staffName(s)} retires from coaching.`, 'retire');
     delete t.staff![s.role];
   }
   s.teamId = null;
@@ -252,14 +248,15 @@ function retireCoach(l: League, s: Staffer) {
 }
 
 function topUpPool(l: League, rng: Rng) {
-  for (const role of STAFF_ROLES) {
+  const st = ST(l);
+  for (const role of st.roles) {
     const have = staffPool(l, role).length;
-    for (let i = have; i < C.poolTarget[role]; i++) addPoolCoach(l, rng.fork(role, i), role);
+    for (let i = have; i < st.poolTarget[role]; i++) addPoolCoach(l, rng.fork(role, i), role);
   }
 }
 
 function addPoolCoach(l: League, rng: Rng, role: StaffRole): Staffer {
-  const s = createStaffer(l, rng, role, { teamId: null, young: true, tier: roleGroup(role) === 'assistant' ? undefined : poolTier(rng.fork('tier')) });
+  const s = createStaffer(l, rng, role, { teamId: null, young: true, tier: roleGroup(ST(l), role) === 'assistant' ? undefined : poolTier(rng.fork('tier')) });
   s.since = l.season;
   l.staff![s.id] = s;
   return s;
@@ -269,36 +266,39 @@ function addPoolCoach(l: League, rng: Rng, role: StaffRole): Staffer {
 function fillAiVacancies(l: League, rng: Rng) {
   const order = [...l.teams].sort((a, b) => (lastWinPct(a, l.season) ?? 0.5) - (lastWinPct(b, l.season) ?? 0.5) || a.id - b.id);
   const ai = order.filter((t) => t.id !== l.userTeamId);
-  for (const t of ai) if (!staffOf(l, t.id, 'hc')) hireHeadCoach(l, t);
-  for (const role of STAFF_ROLES) {
-    if (role === 'hc') continue;
+  const st = ST(l);
+  for (const t of ai) if (!staffOf(l, t.id, st.head)) hireHeadCoach(l, t);
+  for (const role of st.roles) {
+    if (role === st.head) continue;
     for (const t of ai) if (!staffOf(l, t.id, role)) hireBestFit(l, t, role, rng.fork(t.id, role));
   }
 }
 
 /** A head-coach search: free agents plus coordinators from winning teams (including the user's). */
 function hireHeadCoach(l: League, t: Team) {
-  const cands: Staffer[] = [...staffPool(l, 'hc'), ...staffPool(l, 'oc'), ...staffPool(l, 'dc')];
+  const st = ST(l);
+  const head = st.head;
+  const cands: Staffer[] = [...staffPool(l, head), ...coordinators(st).flatMap((r) => staffPool(l, r))];
   for (const o of l.teams) {
     if (o.id === t.id) continue;
     const wp = lastWinPct(o, l.season) ?? 0;
-    for (const role of ['oc', 'dc'] as const) {
+    for (const role of coordinators(st)) {
       const s = staffOf(l, o.id, role);
-      if (s && wp >= C.poachWin && reputation(l, s, 'hc') >= C.poachMinOvr) cands.push(s);
+      if (s && wp >= C.poachWin && reputation(l, s, head) >= C.poachMinOvr) cands.push(s);
     }
   }
-  const room = roomFor(l, t.id, 'hc');
-  const ranked = cands.map((s) => ({ s, score: reputation(l, s, 'hc') + (s.teamId !== null ? C.hcIncumbent : 0) })).sort((a, b) => b.score - a.score || a.s.id - b.s.id);
-  const pick = ranked.find(({ s }) => askingSalary(l, s, 'hc') <= room)?.s ?? cheapest(l, cands, 'hc');
+  const room = roomFor(l, t.id, head);
+  const ranked = cands.map((s) => ({ s, score: reputation(l, s, head) + (s.teamId !== null ? C.hcIncumbent : 0) })).sort((a, b) => b.score - a.score || a.s.id - b.s.id);
+  const pick = ranked.find(({ s }) => askingSalary(l, s, head) <= room)?.s ?? cheapest(l, cands, head);
   if (!pick) return;
   const from = pick.teamId;
   if (from !== null) {
     const role = pick.role;
     applyFire(l, from, role, { quiet: true, noBuyout: true });
-    if (from === l.userTeamId) news(l, `Your ${roleName(role)} ${staffName(pick)} has left to become head coach of the ${t.city} ${t.name}.`, 'door');
+    if (from === l.userTeamId) news(l, `Your ${roleName(l, role)} ${staffName(pick)} has left to become ${st.noun[head]} of the ${t.city} ${t.name}.`, 'door');
   }
-  applyHire(l, t.id, pick.id, 'hc', true);
-  news(l, `The ${t.city} ${t.name} hire ${staffName(pick)} as head coach.`, 'handshake', 'league');
+  applyHire(l, t.id, pick.id, head, true);
+  news(l, `The ${t.city} ${t.name} hire ${staffName(pick)} as ${st.noun[head]}.`, 'handshake', 'league');
 }
 
 function cheapest(l: League, cands: Staffer[], role: StaffRole): Staffer | undefined {
@@ -311,8 +311,9 @@ function hireBestFit(l: League, t: Team, role: StaffRole, rng: Rng) {
   if (!cands.length) cands = [addPoolCoach(l, rng, role)];
   const room = roomFor(l, t.id, role);
   // A head coach who installs his own systems makes a coordinator's scheme moot.
-  const ownSystems = !!staffOf(l, t.id, 'hc')?.schemes;
-  const score = (s: Staffer) => reputation(l, s) + ((role === 'oc' || role === 'dc') && !ownSystems ? schemeRosterFit(l, t, s.scheme) * C.coordFitK : 0);
+  const st = ST(l);
+  const ownSystems = !!staffOf(l, t.id, st.head)?.schemes;
+  const score = (s: Staffer) => reputation(l, s) + (roleGroup(st, role) === 'coord' && !ownSystems ? schemeRosterFit(l, t, s.scheme) * C.coordFitK : 0);
   const ranked = cands.map((s) => ({ s, v: score(s) })).sort((a, b) => b.v - a.v || a.s.id - b.s.id);
   const pick = ranked.find(({ s }) => askingSalary(l, s) <= room)?.s ?? cheapest(l, cands, role);
   if (pick) applyHire(l, t.id, pick.id, role, true);
@@ -320,13 +321,13 @@ function hireBestFit(l: League, t: Team, role: StaffRole, rng: Rng) {
 
 /** Share of a team's starters on that side who'd fit a scheme, minus those who wouldn't (-1..1). */
 export function schemeRosterFit(l: League, t: Team, schemeId: string | undefined): number {
-  const scheme = schemeById(schemeId);
-  if (!scheme) return 0;
   const sp = sportOf(l);
+  const scheme = schemeById(sp.staff, schemeId);
+  if (!scheme) return 0;
   let sum = 0;
   let n = 0;
   for (const pos of sp.positions) {
-    if (sideOf(pos) !== scheme.side) continue;
+    if (sp.staff.sideOf[pos] !== scheme.side) continue;
     for (const id of t.depth[pos].slice(0, sp.starters[pos])) {
       const p = l.players[id];
       if (!p) continue;
@@ -346,7 +347,7 @@ export function fillUserVacancies(l: League) {
     const before = staffOf(l, t.id, role);
     hireBestFit(l, t, role, new Rng(l.seed).fork('staff-user-fill', l.season, role));
     const s = staffOf(l, t.id, role);
-    if (s && s !== before) news(l, `With the chair still empty at kickoff, the front office named ${staffName(s)} ${roleName(role)}.`, 'handshake');
+    if (s && s !== before) news(l, `With the chair still empty at kickoff, the front office named ${staffName(s)} ${roleName(l, role)}.`, 'handshake');
   }
 }
 
@@ -355,27 +356,33 @@ export function fillUserVacancies(l: League) {
 function careerStaffKey(l: League): string {
   const p = l.career ? l.players[l.career.playerId] : undefined;
   if (!p || p.teamId === null) return '';
-  const side = sideOf(p.pos);
-  const pr = POS_COACH[p.pos];
-  return [staffOf(l, p.teamId, 'hc')?.id, side ? staffOf(l, p.teamId, side === 'off' ? 'oc' : 'dc')?.id : '', pr ? staffOf(l, p.teamId, pr)?.id : ''].join('|');
+  const st = ST(l);
+  const side = st.sideOf[p.pos];
+  const pr = st.posCoach[p.pos];
+  return [staffOf(l, p.teamId, st.head)?.id, side ? staffOf(l, p.teamId, st.coordinator[side])?.id : '', pr ? staffOf(l, p.teamId, pr)?.id : ''].join('|');
 }
 
 function logCareerStaffChanges(l: League, before: string) {
   const p = l.players[l.career!.playerId];
   if (!p || p.teamId === null || careerStaffKey(l) === before) return;
   const [hcB, coB, pcB] = before.split('|');
-  const side = sideOf(p.pos);
-  const coRole = side === 'def' ? 'dc' : 'oc';
-  const hc = staffOf(l, p.teamId, 'hc');
+  const st = ST(l);
+  const coRole = st.coordinator[st.sideOf[p.pos] ?? st.sides[0]!];
+  const hc = staffOf(l, p.teamId, st.head);
   const co = staffOf(l, p.teamId, coRole);
-  const pr = POS_COACH[p.pos];
+  const pr = st.posCoach[p.pos];
   const pc = pr ? staffOf(l, p.teamId, pr) : null;
-  if (hc && String(hc.id) !== hcB) careerLog(l, `New head coach: ${staffName(hc)}.`, 'handshake');
+  if (hc && String(hc.id) !== hcB) careerLog(l, `New ${st.noun[st.head]}: ${staffName(hc)}.`, 'handshake');
   if (co && String(co.id) !== coB) {
-    const scheme = schemeById(co.scheme);
+    const scheme = schemeById(st, co.scheme);
     const fit = playerFit(l, p);
     const how = fit > 0 ? 'Your game fits it well.' : fit < 0 ? "It isn't built for a player like you." : 'You should be fine in it.';
-    careerLog(l, `New ${roleName(coRole)} ${staffName(co)} is installing the ${scheme?.name ?? 'new'} scheme. ${how}`, 'clipboard', fit > 0 ? 'good' : fit < 0 ? 'bad' : undefined);
+    careerLog(
+      l,
+      `New ${roleName(l, coRole)} ${staffName(co)} is installing the ${scheme?.name ?? 'new'} scheme. ${how}`,
+      'clipboard',
+      fit > 0 ? 'good' : fit < 0 ? 'bad' : undefined,
+    );
   }
-  if (pc && String(pc.id) !== pcB) careerLog(l, `New ${roleName(pr!)}: ${staffName(pc)}.`, 'handshake');
+  if (pc && String(pc.id) !== pcB) careerLog(l, `New ${roleName(l, pr!)}: ${staffName(pc)}.`, 'handshake');
 }
