@@ -10,29 +10,31 @@ import { computeStandings, pct } from '../season/standings';
 import { fixDepth } from '../ai/depth';
 import { faAppeal } from '../staff/staff';
 import { careerDepthBonus, isCareerPlayer } from '../career/hooks';
+import { addNews } from '../news';
+import { fmtM } from '../format';
 
 export function askingAav(league: League, p: Player): number {
   const e = perceivedOverall(league, MEDIA, p).mean;
-  const pot = p.age <= 25 ? perceivedPotential(league, MEDIA, p).mean : e;
-  const eff = e + Math.max(0, pot - e) * 0.25;
+  const M = CONFIG.market;
+  const pot = p.age <= M.askUpsideMaxAge ? perceivedPotential(league, MEDIA, p).mean : e;
+  const eff = e + Math.max(0, pot - e) * M.askUpside;
   let v = marketValue(eff, p.pos, p.age, p.experience);
-  if (p.morale < 40) v *= 1.1;
-  return Math.max(minSalary(p.experience), Math.round(v / 5) * 5);
+  if (p.morale < M.unhappyAskMorale) v *= M.unhappyAskMult;
+  return Math.max(minSalary(p.experience), Math.round(v / M.askRound) * M.askRound);
 }
 
 export function askingYears(p: Player): number {
-  if (p.age <= 26) return 4;
-  if (p.age <= 29) return 3;
-  if (p.age <= 31) return 2;
-  return 1;
+  for (const [age, years] of CONFIG.market.askYears) if (p.age <= age) return years;
+  return CONFIG.market.askYearsOlder;
 }
 
 /** Will an expiring player negotiate an extension rather than test the market? */
 export function willingToResign(league: League, p: Player): boolean {
   const team = p.teamId === null ? null : league.teams[p.teamId];
   const lastWinPct = team?.history.at(-1) ? teamWinPct(league, team.id) : 0.5;
-  const score = p.morale / 100 + lastWinPct * 0.3 + p.prefs.role * 0.2 - p.prefs.money * 0.25 + (p.traits.character - 50) / 300 + resignLean(p);
-  return score + hashUniform(league.seed, 'resign', p.id, league.season) * 0.3 > 0.55;
+  const R = CONFIG.resign;
+  const score = p.morale / 100 + lastWinPct * R.winWeight + p.prefs.role * R.roleWeight - p.prefs.money * R.moneyWeight + (p.traits.character - 50) / R.characterPer + resignLean(p);
+  return score + hashUniform(league.seed, 'resign', p.id, league.season) * R.jitter > R.threshold;
 }
 
 export function teamWinPct(league: League, teamId: number): number {
@@ -61,18 +63,20 @@ function roleScore(league: League, team: Team, p: Player): number {
     .sort((a, b) => b - a);
   const slots = CONFIG.starters[p.pos];
   const better = others.filter((o) => o > mine).length;
-  return better < slots ? 1 : better < slots + 1 ? 0.45 : 0.1;
+  const R = CONFIG.fa.role;
+  return better < slots ? R.starter : better < slots + 1 ? R.next : R.depth;
 }
 
 export function offerUtility(league: League, p: Player, o: FaOffer): number {
   const ask = askingAav(league, p);
-  const money = o.aav / ask + (o.years >= askingYears(p) ? 0.03 : -0.03) * (p.age >= 29 ? 1 : 0);
+  const F = CONFIG.fa;
+  const money = o.aav / ask + (o.years >= askingYears(p) ? F.longDeal : -F.longDeal) * (p.age >= F.longDealMinAge ? 1 : 0);
   const team = league.teams[o.teamId]!;
   const win = teamWinPct(league, o.teamId);
   const role = roleScore(league, team, p);
-  const loyalty = p.teamId === null && p.draft?.teamId === o.teamId ? 0.03 : 0;
+  const loyalty = p.teamId === null && p.draft?.teamId === o.teamId ? F.loyalty : 0;
   const staff = league.staff ? faAppeal(league, p, o.teamId) : 0;
-  return p.prefs.money * money + p.prefs.winning * (0.7 + 0.6 * win) + p.prefs.role * (0.7 + 0.6 * role) + loyalty + staff;
+  return p.prefs.money * money + p.prefs.winning * (F.winBase + F.winK * win) + p.prefs.role * (F.roleBase + F.roleK * role) + loyalty + staff;
 }
 
 export function reservation(day: number): number {
@@ -89,17 +93,19 @@ function positionNeed(league: League, team: Team, pos: Pos): number {
     .map((p) => perceivedOverall(league, team.id, p).mean)
     .sort((a, b) => b - a)
     .slice(0, CONFIG.starters[pos]);
-  const weakest = starterQuality.length < CONFIG.starters[pos] ? 45 : starterQuality[starterQuality.length - 1]!;
-  return countNeed * 3 + Math.max(0, 74 - weakest) / 3;
+  const N = CONFIG.needs.fa;
+  const weakest = starterQuality.length < CONFIG.starters[pos] ? N.emptySlot : starterQuality[starterQuality.length - 1]!;
+  return countNeed * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
 /** AI teams post offers to free agents they value and can afford. */
-export function aiMakeOffers(league: League, rng: Rng, maxPerTeam = 3) {
+export function aiMakeOffers(league: League, rng: Rng, maxPerTeam: number = CONFIG.fa.aiOpeningOffers) {
+  const F = CONFIG.fa;
   const fas = Object.values(league.players).filter((p) => p.status === 'fa');
   for (const team of league.teams) {
     if (team.id === league.userTeamId) continue;
-    let budget = capSpace(league, team) - 6000 - league.faOffers.filter((o) => o.teamId === team.id).reduce((s, o) => s + o.aav, 0);
-    if (budget <= 1000) continue;
+    let budget = capSpace(league, team) - F.aiReserve - league.faOffers.filter((o) => o.teamId === team.id).reduce((s, o) => s + o.aav, 0);
+    if (budget <= F.aiMinBudget) continue;
     const rosterN = teamPlayers(league, team.id).length;
     const needs = new Map<Pos, number>();
     const needOf = (pos: Pos) => {
@@ -112,21 +118,21 @@ export function aiMakeOffers(league: League, rng: Rng, maxPerTeam = 3) {
     };
     // Keep room to fill the roster with minimum contracts.
     budget -= Math.max(0, CONFIG.league.rosterMax - rosterN) * CONFIG.league.minSalary;
-    if (budget <= 1000) continue;
+    if (budget <= F.aiMinBudget) continue;
     const scored = fas
       .filter((p) => !league.faOffers.some((o) => o.playerId === p.id && o.teamId === team.id))
       .map((p) => {
         const e = perceivedOverall(league, team.id, p).mean;
         const need = needOf(p.pos);
-        return { p, score: e + need * 1.5 - Math.max(0, p.age - 30) * 1.5 + rng.normal(0, 2) };
+        return { p, score: e + need * F.aiNeedK - Math.max(0, p.age - F.aiOldAge) * F.aiOldPenalty + rng.normal(0, F.aiNoise) };
       })
       .sort((a, b) => b.score - a.score)
-      .slice(0, 12);
+      .slice(0, F.aiShortlist);
     let made = 0;
     for (const { p } of scored) {
       if (made >= maxPerTeam || rosterN + made >= CONFIG.league.offseasonRosterMax) break;
       const need = needOf(p.pos);
-      if (need < 1 && rng.chance(0.7)) continue;
+      if (need < 1 && rng.chance(F.aiNoNeedSkip)) continue;
       const ask = askingAav(league, p);
       const aav = Math.round(ask * rng.float(1 - CONFIG.fa.aiOfferSpread, 1 + CONFIG.fa.aiOfferSpread));
       if (aav > budget) continue;
@@ -156,13 +162,13 @@ export function resolveOffers(league: League, day: number): string[] {
     const ranked = valid.map((o) => ({ o, u: offerUtility(league, p, o) })).sort((a, b) => b.u - a.u);
     const best = ranked[0]!;
     if (best.u < res && ranked.length < 2) continue;
-    if (best.u < res - 0.08) continue;
+    if (best.u < res - CONFIG.fa.acceptSlack) continue;
     signPlayer(league, p, best.o.teamId, best.o.aav, best.o.years);
     const t = league.teams[best.o.teamId]!;
-    out.push(`${p.pos} ${p.first} ${p.last} signs with ${t.city} ${t.name}: ${best.o.years} yr / $${(best.o.aav / 1000).toFixed(1)}M per year`);
-    if (best.o.teamId === league.userTeamId) league.news.unshift({ season: league.season, week: 0, kind: 'transaction', icon: 'sign', text: `Signed ${p.pos} ${p.first} ${p.last} (${best.o.years} yr, $${(best.o.aav / 1000).toFixed(1)}M/yr).` });
+    out.push(`${p.pos} ${p.first} ${p.last} signs with ${t.city} ${t.name}: ${best.o.years} yr / ${fmtM(best.o.aav)} per year`);
+    if (best.o.teamId === league.userTeamId) addNews(league, `Signed ${p.pos} ${p.first} ${p.last} (${best.o.years} yr, ${fmtM(best.o.aav)}/yr).`, 'transaction', 'sign');
     else if (offers.some((o) => o.teamId === league.userTeamId))
-      league.news.unshift({ season: league.season, week: 0, kind: 'transaction', icon: 'heart-crack', text: `${p.first} ${p.last} chose the ${t.name} over your offer.` });
+      addNews(league, `${p.first} ${p.last} chose the ${t.name} over your offer.`, 'transaction', 'heart-crack');
   }
   league.faOffers = league.faOffers.filter((o) => league.players[o.playerId]?.status === 'fa');
   return out;
@@ -200,19 +206,20 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
   if (roster.length <= max) return cut;
   const counts = new Map<Pos, number>();
   for (const p of roster) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
+  const R = CONFIG.aiRoster;
   const scored = roster
     .map((p) => {
       const e = perceivedOverall(league, team.id, p).mean;
-      const pot = p.age <= 24 ? perceivedPotential(league, team.id, p).mean : e;
+      const pot = p.age <= R.trimPotMaxAge ? perceivedPotential(league, team.id, p).mean : e;
       const dead = p.contract ? p.contract.proration * p.contract.yearsLeft : 0;
-      return { p, v: e * 0.7 + pot * 0.3 + dead / 1500 + careerDepthBonus(league, p) - (p.injury && p.injury.weeks > 12 ? 5 : 0) };
+      return { p, v: e * R.trimNow + pot * R.trimPot + dead / R.trimDeadPer + careerDepthBonus(league, p) - (p.injury && p.injury.weeks > R.trimInjuryWeeks ? R.trimInjury : 0) };
     })
     .sort((a, b) => a.v - b.v);
   let n = roster.length;
   for (const { p } of scored) {
     if (n <= max) break;
     const c = counts.get(p.pos) ?? 0;
-    const minKeep = Math.max(1, CONFIG.starters[p.pos] + (p.pos === 'K' || p.pos === 'P' ? 0 : 1));
+    const minKeep = Math.max(1, CONFIG.starters[p.pos] + (p.pos === 'K' || p.pos === 'P' ? 0 : R.keepExtra));
     if (c <= minKeep) continue;
     counts.set(p.pos, c - 1);
     const t = league.teams[p.teamId!]!;
@@ -232,7 +239,8 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
 /** Cut inefficient veteran contracts until the team can afford a full roster. */
 export function aiCapCleanup(league: League, team: Team): Player[] {
   const roster = teamPlayers(league, team.id);
-  const reserve = Math.max(0, CONFIG.league.rosterMax - roster.length) * CONFIG.league.minSalary + 3000;
+  const R = CONFIG.aiRoster;
+  const reserve = Math.max(0, CONFIG.league.rosterMax - roster.length) * CONFIG.league.minSalary + R.cleanupReserve;
   const cut: Player[] = [];
   if (capSpace(league, team) >= reserve) return cut;
   const counts = new Map<Pos, number>();
@@ -243,9 +251,9 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
       const hit = capHit(p.contract);
       const dead = p.contract!.proration * p.contract!.yearsLeft;
       const v = perceivedOverall(league, team.id, p).mean;
-      return { p, savings: hit - dead, eff: (v - 58) / Math.max(1, hit / 1000) };
+      return { p, savings: hit - dead, eff: (v - R.cleanupReplacement) / Math.max(1, hit / 1000) };
     })
-    .filter((x) => x.savings > 800)
+    .filter((x) => x.savings > R.cleanupMinSavings)
     .sort((a, b) => a.eff - b.eff);
   for (const { p } of cands) {
     if (capSpace(league, team) >= reserve) break;
@@ -264,6 +272,3 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
   return cut;
 }
 
-export function cheapestHit(p: Player): number {
-  return capHit(p.contract);
-}

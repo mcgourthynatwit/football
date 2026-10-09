@@ -2,7 +2,7 @@
 // resolving them often reveals those traits — events are an information source, not just flavor.
 import { clamp, Rng } from '../core/rng';
 import { applyExtension, capHit, capSpace, releasePlayer, teamPlayers } from '../contracts';
-import { MEDIA, perceivedOverall } from '../perception';
+import { perceivedOverall } from '../perception';
 import { keyAttrs, posOverall } from '../ratings';
 import type { GameEvent, League, Player, Staffer } from '../types';
 import { askingAav } from '../offseason/market';
@@ -17,6 +17,8 @@ import { isOwnerMode, OWNER_VOICE_EVENTS } from '../owner/hooks';
 import { ASSISTANT_ROLES, ROLE_LABEL } from '../staff/defs';
 import { applyFire, reputation, staffName, staffOf } from '../staff/staff';
 import { resolveOwnerEvent } from '../owner/events';
+import { addNews } from '../news';
+import { fmtM } from '../format';
 
 type Draft = Omit<GameEvent, 'uid' | 'defId'>;
 
@@ -48,7 +50,6 @@ function weightedPlayer(rng: Rng, players: Player[], w: (p: Player) => number): 
 }
 
 const stars = (l: League) => roster(l).filter((p) => perceivedOverall(l, l.userTeamId, p).mean >= 78);
-const fmtM = (k: number) => `$${(k / 1000).toFixed(1)}M`;
 
 const DEFS: EventDef[] = [
   {
@@ -891,7 +892,7 @@ export function resolveEvent(l: League, uid: number, choice: string): string {
     if (p) rememberMorale(l, p, p.morale - m, picked ? `${ev.title} (${picked.toLowerCase()})` : ev.title);
   }
   fixDepth(l, l.teams[l.userTeamId]!);
-  l.news.unshift({ season: l.season, week: l.week, kind: 'event', icon: ev.icon, text: `${ev.title}: ${out}` });
+  addNews(l, `${ev.title}: ${out}`, 'event', ev.icon);
   return out;
 }
 
@@ -902,5 +903,3 @@ export function autoResolveEvents(l: League) {
     resolveEvent(l, ev.uid, ev.choices[ev.choices.length - 1]!.id);
   }
 }
-
-export { MEDIA };

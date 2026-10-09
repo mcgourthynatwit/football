@@ -6,6 +6,7 @@ import { CONFIG } from '../config/balance';
 import type { League, Staffer } from '../types';
 import { COACH_ARCHETYPES, coachArchetype, DEF_SCHEMES, OFF_SCHEMES, schemeById } from './defs';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
+import { addNews } from '../news';
 
 const U = CONFIG.staff.userCoach;
 
@@ -116,13 +117,7 @@ export function applyUserSchemes(l: League, off: string, def: string): string | 
   if (schemeById(off)?.side !== 'off' || schemeById(def)?.side !== 'def') return 'Pick an offensive and a defensive scheme.';
   if (s.schemes?.off === off && s.schemes.def === def) return null;
   s.schemes = { off, def };
-  l.news.unshift({
-    season: l.season,
-    week: l.week,
-    text: `You're installing the ${schemeById(off)!.name} offense and the ${schemeById(def)!.name} defense.`,
-    kind: 'transaction',
-    icon: 'clipboard',
-  });
+  addNews(l, `You're installing the ${schemeById(off)!.name} offense and the ${schemeById(def)!.name} defense.`, 'transaction', 'clipboard');
   return null;
 }
 

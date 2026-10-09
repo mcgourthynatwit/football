@@ -92,8 +92,3 @@ export function playerGrade(v: number): string {
   return playerGradeOf(v).letter;
 }
 
-export const POS_GROUP: Record<Pos, 'O' | 'D' | 'ST'> = {
-  QB: 'O', RB: 'O', WR: 'O', TE: 'O', OT: 'O', IOL: 'O',
-  EDGE: 'D', DT: 'D', LB: 'D', CB: 'D', S: 'D',
-  K: 'ST', P: 'ST',
-};

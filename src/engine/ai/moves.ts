@@ -12,6 +12,7 @@ import { evaluateTrade, executeTrade, incomingValue, rosterLimit, rosterSize, tr
 import { POSITIONS, type League, type Player, type Pos, type Team, type TradedAsset } from '../types';
 import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
+import { fmtM } from '../format';
 
 const M = CONFIG.aiMoves;
 
@@ -145,7 +146,7 @@ export function applyInjurySignings(l: League): string[] {
       roster = teamPlayers(l, team.id);
       changed = true;
       if (perceivedOverall(l, MEDIA, best.p).mean >= M.notableOvr)
-        out.push(`The ${teamLabel(team)} sign ${pos} ${best.p.first} ${best.p.last} (1 yr, $${(aav / 1000).toFixed(1)}M) to cover an injured starter.`);
+        out.push(`The ${teamLabel(team)} sign ${pos} ${best.p.first} ${best.p.last} (1 yr, ${fmtM(aav)}) to cover an injured starter.`);
     }
     if (changed) autoDepth(l, team);
   }

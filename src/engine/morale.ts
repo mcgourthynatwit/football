@@ -11,6 +11,7 @@ import { hcMorale, playerFit, schemeFor, staffName, staffOf } from './staff/staf
 import type { League, Player } from './types';
 import { facilitiesMorale } from './owner/hooks';
 import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLeaders } from './makeup';
+import { fmtM } from './format';
 
 const M = CONFIG.morale;
 
@@ -41,8 +42,6 @@ export interface MoodReport {
   drivers: MoodDriver[]; // biggest effect first
   tags: MoodTag[];
 }
-
-const fmtM = (k: number) => `$${(k / 1000).toFixed(1)}M`;
 
 export function moodLabel(m: number): { label: string; tone: MoodReport['tone'] } {
   if (m >= M.thresholds.happy) return { label: 'Happy', tone: 'good' };
@@ -257,7 +256,7 @@ function injuryDriver(p: Player): MoodDriver | null {
     key: 'injury',
     label: 'Injury',
     delta: M.injury,
-    why: `Sidelined by a ${p.injury.desc.toLowerCase()} for ${p.injury.weeks >= 17 ? 'the season' : `${p.injury.weeks} more weeks`}.`,
+    why: `Sidelined by a ${p.injury.desc.toLowerCase()} for ${p.injury.weeks >= CONFIG.league.seasonEndingWeeks ? 'the season' : `${p.injury.weeks} more weeks`}.`,
     fix: 'Nothing to do but wait. It lifts once he is healthy.',
   };
 }

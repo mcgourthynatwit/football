@@ -6,7 +6,9 @@ import { Rng } from '../core/rng';
 import { capHit, teamPlayers } from '../contracts';
 import { applyMoraleChange } from '../morale';
 import type { GameEvent, League, OwnerState } from '../types';
-import { adjustFans, earn, fmt, inflation, ownerLog, ownerOf, refTicket, spend } from './owner';
+import { adjustFans, earn, inflation, ownerLog, ownerOf, refTicket, spend } from './owner';
+import { addNews } from '../news';
+import { fmtMoney } from '../format';
 
 const O = CONFIG.ownerMode;
 
@@ -32,7 +34,7 @@ const DEFS: OwnerEventDef[] = [
       body: 'Dozens of fans report food poisoning after the home game. Local news traced it to one of your concession stands. The budget wholesaler says its product was fine.',
       choices: [
         { id: 'deny', label: 'Deny everything', hint: 'Saves money. Fans and reporters may not forget.' },
-        { id: 'refund', label: `Refund, apologize, switch to the national contractor (${fmt(k(l, 1_500))})`, hint: 'The honest play.' },
+        { id: 'refund', label: `Refund, apologize, switch to the national contractor (${fmtMoney(k(l, 1_500))})`, hint: 'The honest play.' },
       ],
       ctx: {},
     }),
@@ -41,7 +43,7 @@ const DEFS: OwnerEventDef[] = [
         adjustFans(l, -4);
         if (rng.chance(0.4)) {
           spend(o, 'other', k(l, 4_000));
-          return `A class action followed. You settled for ${fmt(k(l, 4_000))}.`;
+          return `A class action followed. You settled for ${fmtMoney(k(l, 4_000))}.`;
         }
         return 'The story fades after a few days. The comments section doesn’t.';
       }
@@ -60,7 +62,7 @@ const DEFS: OwnerEventDef[] = [
       body: `A railing gave way during a touchdown celebration and several fans were hurt. ${o.stadium.condition < 50 ? 'The stadium is showing its age, and the lawyers know it.' : 'The crews say it was inspected this month.'}`,
       choices: [
         { id: 'fight', label: 'Fight it in court', hint: 'Cheap if you win. Expensive and ugly if you don’t.' },
-        { id: 'settle', label: `Settle with the families (${fmt(k(l, 3_000))})` },
+        { id: 'settle', label: `Settle with the families (${fmtMoney(k(l, 3_000))})` },
       ],
       ctx: {},
     }),
@@ -72,7 +74,7 @@ const DEFS: OwnerEventDef[] = [
         }
         spend(o, 'other', k(l, 9_000));
         adjustFans(l, -4);
-        return `You lost, and the verdict was ${fmt(k(l, 9_000))}. The testimony about the stadium made the front page.`;
+        return `You lost, and the verdict was ${fmtMoney(k(l, 9_000))}. The testimony about the stadium made the front page.`;
       }
       spend(o, 'other', k(l, 3_000));
       adjustFans(l, -1);
@@ -88,7 +90,7 @@ const DEFS: OwnerEventDef[] = [
       body: `A supporters’ group is calling on fans to skip the next home game over ticket prices. Your average ticket is $${o.prices.ticket}; the local papers say a fair price is closer to $${refTicket(l, o.market)}.`,
       choices: [
         { id: 'cut', label: `Cut prices to $${refTicket(l, o.market)}` },
-        { id: 'promo', label: `Throw a free food night (${fmt(k(l, 600))})` },
+        { id: 'promo', label: `Throw a free food night (${fmtMoney(k(l, 600))})` },
         { id: 'hold', label: 'Hold firm', hint: 'Fans down.' },
       ],
       ctx: {},
@@ -117,7 +119,7 @@ const DEFS: OwnerEventDef[] = [
       return {
         title: 'A Suite for the Family',
         icon: 'star',
-        body: `${star.pos} ${star.first} ${star.last}’s agent calls: his client would love a luxury suite for his family this season, on the house. A leased suite goes for ${fmt(k(l, O.stadium.suiteLease * o.market))}.`,
+        body: `${star.pos} ${star.first} ${star.last}’s agent calls: his client would love a luxury suite for his family this season, on the house. A leased suite goes for ${fmtMoney(k(l, O.stadium.suiteLease * o.market))}.`,
         choices: [
           { id: 'grant', label: 'Give him the suite', hint: 'Revenue lost, a happy star.' },
           { id: 'refuse', label: 'Offer tickets instead' },
@@ -145,7 +147,7 @@ const DEFS: OwnerEventDef[] = [
       icon: 'sparkles',
       body: 'A fan-made slogan from last week’s game is everywhere online. Your merch team could have an official version in stores by the weekend if you pay for a rush order.',
       choices: [
-        { id: 'rush', label: `Rush production (${fmt(k(l, 1_500))})`, hint: 'Likely a big week, if the moment lasts.' },
+        { id: 'rush', label: `Rush production (${fmtMoney(k(l, 1_500))})`, hint: 'Likely a big week, if the moment lasts.' },
         { id: 'ride', label: 'Let the licensed partners handle it' },
       ],
       ctx: {},
@@ -156,13 +158,13 @@ const DEFS: OwnerEventDef[] = [
         if (rng.chance(0.7)) {
           earn(o, 'merch', k(l, 4_500));
           adjustFans(l, 1);
-          return `Sold out in two days: ${fmt(k(l, 4_500))} in sales.`;
+          return `Sold out in two days: ${fmtMoney(k(l, 4_500))} in sales.`;
         }
         earn(o, 'merch', k(l, 600));
         return 'By the time the shirts arrived, the internet had moved on.';
       }
       earn(o, 'merch', k(l, 1_000));
-      return `A licensing check for ${fmt(k(l, 1_000))} shows up.`;
+      return `A licensing check for ${fmtMoney(k(l, 1_000))} shows up.`;
     },
   },
   {
@@ -174,7 +176,7 @@ const DEFS: OwnerEventDef[] = [
       body: 'Concession and custodial workers say they are understaffed and underpaid, and will walk out before the next home game unless something changes.',
       choices: [
         { id: 'hardball', label: 'Play hardball', hint: 'Maybe they fold. Maybe the next home game has no beer.' },
-        { id: 'raise', label: `Hire more crew and raise pay (${fmt(k(l, 1_000))})`, hint: 'Staffing moves to standard crews.' },
+        { id: 'raise', label: `Hire more crew and raise pay (${fmtMoney(k(l, 1_000))})`, hint: 'Staffing moves to standard crews.' },
       ],
       ctx: {},
     }),
@@ -197,7 +199,7 @@ const DEFS: OwnerEventDef[] = [
     build: (l) => ({
       title: 'A Bridge Loan',
       icon: 'receipt',
-      body: `A private credit fund offers ${fmt(k(l, 40_000))} today, no questions, to be repaid as ${fmt(k(l, 48_000))} of debt.`,
+      body: `A private credit fund offers ${fmtMoney(k(l, 40_000))} today, no questions, to be repaid as ${fmtMoney(k(l, 48_000))} of debt.`,
       choices: [
         { id: 'take', label: 'Take the money' },
         { id: 'pass', label: 'Pass' },
@@ -221,7 +223,7 @@ const DEFS: OwnerEventDef[] = [
       icon: 'hand-heart',
       body: 'The team foundation wants you to headline its annual gala, with a matching gift from the club. The press will be there.',
       choices: [
-        { id: 'host', label: `Headline it and write the check (${fmt(k(l, 800))})`, hint: 'Fans up.' },
+        { id: 'host', label: `Headline it and write the check (${fmtMoney(k(l, 800))})`, hint: 'Fans up.' },
         { id: 'skip', label: 'Send a video message' },
       ],
       ctx: {},
@@ -271,8 +273,6 @@ export function resolveOwnerEvent(l: League, ev: GameEvent, choice: string): str
   if (!def || !o) return '';
   const out = def.resolve(l, o, ev, choice, new Rng(`${l.seed}|owres|${ev.uid}|${choice}`));
   ownerLog(l, `${ev.title}: ${out}`, ev.icon);
-  l.news.unshift({ season: l.season, week: l.week, kind: 'event', icon: ev.icon, text: `${ev.title}: ${out}` });
+  addNews(l, `${ev.title}: ${out}`, 'event', ev.icon);
   return out;
 }
-
-export const OWNER_EVENT_IDS = DEFS.map((d) => d.id);

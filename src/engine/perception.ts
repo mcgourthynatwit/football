@@ -5,7 +5,7 @@ import { CONFIG } from './config/balance';
 import { registerCache } from './core/cache';
 import { clamp, hashNormal, hashUniform } from './core/rng';
 import { facilityAiScoutInfo } from './owner/hooks';
-import { keyAttrs, PHYSICAL, POS_WEIGHTS } from './ratings';
+import { PHYSICAL, POS_WEIGHTS } from './ratings';
 import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
 import { ATTRS, type Attr, type League, type Player, type Pos, type Scout, type TraitKey } from './types';
 
@@ -213,10 +213,6 @@ export function confidenceDots(sd: number): number {
 
 export function range80(e: Estimate): [number, number] {
   return [Math.round(clamp(e.mean - 1.28 * e.sd, 1, 99)), Math.round(clamp(e.mean + 1.28 * e.sd, 1, 99))];
-}
-
-export function displayAttrs(p: Player): readonly Attr[] {
-  return keyAttrs(p.pos);
 }
 
 // ---------- one scout's read (PLAN §4.5) ----------

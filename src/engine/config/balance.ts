@@ -21,6 +21,9 @@ export const CONFIG = {
     scoutPointsPerWeek: 6,
     scoutPointsPreDraft: 40,
     interviewCost: 2,
+    newsMax: 300, // news items kept (newest first)
+    draftRounds: 7,
+    seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },
 
   // Starting roster template (53).
@@ -68,6 +71,27 @@ export const CONFIG = {
     tagOvr: 88, // franchise tag priced as a player of this overall
     rookieTop: 10_500,
     rookieDecay: 0.045,
+    rookieYears: 4,
+    rookieBonusShare: { early: 0.45, late: 0.15, earlyRounds: 2 }, // share of a rookie deal paid as signing bonus, by round
+    // Asking price: the media's read of him, plus this share of his perceived upside while he's young.
+    askUpside: 0.25,
+    askUpsideMaxAge: 25,
+    unhappyAskMorale: 40, // below this morale he asks for more...
+    unhappyAskMult: 1.1, // ...this much more
+    askRound: 5, // $K asking prices round to
+    askYears: [
+      [26, 4],
+      [29, 3],
+      [31, 2],
+    ] as readonly (readonly [number, number])[], // [age at most, years asked]; older players ask for askYearsOlder
+    askYearsOlder: 1,
+  },
+
+  // AI draft boards: need weighs in by a GM personality (a stable hash per team), specialists wait.
+  draft: {
+    needWeight: [0.4, 1.2] as readonly [number, number], // base + span × hash: how much a GM chases need over the best player
+    specialistUntilPick: 150, // K/P are marked down until this pick...
+    specialistPenalty: 20, // ...by this much board value
   },
 
   // Projected draft slots on the scouting page before the order is final.
@@ -691,6 +715,52 @@ export const CONFIG = {
     contractK: 0.01, // value per $K of annual surplus
     rosterSpotCost: 12,
     retainShares: [0.25, 0.5, 0.75, 1], // shares of this season's base salary a trading team may retain (paid as a bonus → its dead money)
+    blockDiscount: 0.88, // value multiplier on a player his team is shopping
+    // Perceived strength rank (for pick projections): record weighs in as games are played, fully after rankGames.
+    rankGames: 10,
+    rankWinPts: 40, // rank score points per 1.0 of win%
+    rankRosterKeep: 0.5, // share of the roster read that fades out as the record takes over
+    futureRegress: 0.3, // a future pick keeps this share of its projected distance from mid-round
+    pickMode: { rebuild: 1.15, contend: 0.9 }, // pick value multiplier by team mode
+    youthMaxAge: 25, // players this young are valued partly on their ceiling...
+    youth: { rebuild: 0.55, other: 0.3 }, // ...this share of perceived upside
+    // Age multipliers on player value (first matching row): [age at least, contender, others].
+    ageMult: [
+      [33, 0.4, 0.4],
+      [31, 0.65, 0.65],
+      [29, 0.95, 0.8],
+    ] as readonly (readonly [number, number, number])[],
+    rebuildVetAge: 28, // rebuilders discount players this old...
+    rebuildVet: 0.75,
+    contendRawAge: 23, // contenders discount raw young players (this young, below rawOvr)...
+    contendRawOvr: 70,
+    contendRaw: 0.8,
+    surplusYears: 3, // contract surplus counts over at most this many years
+    injuryWeeks: 8, // an injury this long discounts him...
+    injury: { contend: 0.5, other: 0.75 },
+    startMargin: 1, // he "would start" within this many points of their weakest starter
+    farGap: 0.5, // rejection wording: short by more than this share of what they need...
+    nearGap: 0.15, // ...or by more than this
+    counterSteps: 8, // assets "what would it take" adds at most
+  },
+
+  // League-year housekeeping in the season flow.
+  offseason: {
+    injuryHealWeeks: 12, // weeks of an injury that heal over the offseason
+    suspensionServed: 2, // suspension games served over the offseason
+    resignCapCushion: 8000, // $K an AI team keeps free after re-signing one of its players
+    resignMaxAge: 32, // AI teams don't re-sign players older than this...
+    rebuildResignMaxAge: 28, // ...or than this when rebuilding
+    notableRetireOvr: 82, // true overall at which a retirement makes the news
+    notableCutOvr: 78, // true overall at which an AI cap cut makes the news
+    pickYearsAhead: 3, // future drafts whose picks exist (and can be traded)
+    campSignings: 3, // undrafted rookies each AI team brings to camp
+    faNewsPerDay: 3, // free-agent signings per day that make the news
+    faOffersPerDay: 2, // offers each AI team makes per free-agency day after the first
+    aiPlanEveryWeeks: 4, // AI game plans are redrawn this often in season
+    teamModes: { contend: 10, rebuildFrom: 22 }, // by perceived strength rank: the top `contend` contend, from `rebuildFrom` on they rebuild
+    // Unsigned veterans who may retire at the start of the season.
+    faRetire: { vetAge: 30, vetChance: 0.45, baseChance: 0.1, poorOvr: 52, poorChance: 0.5, weakOvr: 58, weakChance: 0.25 },
   },
 
   fa: {
@@ -698,6 +768,57 @@ export const CONFIG = {
     reservationStart: 1.08,
     reservationEnd: 0.82,
     aiOfferSpread: 0.12,
+    acceptSlack: 0.08, // with several bidders, a free agent takes the best offer this far under his reservation
+    // Offer utility: money (AAV / ask, a nudge for asking-length deals once he's 29+), winning, role and loyalty, by his prefs.
+    longDeal: 0.03,
+    longDealMinAge: 29,
+    loyalty: 0.03, // utility for the team that drafted him
+    winBase: 0.7, // winning term = winBase + winK * the team's win%
+    winK: 0.6,
+    roleBase: 0.7, // role term = roleBase + roleK * role score
+    roleK: 0.6,
+    role: { starter: 1, next: 0.45, depth: 0.1 }, // role score: would start / first off the bench / deeper
+    // AI bidding: what an AI team keeps free, and how it shortlists.
+    aiReserve: 6000, // $K of cap room it never bids
+    aiMinBudget: 1000, // $K of room below which it doesn't bid
+    aiShortlist: 12, // free agents it considers per pass
+    aiNeedK: 1.5, // shortlist score per point of positional need
+    aiOldAge: 30, // shortlist penalty per year over this age...
+    aiOldPenalty: 1.5,
+    aiNoise: 2, // sd of the shortlist score noise
+    aiNoNeedSkip: 0.7, // chance it passes on a player at a position it doesn't need
+    aiOpeningOffers: 3, // offers per AI team on the first day
+  },
+
+  // Will an expiring player negotiate rather than test the market? morale/100 + these weights + makeup > threshold.
+  resign: {
+    winWeight: 0.3,
+    roleWeight: 0.2,
+    moneyWeight: 0.25, // subtracted
+    characterPer: 300, // character points from 50 per unit of willingness
+    jitter: 0.3, // stable per-player-season noise (uniform 0..jitter)
+    threshold: 0.55,
+  },
+
+  // Positional need: missing bodies against the roster template, plus how far the weakest starter is below a bar.
+  // Two versions for now (free agency and the draft); unifying them is a behavior change for R4 (PLAN §16.6).
+  needs: {
+    fa: { perMissing: 3, bar: 74, pointsPerNeed: 3, emptySlot: 45 }, // pointsPerNeed: weakest-starter points below the bar per point of need
+    draft: { perMissing: 1.5, bar: 72, pointsPerNeed: 4, emptySlot: 50 },
+  },
+
+  // AI roster cuts.
+  aiRoster: {
+    trimPotMaxAge: 24, // camp cuts weigh upside for players this young...
+    trimNow: 0.7, // ...as trimNow × read now + trimPot × read ceiling
+    trimPot: 0.3,
+    trimDeadPer: 1500, // $K of dead money worth a point of keep value
+    trimInjuryWeeks: 12, // an injury longer than this...
+    trimInjury: 5, // ...costs this much keep value
+    keepExtra: 1, // bodies kept beyond the starters at each position (specialists: none)
+    cleanupReserve: 3000, // $K kept free beyond minimum deals for a full roster
+    cleanupReplacement: 58, // cap-cleanup efficiency is (read − this) per $1M of cap hit
+    cleanupMinSavings: 800, // $K a cut must save to be worth it
   },
 
   // AI front offices acting on their own: trades with each other, in-season injury signings.
@@ -734,6 +855,18 @@ export const CONFIG = {
     titleBonus: 20,
     goalMetBonus: 12,
     goalMissPenalty: 14,
+    winFans: 1.5, // fan-meter points per win (minus per loss)
+    winChem: 1, // chemistry points per win (minus per loss)
+    playoffWinMult: 2, // owner trust for a playoff win, as a multiple of winDelta
+    goalFans: 6, // fan-meter points for meeting the season goal (minus for missing it)
+    titleFans: 20,
+    titleChem: 10,
+    newJob: { trust: 55, fans: 45, chem: 50 }, // meters when the user takes a new job
+    jobOffers: 3, // teams that offer a fired coach a job (the worst-finishing)
+    // Season goal by the media's preseason rank (0 = best): conference final for the top `conf`, playoffs below
+    // `playoffs`, then `winsHigh` wins below `wins`, else `winsLow`.
+    goalRanks: { conf: 4, playoffs: 12, wins: 22 },
+    goalWins: { high: 8, low: 5 },
   },
 
   cheats: {

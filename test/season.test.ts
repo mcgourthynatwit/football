@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { capSpace, rosterChanged, teamPlayers } from '../src/engine/contracts';
+import { activeRosterCount, capSpace, rosterChanged, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
-import { activeRosterCount, advance, jobOffers, stayOnJob, takeJob } from '../src/engine/season/flow';
+import { advance, jobOffers, stayOnJob, takeJob } from '../src/engine/season/flow';
 import { CONFIG } from '../src/engine/config/balance';
 
 describe('season loop', () => {

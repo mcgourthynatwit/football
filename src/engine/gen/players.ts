@@ -179,7 +179,7 @@ export function createPlayer(
 const CLASS_MIX: Record<Pos, number> = { QB: 12, RB: 20, WR: 38, TE: 16, OT: 22, IOL: 28, EDGE: 26, DT: 24, LB: 26, CB: 32, S: 24, K: 5, P: 5 };
 
 /** `strength` shifts the whole class in overall points (league setting, see GenTuning.draftStrength). */
-export function generateDraftClass(rng: Rng, startId: number, season: number, strength = 0): Player[] {
+export function generateDraftClass(rng: Rng, startId: number, strength = 0): Player[] {
   const G = CONFIG.gen;
   const n = G.draftClassSize;
   const positions = Object.keys(CLASS_MIX) as Pos[];
@@ -206,7 +206,6 @@ export function generateDraftClass(rng: Rng, startId: number, season: number, st
     // College listings flatter.
     p.measured = false;
     p.draft = null;
-    void season;
     out.push(p);
   }
   // Rarely, a once-in-a-lifetime phenom tops the class. Own substream, so other classes are unchanged.

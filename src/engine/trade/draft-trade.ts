@@ -4,6 +4,7 @@ import { CONFIG } from '../config/balance';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import type { DraftPick, League } from '../types';
 import { evaluateTrade, executeTrade, pickValue, whatWouldItTake, type Asset, type TradeEval } from './trade';
+import { addNews } from '../news';
 
 export interface PickDeal {
   teamId: number; // the AI partner
@@ -95,6 +96,6 @@ export function applyPickDeal(league: League, d: PickDeal): TradeEval {
   const names = (ps: DraftPick[]) => ps.map((pk) => pickName(league, pk)).join(', ');
   const text = `Draft-day trade with the ${league.teams[d.teamId]!.name}: sent ${names(d.give)}; received ${names(d.get)}.`;
   executeTrade(league, league.userTeamId, d.teamId, d.give.map(asPick), d.get.map(asPick));
-  league.news.unshift({ season: league.season, week: league.week, kind: 'transaction', icon: 'trade', text });
+  addNews(league, text, 'transaction', 'trade');
   return ev;
 }

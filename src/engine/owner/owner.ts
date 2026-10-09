@@ -9,6 +9,8 @@ import { computeStandings } from '../season/standings';
 import { staffPayroll } from '../staff/staff';
 import type { BudgetKey, CostLine, FacilityId, FoodSupplier, Game, League, MerchSupplier, OwnerState, PriceLevel, ProjectId, RevLine, Sponsor, Staffing } from '../types';
 import { budgetLevel, FACILITY_IDS, facilityBaseline, marketOf, ownerOf } from './hooks';
+import { addNews } from '../news';
+import { fmtMoney } from '../format';
 
 export { budgetLevel, FACILITY_IDS, facilityLevel, isOwnerMode, marketOf, ownerOf } from './hooks';
 
@@ -51,10 +53,7 @@ export function ownerLog(l: League, text: string, icon: string, tone?: 'good' | 
   if (o.log.length > 200) o.log.length = 200;
 }
 
-function news(l: League, text: string, icon: string) {
-  l.news.unshift({ season: l.season, week: l.week, text, kind: 'career', icon });
-  if (l.news.length > 300) l.news.length = 300;
-}
+const news = (l: League, text: string, icon: string) => addNews(l, text, 'career', icon);
 
 export function adjustFans(l: League, d: number) {
   if (d) l.coach.fans = clamp(l.coach.fans + d, 0, 100);
@@ -395,8 +394,6 @@ export function queueOwnerEvent(l: League, id: string) {
   if (!o.pending.includes(id)) o.pending.push(id);
 }
 
-export const fmt = (x: number) => (Math.abs(x) >= 1000 ? `$${(x / 1000).toFixed(1)}M` : `$${Math.round(x)}K`);
-
 // ---------- valuation and credit ----------
 
 /** A season's revenue before any history: a full house at the reference price. */
@@ -437,7 +434,7 @@ export function closeOwnerSeason(l: League, result: string): boolean {
   const floor = Math.round(l.cap * O.salaryFloor) - (o.cost.players ?? 0);
   if (floor > 0) {
     spend(o, 'players', floor);
-    ownerLog(l, `Player spending came in under the league's salary floor. The ${fmt(floor)} shortfall was paid out to the players.`, 'receipt', 'bad');
+    ownerLog(l, `Player spending came in under the league's salary floor. The ${fmtMoney(floor)} shortfall was paid out to the players.`, 'receipt', 'bad');
   }
   // An overdraft rolls onto the credit line if the bank will take it.
   if (o.cash < 0) {
@@ -446,7 +443,7 @@ export function closeOwnerSeason(l: League, result: string): boolean {
     if (draw > 0) {
       o.cash += draw;
       o.debt += draw;
-      ownerLog(l, `The bank rolled ${fmt(draw)} of overdraft into your loan.`, 'receipt', 'bad');
+      ownerLog(l, `The bank rolled ${fmtMoney(draw)} of overdraft into your loan.`, 'receipt', 'bad');
     }
   }
   const gates = o.gates.filter((g) => g.week <= L.regularWeeks);
@@ -463,7 +460,7 @@ export function closeOwnerSeason(l: League, result: string): boolean {
   o.history.at(-1)!.value = franchiseValue(l, o);
   ownerLog(
     l,
-    `${l.season} books closed: ${profit >= 0 ? 'profit' : 'loss'} of ${fmt(Math.abs(profit))}. Franchise value ${fmt(o.history.at(-1)!.value)}.`,
+    `${l.season} books closed: ${profit >= 0 ? 'profit' : 'loss'} of ${fmtMoney(Math.abs(profit))}. Franchise value ${fmtMoney(o.history.at(-1)!.value)}.`,
     'receipt',
     profit >= 0 ? 'good' : 'bad',
   );
@@ -489,7 +486,7 @@ export function openOwnerYear(l: League): void {
   o.prices.parking = Math.round(o.prices.parking * (1 + L.capGrowth));
   for (const s of o.sponsors) s.yearsLeft--;
   const expired = o.sponsors.filter((s) => s.yearsLeft <= 0);
-  for (const s of expired) ownerLog(l, `The ${s.name} ${kindLabel(s.kind)} deal expired.`, 'receipt');
+  for (const s of expired) ownerLog(l, `The ${s.name} ${sponsorKindLabel(s.kind)} deal expired.`, 'receipt');
   o.sponsors = o.sponsors.filter((s) => s.yearsLeft > 0);
   o.offers = [];
   for (const kind of ['naming', 'patch', 'pouring'] as const) {
@@ -518,8 +515,7 @@ export function openOwnerProjects(l: League): void {
   o.projects = o.projects.filter((x) => x.ready > l.season);
 }
 
-const kindLabel = (k: Sponsor['kind']) => ({ naming: 'naming rights', patch: 'jersey patch', pouring: 'pouring rights' })[k];
-export { kindLabel as sponsorKindLabel };
+export const sponsorKindLabel = (k: Sponsor['kind']) => ({ naming: 'naming rights', patch: 'jersey patch', pouring: 'pouring rights' })[k];
 
 function sponsorOffer(l: League, o: OwnerState, kind: Sponsor['kind'], rng: Rng): Sponsor {
   const S = O.sponsors;
@@ -593,7 +589,7 @@ export function borrow(l: League, amount: number): OwnerResult {
   if (x <= 0) return 'The bank won’t lend you any more against the club.';
   o.debt += x;
   o.cash += x;
-  ownerLog(l, `Borrowed ${fmt(x)}.`, 'receipt');
+  ownerLog(l, `Borrowed ${fmtMoney(x)}.`, 'receipt');
   return null;
 }
 
@@ -604,7 +600,7 @@ export function repay(l: League, amount: number): OwnerResult {
   if (x <= 0) return o.debt <= 0 ? 'You have no debt.' : 'Not enough cash to pay anything down.';
   o.debt -= x;
   o.cash -= x;
-  ownerLog(l, `Paid down ${fmt(x)} of debt.`, 'receipt', 'good');
+  ownerLog(l, `Paid down ${fmtMoney(x)} of debt.`, 'receipt', 'good');
   return null;
 }
 
@@ -696,10 +692,10 @@ export function acceptSponsor(l: League, offerId: number): OwnerResult {
   if (typeof o === 'string') return o;
   const s = o.offers.find((x) => x.id === offerId);
   if (!s) return 'That offer is gone.';
-  if (o.sponsors.some((x) => x.kind === s.kind)) return `You already have a ${kindLabel(s.kind)} partner.`;
+  if (o.sponsors.some((x) => x.kind === s.kind)) return `You already have a ${sponsorKindLabel(s.kind)} partner.`;
   o.sponsors.push(s);
   o.offers = o.offers.filter((x) => x.kind !== s.kind);
-  ownerLog(l, `Signed ${s.name} for ${kindLabel(s.kind)}: ${fmt(s.annual)} a year for ${s.yearsLeft} years.`, 'handshake', 'good');
+  ownerLog(l, `Signed ${s.name} for ${sponsorKindLabel(s.kind)}: ${fmtMoney(s.annual)} a year for ${s.yearsLeft} years.`, 'handshake', 'good');
   return null;
 }
 
@@ -735,9 +731,9 @@ export function threatenRelocation(l: League): { ok: boolean; text: string } {
     const x = relocationSubsidy(l, o);
     earn(o, 'other', x);
     o.stadium.condition = Math.min(100, o.stadium.condition + 10);
-    const text = `${city} caved. The council approved ${fmt(x)} in public money for "stadium improvements". The fans will remember this.`;
+    const text = `${city} caved. The council approved ${fmtMoney(x)} in public money for "stadium improvements". The fans will remember this.`;
     ownerLog(l, text, 'building', 'good');
-    news(l, `${city} approves a ${fmt(x)} stadium subsidy after the owner hints at relocation.`, 'building');
+    news(l, `${city} approves a ${fmtMoney(x)} stadium subsidy after the owner hints at relocation.`, 'building');
     return { ok: true, text };
   }
   adjustFans(l, R.failFans);
@@ -760,7 +756,7 @@ export function bailOut(l: League): OwnerResult {
   o.cash = Math.max(0, o.cash) + k(l, O.bailout);
   o.forced = undefined;
   adjustFans(l, O.bailoutFans);
-  ownerLog(l, `You wired ${fmt(k(l, O.bailout))} of your own money in to keep the club.`, 'receipt');
+  ownerLog(l, `You wired ${fmtMoney(k(l, O.bailout))} of your own money in to keep the club.`, 'receipt');
   return null;
 }
 

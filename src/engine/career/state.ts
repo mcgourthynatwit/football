@@ -8,10 +8,6 @@ import type { Career, CareerLogEntry, League, Player } from '../types';
 
 const K = CONFIG.career;
 
-export { isCareerPlayer } from './hooks';
-
-export const isPlayerMode = (l: League) => l.mode === 'player' && !!l.career;
-
 export function careerPlayer(l: League): Player | null {
   return l.career ? (l.players[l.career.playerId] ?? null) : null;
 }

@@ -10,6 +10,7 @@ import { BODY } from './gen/players';
 import { perceivedAttr, perceivedOverall, perceivedOverallWith, type Estimate } from './perception';
 import { posOverall } from './ratings';
 import type { Attr, League, Player, Pos } from './types';
+import { addNews } from './news';
 
 const C = CONFIG.positionChange;
 /** Skills that suffer when a player is too light for where he lines up. */
@@ -100,7 +101,6 @@ export function applyPositionChange(l: League, p: Player, to: Pos): string | nul
   team.depth[from] = team.depth[from].filter((id) => id !== p.id);
   if (!team.depth[to].includes(p.id)) team.depth[to].push(p.id);
   if (team.plan.featured && !SKILL.includes(to)) team.plan.featured = team.plan.featured.filter((id) => id !== p.id);
-  if (team.id === l.userTeamId)
-    l.news.unshift({ season: l.season, week: l.week, kind: 'transaction', icon: 'clipboard', text: `Moved ${p.first} ${p.last} from ${from} to ${to}.` });
+  if (team.id === l.userTeamId) addNews(l, `Moved ${p.first} ${p.last} from ${from} to ${to}.`, 'transaction', 'clipboard');
   return null;
 }

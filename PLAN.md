@@ -1079,6 +1079,7 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 - [ ] Drop save compat and backfills; required fields; reject v1 saves cleanly
 - [ ] Clean generation draw order (no reshuffle-avoidance forks)
 - [ ] Unify the positional value tables and need functions per sport; refit `line.posK` with `tools/fit-line.ts`
+- [ ] AI cuts (`aiTrimRoster`, `aiCapCleanup`) go through `releasePlayer`. Today they release inline and leave a cut player's trade-block flag set, so a few free agents still count as "on the block" (golden-visible from the generated league on, found in R1)
 - [ ] Re-run calibration and longevity, then retune `balance.ts`; investigate the cap-use drift (MVP status open issue) while the economy is open
 
 *Exit:* all bands green, longevity in band, before/after tables recorded here, and a new golden baseline.

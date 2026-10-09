@@ -24,14 +24,12 @@ import {
   vacancies,
 } from './staff';
 import { userCoachSalary } from './user-coach';
+import { addNews } from '../news';
 
 const S = CONFIG.staff;
 const C = S.carousel;
 
-function news(l: League, text: string, icon: string, kind: League['news'][number]['kind'] = 'transaction') {
-  l.news.unshift({ season: l.season, week: l.week, text, kind, icon });
-  if (l.news.length > 300) l.news.length = 300;
-}
+const news = (l: League, text: string, icon: string, kind: League['news'][number]['kind'] = 'transaction') => addNews(l, text, kind, icon);
 
 export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { teamId: number | null; tier?: CoachTier; young?: boolean }): Staffer {
   const group = roleGroup(role);
@@ -367,5 +365,3 @@ function logCareerStaffChanges(l: League, before: string) {
   }
   if (pc && String(pc.id) !== pcB) careerLog(l, `New ${roleName(pr!)}: ${staffName(pc)}.`, 'handshake');
 }
-
-export { staffBudget };

@@ -5,7 +5,7 @@ import { applyAiTrades, applyInjurySignings } from '../ai/moves';
 import { refreshTradeBlocks } from '../ai/tradeBlock';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
-import { clamp, Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import { activeRosterCount, capSpace, rosterChanged, teamPlayers } from '../contracts';
 import { adjust, autoResolveEvents, generateEvents } from '../events/events';
 import { generateDraftClass } from '../gen/players';
@@ -30,17 +30,16 @@ import { NO_USER, type Game, type League, type Player, type StatLine } from '../
 import { computeAwards } from './awards';
 import { makeSchedule } from './schedule';
 import { computeStandings, pct, playoffSeeds, rankTeams, recordStr } from './standings';
+import { addNews } from '../news';
 
 const L = CONFIG.league;
+const OFF = CONFIG.offseason;
 const rngFor = (l: League, ...labels: (string | number)[]) => new Rng(l.seed).fork(...labels);
 
 /** False while the generated prior season plays out with every team under AI control. */
 export const hasUser = (l: League) => l.userTeamId !== NO_USER;
 
-function news(l: League, text: string, kind: League['news'][number]['kind'] = 'league', icon?: string) {
-  l.news.unshift({ season: l.season, week: l.week, text, kind, icon });
-  if (l.news.length > 300) l.news.length = 300;
-}
+const news = (l: League, text: string, kind: League['news'][number]['kind'] = 'league', icon?: string) => addNews(l, text, kind, icon);
 
 export function isUserGame(l: League, g: Game) {
   return g.home === l.userTeamId || g.away === l.userTeamId;
@@ -114,7 +113,7 @@ export function applyGame(l: League, g: Game, sim: GameSim) {
     const weeks = injuryWeeksFor(p, inj.weeks);
     p.injury = { weeks: Math.max(weeks, p.injury?.weeks ?? 0), desc: inj.desc, fresh: true };
     if (p.teamId === l.userTeamId)
-      news(l, `${p.pos} ${p.first} ${p.last} suffered a ${inj.desc} — out ${weeks >= 17 ? 'for the season' : `~${weeks} wk`}.`, 'injury', 'injury');
+      news(l, `${p.pos} ${p.first} ${p.last} suffered a ${inj.desc} — out ${weeks >= L.seasonEndingWeeks ? 'for the season' : `~${weeks} wk`}.`, 'injury', 'injury');
   }
   delete l.weekBoosts[g.home];
   delete l.weekBoosts[g.away];
@@ -127,10 +126,10 @@ export function applyGame(l: League, g: Game, sim: GameSim) {
     const O = CONFIG.owner;
     if (my > their) {
       c.careerW++;
-      adjust(l, { trust: O.winDelta * (g.playoffRound ? 2 : 1), fans: 1.5, chem: 1 });
+      adjust(l, { trust: O.winDelta * (g.playoffRound ? O.playoffWinMult : 1), fans: O.winFans, chem: O.winChem });
     } else if (my < their) {
       c.careerL++;
-      adjust(l, { trust: O.lossDelta, fans: -1.5, chem: -1 });
+      adjust(l, { trust: O.lossDelta, fans: -O.winFans, chem: -O.winChem });
     } else {
       c.careerT++;
     }
@@ -175,7 +174,6 @@ function tickInjuries(l: League) {
   }
 }
 
-export { activeRosterCount };
 
 function endWeek(l: League) {
   tickInjuries(l);
@@ -194,7 +192,7 @@ function endWeek(l: League) {
       if (t.id === l.userTeamId) continue;
       if (activeRosterCount(l, t.id) < L.rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (L.rosterMax - activeRosterCount(l, t.id)));
       autoDepth(l, t);
-      if (l.week % 4 === 0) t.plan = aiPlan(l, t);
+      if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = aiPlan(l, t);
     }
     if (hasUser(l)) fixDepth(l, l.teams[l.userTeamId]!);
     advanceMorale(l);
@@ -355,10 +353,10 @@ export function endSeason(l: League) {
   const O = CONFIG.owner;
   const met = goalMet(l, result, us.w);
   const rounds = ['Lost Wild Card', 'Lost Divisional', 'Lost Conference', 'Lost Final', 'Champion'].indexOf(result) + 1;
-  adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (result === 'Champion' ? O.titleBonus : 0), fans: met ? 6 : -6 });
+  adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (result === 'Champion' ? O.titleBonus : 0), fans: met ? O.goalFans : -O.goalFans });
   if (result === 'Champion') {
     c.titles++;
-    adjust(l, { fans: 20, chem: 10 });
+    adjust(l, { fans: O.titleFans, chem: O.titleChem });
   }
   c.seasons++;
   const owner = isOwnerMode(l);
@@ -400,7 +398,7 @@ export function jobOffers(l: League): number[] {
   return [...order]
     .reverse()
     .filter((id) => id !== l.userTeamId)
-    .slice(0, 3);
+    .slice(0, CONFIG.owner.jobOffers);
 }
 
 export function takeJob(l: League, teamId: number) {
@@ -408,9 +406,10 @@ export function takeJob(l: League, teamId: number) {
   l.userTeamId = teamId;
   if (l.scouts) applyStaffClubScouts(l, teamId);
   if (l.mode === 'owner') buyFranchise(l, teamId);
-  l.coach.trust = 55;
-  l.coach.fans = 45;
-  l.coach.chemistry = 50;
+  const J = CONFIG.owner.newJob;
+  l.coach.trust = J.trust;
+  l.coach.fans = J.fans;
+  l.coach.chemistry = J.chem;
   if (!l.coach.teamsCoached.includes(teamId)) l.coach.teamsCoached.push(teamId);
   l.phase = 'seasonEnd';
   news(
@@ -447,7 +446,7 @@ function newLeagueYear(l: League) {
     // The career player retires when the user says so (§13.2), or at the forced age.
     if (isCareerPlayer(l, p) && p.age < CONFIG.career.retireForcedAge) continue;
     if (rng.fork('ret', p.id).chance(retirementChance(p))) {
-      const notable = p.teamId === l.userTeamId || posOverall(p.ratings, p.pos) >= 82 || p.awards.length > 0;
+      const notable = p.teamId === l.userTeamId || posOverall(p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
       if (notable) news(l, `${p.pos} ${p.first} ${p.last} retires after ${p.experience} seasons.`, 'transaction', 'retire');
       retire(l, p);
     }
@@ -464,22 +463,21 @@ function newLeagueYear(l: League) {
     const gp = p.stats[prevSeason]?.gp ?? 0;
     // Extra growth rate: a veteran mentor, plus the club's training center (§14.3a).
     const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' ? facilityGrowth(l, p.teamId) : 0);
-    const d = progressPlayer(p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
+    progressPlayer(p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
     p.age++;
     if (p.status === 'active') {
       p.experience++;
       p.yearsWithTeam++;
     }
     if (p.injury) {
-      p.injury.weeks -= 12;
+      p.injury.weeks -= OFF.injuryHealWeeks;
       if (p.injury.weeks <= 0) p.injury = null;
     }
-    p.suspension = Math.max(0, p.suspension - 2);
+    p.suspension = Math.max(0, p.suspension - OFF.suspensionServed);
     if (p.contract) {
       p.contract.yearsLeft--;
       p.contract.baseCut = 0;
     }
-    void d;
   }
   clearPerceptionCache();
   // The coaches who developed this group move on (or don't) only after the development pass.
@@ -506,7 +504,7 @@ function newLeagueYear(l: League) {
     for (const p of expiring) {
       if (isCareerPlayer(l, p)) continue; // contract talks are the user's call (§13.2)
       const ask = askingAav(l, p);
-      if (aiWantsToResign(l, t, p) && capSpace(l, t) - ask > 8000) signPlayer(l, p, t.id, ask, askingYears(p));
+      if (aiWantsToResign(l, t, p) && capSpace(l, t) - ask > OFF.resignCapCushion) signPlayer(l, p, t.id, ask, askingYears(p));
     }
   }
   refreshTradeBlocks(l);
@@ -517,7 +515,7 @@ function newLeagueYear(l: League) {
 /** Would an AI front office bring back its expiring player? */
 export function aiWantsToResign(l: League, t: League['teams'][number], p: Player): boolean {
   const e = perceivedOverall(l, t.id, p).mean;
-  return e >= CONFIG.career.wantResignMinOvr && p.age <= 32 && (t.mode !== 'rebuild' || p.age <= 28);
+  return e >= CONFIG.career.wantResignMinOvr && p.age <= OFF.resignMaxAge && (t.mode !== 'rebuild' || p.age <= OFF.rebuildResignMaxAge);
 }
 
 function enterFreeAgency(l: League) {
@@ -544,7 +542,7 @@ function enterFreeAgency(l: League) {
 
 function faNextDay(l: League) {
   const signed = resolveOffers(l, l.faDay);
-  const big = signed.slice(0, 3);
+  const big = signed.slice(0, OFF.faNewsPerDay);
   for (const s of big) news(l, s, 'transaction', 'sign');
   l.faDay++;
   if (l.faDay > CONFIG.fa.days) {
@@ -555,13 +553,13 @@ function faNextDay(l: League) {
       news(l, `The combine is complete — measurables for every prospect are now public. You have ${l.scoutPoints} scouting points to spend before the draft.`, 'league', 'clock');
     return;
   }
-  aiMakeOffers(l, rngFor(l, 'fa', l.season, l.faDay), 2);
+  aiMakeOffers(l, rngFor(l, 'fa', l.season, l.faDay), OFF.faOffersPerDay);
 }
 
 /** Each AI front office decides whether it's contending or rebuilding from its own read of its roster. */
 export function updateTeamModes(l: League) {
   const order = [...l.teams].sort((a, b) => perceivedStrength(l, b, b.id) - perceivedStrength(l, a, a.id));
-  order.forEach((t, i) => (t.mode = i < 10 ? 'contend' : i >= 22 ? 'rebuild' : 'balanced'));
+  order.forEach((t, i) => (t.mode = i < OFF.teamModes.contend ? 'contend' : i >= OFF.teamModes.rebuildFrom ? 'rebuild' : 'balanced'));
 }
 
 export function preparePreseason(l: League) {
@@ -571,9 +569,9 @@ export function preparePreseason(l: League) {
   l.week = 0;
   l.phase = 'preseason';
   // Picks three drafts out
-  for (let s = l.season + 1; s <= l.season + 3; s++) {
+  for (let s = l.season + 1; s <= l.season + OFF.pickYearsAhead; s++) {
     for (const t of l.teams) {
-      for (let r = 1; r <= 7; r++) {
+      for (let r = 1; r <= L.draftRounds; r++) {
         if (!l.picks.some((p) => p.season === s && p.round === r && p.originalTeam === t.id))
           l.picks.push({ id: l.nextPickId++, season: s, round: r, originalTeam: t.id, owner: t.id });
       }
@@ -581,7 +579,7 @@ export function preparePreseason(l: League) {
   }
   l.picks = l.picks.filter((p) => p.season > l.season - 1 || p.overall !== undefined).filter((p) => p.season >= l.season);
   // Next year's class so we can scout all season
-  const cls = generateDraftClass(rng.fork('class'), l.nextPlayerId, l.season + 1, l.settings.draftStrength ?? 0);
+  const cls = generateDraftClass(rng.fork('class'), l.nextPlayerId, l.settings.draftStrength ?? 0);
   for (const p of cls) l.players[p.id] = p;
   rosterChanged(l);
   l.nextPlayerId += cls.length;
@@ -610,13 +608,15 @@ export function setOwnerGoal(l: League) {
 export function ownerGoalFor(l: League, teamId: number): League['coach']['goal'] {
   const ranks = [...l.teams].sort((a, b) => perceivedStrength(l, b, MEDIA) - perceivedStrength(l, a, MEDIA)).map((t) => t.id);
   const r = ranks.indexOf(teamId);
-  return r < 4
+  const R = CONFIG.owner.goalRanks;
+  const W = CONFIG.owner.goalWins;
+  return r < R.conf
     ? { text: 'Reach the conference championship', wins: 0, kind: 'conf' }
-    : r < 12
+    : r < R.playoffs
       ? { text: 'Make the playoffs', wins: 0, kind: 'playoffs' }
-      : r < 22
-        ? { text: 'Win at least 8 games', wins: 8, kind: 'wins' }
-        : { text: 'Win at least 5 games', wins: 5, kind: 'wins' };
+      : r < R.wins
+        ? { text: `Win at least ${W.high} games`, wins: W.high, kind: 'wins' }
+        : { text: `Win at least ${W.low} games`, wins: W.low, kind: 'wins' };
 }
 
 /** Retired players keep bio, stats and awards only. */
@@ -638,7 +638,7 @@ export interface AdvanceResult {
 
 export function rosterLimitProblem(l: League): string | null {
   const n = activeRosterCount(l, l.userTeamId);
-  if (n > L.rosterMax) return `Your roster has ${n} active players. Cut down to ${L.rosterMax} before the season starts (injured players with 4+ weeks go on IR and don't count).`;
+  if (n > L.rosterMax) return `Your roster has ${n} active players. Cut down to ${L.rosterMax} before the season starts (injured players with ${L.irWeeks}+ weeks go on IR and don't count).`;
   return null;
 }
 
@@ -646,7 +646,7 @@ export function rosterLimitProblem(l: League): string | null {
 export function applyCutDown(l: League, t: League['teams'][number]) {
   aiTrimRoster(l, t, L.rosterMax);
   const cuts = aiCapCleanup(l, t);
-  if (cuts.some((p) => posOverall(p.ratings, p.pos) >= 78))
+  if (cuts.some((p) => posOverall(p.ratings, p.pos) >= OFF.notableCutOvr))
     news(
       l,
       `The ${t.name} release ${cuts
@@ -680,7 +680,8 @@ function beginRegularSeason(l: League): AdvanceResult {
     const p = l.players[id]!;
     if (p.status !== 'fa' || isCareerPlayer(l, p)) continue;
     const ovr = posOverall(p.ratings, p.pos);
-    const chance = (p.age >= 30 ? 0.45 : 0.1) + (ovr < 52 ? 0.5 : ovr < 58 ? 0.25 : 0);
+    const R = OFF.faRetire;
+    const chance = (p.age >= R.vetAge ? R.vetChance : R.baseChance) + (ovr < R.poorOvr ? R.poorChance : ovr < R.weakOvr ? R.weakChance : 0);
     if (rng.fork(p.id).chance(chance)) retire(l, p);
   }
   l.phase = 'regular';
@@ -751,7 +752,7 @@ export function postDraft(l: League) {
   // AI teams sign a few undrafted rookies to camp.
   for (const t of l.teams) {
     if (t.id === l.userTeamId) continue;
-    aiFillRoster(l, t, Math.min(L.offseasonRosterMax, teamPlayers(l, t.id).length + 3));
+    aiFillRoster(l, t, Math.min(L.offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
   }
   preparePreseason(l);
   aiTrades(l, 'preseason'); // not in preparePreseason: league generation runs that too, before any front office exists
@@ -771,18 +772,8 @@ export function simUntil(l: League, target: 'endRegular' | 'endSeason' | 'nextPh
   }
 }
 
-export function teamRecord(l: League, teamId: number): string {
-  const s = computeStandings(l)[teamId]!;
-  return recordStr(s);
-}
-
 export function winPct(l: League, teamId: number): number {
   const s = computeStandings(l)[teamId]!;
   return pct(s.w, s.l, s.t);
 }
 
-export function playerOvrTrue(p: Player) {
-  return posOverall(p.ratings, p.pos);
-}
-
-export { clamp };

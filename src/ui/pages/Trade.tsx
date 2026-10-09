@@ -26,6 +26,7 @@ import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, cx, Empty, PageHeader, Segmented, Select, SortTh, Tabs, useSort } from '../components/ui';
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst, teamName } from '../view';
 import { FitHint } from '../components/PositionChange';
+import { addNews } from '../../engine/news';
 
 const key = (a: Asset) => `${a.kind}:${a.id}`;
 
@@ -291,7 +292,7 @@ function Builder({
     act((lg) => {
       const text = `Trade with the ${lg.teams[aiTeam]!.name}: sent ${describe(lg, give)}; received ${describe(lg, get)}.`; // before the contracts change
       executeTrade(lg, lg.userTeamId, aiTeam, give, get);
-      lg.news.unshift({ season: lg.season, week: lg.week, kind: 'transaction', icon: 'trade', text });
+      addNews(lg, text, 'transaction', 'trade');
     });
     notify('Trade accepted.');
     setGive([]);

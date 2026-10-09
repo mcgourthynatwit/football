@@ -167,7 +167,3 @@ export function onIr(p: Player): boolean {
 export function activeRosterCount(league: League, teamId: number): number {
   return teamPlayers(league, teamId).filter((p) => !onIr(p)).length;
 }
-
-export function rosterCount(league: League, teamId: number): number {
-  return teamPlayers(league, teamId).length;
-}

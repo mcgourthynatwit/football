@@ -19,6 +19,7 @@ import { NO_USER, type Game, type League, type Phase, type Player, type StatLine
 import { nextOpponent, upkeep } from './activities';
 import { contractTalks, generateCareerEvent } from './events';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from './state';
+import { fmtMoney } from '../format';
 
 const K = CONFIG.career;
 
@@ -35,7 +36,6 @@ export interface RookieSpec {
 }
 
 const teamName = (l: League, id: number) => `${l.teams[id]!.city} ${l.teams[id]!.name}`;
-const fmtM = (k: number) => (k >= 1000 ? `$${(k / 1000).toFixed(1)}M` : `$${k}K`);
 
 /** Turn a generated league into a player career for `playerId`: every front office goes to the AI. */
 export function startCareer(l: League, playerId: number, fame?: number): void {
@@ -333,7 +333,7 @@ export function acceptOffer(l: League, teamId: number): boolean {
   if (!p || !o || p.status !== 'fa') return false;
   signPlayer(l, p, teamId, o.aav, o.years);
   l.faOffers = l.faOffers.filter((x) => x.playerId !== p.id);
-  careerLog(l, `Signed with the ${teamName(l, teamId)}: ${o.years} year${o.years === 1 ? '' : 's'}, ${fmtM(o.aav)} per year.`, 'sign', 'good');
+  careerLog(l, `Signed with the ${teamName(l, teamId)}: ${o.years} year${o.years === 1 ? '' : 's'}, ${fmtMoney(o.aav)} per year.`, 'sign', 'good');
   newStaff(l);
   return true;
 }

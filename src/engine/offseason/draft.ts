@@ -8,6 +8,7 @@ import { projectionScore } from '../prospect-report';
 import { rookieSalary } from '../ratings';
 import { computeStandings, rankTeams } from '../season/standings';
 import type { DraftPick, League, Player, Pos } from '../types';
+import { addNews } from '../news';
 
 export function prospects(league: League): Player[] {
   return Object.values(league.players).filter((p) => p.status === 'prospect');
@@ -36,7 +37,7 @@ export function assignDraftOrder(league: League, season: number) {
   const ranking = league.lastStandings ?? league.teams.map((t) => t.id);
   const order = [...ranking].reverse();
   let overall = 1;
-  for (let round = 1; round <= 7; round++) {
+  for (let round = 1; round <= CONFIG.league.draftRounds; round++) {
     for (const teamId of order) {
       const pick = league.picks.find((pk) => pk.season === season && pk.round === round && pk.originalTeam === teamId);
       if (pick) pick.overall = overall++;
@@ -184,7 +185,9 @@ export function makePick(league: League, playerId: number): void {
   p.teamId = pick.owner;
   rosterChanged(league);
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };
-  p.contract = makeContract(rookieSalary(overall), 4, league.season, { rookie: true, bonusShare: pick.round <= 2 ? 0.45 : 0.15 });
+  const M = CONFIG.market;
+  const share = pick.round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late;
+  p.contract = makeContract(rookieSalary(overall), M.rookieYears, league.season, { rookie: true, bonusShare: share });
   p.yearsWithTeam = 0;
   p.experience = 0;
   const team = league.teams[pick.owner]!;
@@ -193,14 +196,7 @@ export function makePick(league: League, playerId: number): void {
   // Trade history shows who a traded pick became.
   for (const t of league.trades ?? []) for (const side of t.sent) for (const a of side) if (a.kind === 'pick' && a.id === pick.id) Object.assign(a, { overall, playerId });
   d.index++;
-  if (pick.owner === league.userTeamId)
-    league.news.unshift({
-      season: league.season,
-      week: 0,
-      kind: 'transaction',
-      icon: 'graduation',
-      text: `Drafted ${p.pos} ${p.first} ${p.last} (${p.college}) — Round ${pick.round}, #${overall}.`,
-    });
+  if (pick.owner === league.userTeamId) addNews(league, `Drafted ${p.pos} ${p.first} ${p.last} (${p.college}) — Round ${pick.round}, #${overall}.`, 'transaction', 'graduation');
 }
 
 export function needBonus(league: League, teamId: number, pos: Pos): number {
@@ -210,8 +206,9 @@ export function needBonus(league: League, teamId: number, pos: Pos): number {
     .map((p) => perceivedOverall(league, teamId, p).mean)
     .sort((a, b) => b - a)
     .slice(0, CONFIG.starters[pos]);
-  const weakest = starters.length < CONFIG.starters[pos] ? 50 : starters[starters.length - 1]!;
-  return Math.max(0, want - players.length) * 1.5 + Math.max(0, 72 - weakest) / 4;
+  const N = CONFIG.needs.draft;
+  const weakest = starters.length < CONFIG.starters[pos] ? N.emptySlot : starters[starters.length - 1]!;
+  return Math.max(0, want - players.length) * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
 export function aiSelect(league: League, teamId: number): Player {
@@ -220,7 +217,8 @@ export function aiSelect(league: League, teamId: number): Player {
   let best = pool[0]!;
   let bestV = -Infinity;
   // Personality: some GMs chase need, others take the best player available.
-  const needWeight = 0.4 + hashUniform(league.seed, 'gm-need', teamId) * 1.2;
+  const [needBase, needSpan] = CONFIG.draft.needWeight;
+  const needWeight = needBase + hashUniform(league.seed, 'gm-need', teamId) * needSpan;
   const need = new Map<Pos, number>();
   for (const p of pool) {
     let nb = need.get(p.pos);
@@ -229,7 +227,7 @@ export function aiSelect(league: League, teamId: number): Player {
       need.set(p.pos, nb);
     }
     let v = prospectValue(league, teamId, p) + nb * needWeight;
-    if ((p.pos === 'K' || p.pos === 'P') && d.index < 150) v -= 20;
+    if ((p.pos === 'K' || p.pos === 'P') && d.index < CONFIG.draft.specialistUntilPick) v -= CONFIG.draft.specialistPenalty;
     if (v > bestV) {
       bestV = v;
       best = p;

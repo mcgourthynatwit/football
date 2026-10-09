@@ -17,7 +17,6 @@ export const ROLE_LABEL: Record<StaffRole, string> = {
 };
 export const ROLE_SHORT: Record<StaffRole, string> = { hc: 'HC', oc: 'OC', dc: 'DC', qb: 'QB', skill: 'Skill', ol: 'OL', dl: 'Front 7', db: 'DB' };
 
-export const COORD_ROLES = ['oc', 'dc'] as const satisfies readonly StaffRole[];
 export const ASSISTANT_ROLES = ['qb', 'skill', 'ol', 'dl', 'db'] as const satisfies readonly StaffRole[];
 
 /** The position coach who teaches each position (kickers and punters have none). */

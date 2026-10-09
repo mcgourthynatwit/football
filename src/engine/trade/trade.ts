@@ -23,7 +23,7 @@ export function perceivedStrengthRank(league: League, teamId: number, viewer: nu
       const s = st[t.id]!;
       const gp = s.w + s.l + s.t;
       const str = perceivedStrength(league, t, viewer);
-      return { id: t.id, v: gp > 0 ? pct(s.w, s.l, s.t) * Math.min(1, gp / 10) * 40 + str * (1 - Math.min(1, gp / 10) * 0.5) : str };
+      return { id: t.id, v: gp > 0 ? pct(s.w, s.l, s.t) * Math.min(1, gp / T.rankGames) * T.rankWinPts + str * (1 - Math.min(1, gp / T.rankGames) * T.rankRosterKeep) : str };
     });
     order = score.sort((a, b) => b.v - a.v).map((x) => x.id);
     if (rankCache.size > 200) rankCache.clear();
@@ -56,8 +56,9 @@ export function pickSlotValue(overall: number): number {
 export function projectedOverall(league: League, pick: DraftPick, viewer: number): number {
   if (pick.overall !== undefined) return pick.overall;
   const rank = perceivedStrengthRank(league, pick.originalTeam, viewer); // 0 = best
-  const slot = 32 - rank; // best team picks 32nd
-  return (pick.round - 1) * 32 + slot;
+  const n = league.teams.length;
+  const slot = n - rank; // the best team picks last in the round
+  return (pick.round - 1) * n + slot;
 }
 
 export function pickValue(league: League, pick: DraftPick, valuer: number): number {
@@ -65,11 +66,12 @@ export function pickValue(league: League, pick: DraftPick, valuer: number): numb
   const yearsOut = Math.max(0, pick.season - draftYear);
   // Future picks regress toward the middle of the round.
   const proj = projectedOverall(league, pick, valuer);
-  const slot = yearsOut === 0 ? proj : (pick.round - 1) * 32 + 16 + (proj - (pick.round - 1) * 32 - 16) * 0.3;
+  const n = league.teams.length;
+  const slot = yearsOut === 0 ? proj : (pick.round - 1) * n + n / 2 + (proj - (pick.round - 1) * n - n / 2) * T.futureRegress;
   let v = pickSlotValue(slot) * Math.pow(T.futureDiscount, yearsOut);
   const mode = league.teams[valuer]!.mode;
-  if (mode === 'rebuild') v *= 1.15;
-  if (mode === 'contend') v *= 0.9;
+  if (mode === 'rebuild') v *= T.pickMode.rebuild;
+  if (mode === 'contend') v *= T.pickMode.contend;
   return v;
 }
 
@@ -78,23 +80,22 @@ export function playerValue(league: League, valuer: number, p: Player, incoming:
   const est = perceivedOverall(league, valuer, p);
   const ovr = incoming ? est.mean - CONFIG.perception.lcbZ * est.sd : est.mean;
   const pot = perceivedPotential(league, valuer, p).mean - (incoming ? CONFIG.perception.lcbZ * est.sd : 0);
-  const youth = p.age <= 25 ? (team.mode === 'rebuild' ? 0.55 : 0.3) : 0;
+  const youth = p.age <= T.youthMaxAge ? (team.mode === 'rebuild' ? T.youth.rebuild : T.youth.other) : 0;
   const eff = ovr + Math.max(0, pot - ovr) * youth;
   let v = Math.pow(Math.max(0, eff - T.replacement), T.exp) * T.posValue[p.pos];
-  if (p.age >= 33) v *= 0.4;
-  else if (p.age >= 31) v *= 0.65;
-  else if (p.age >= 29) v *= team.mode === 'contend' ? 0.95 : 0.8;
-  if (team.mode === 'rebuild' && p.age >= 28) v *= 0.75;
-  if (team.mode === 'contend' && p.age <= 23 && eff < 70) v *= 0.8;
+  const age = T.ageMult.find(([min]) => p.age >= min);
+  if (age) v *= team.mode === 'contend' ? age[1] : age[2];
+  if (team.mode === 'rebuild' && p.age >= T.rebuildVetAge) v *= T.rebuildVet;
+  if (team.mode === 'contend' && p.age <= T.contendRawAge && eff < T.contendRawOvr) v *= T.contendRaw;
   // Contract surplus over the next few years.
   if (p.contract) {
-    const yrs = Math.min(3, p.contract.yearsLeft);
+    const yrs = Math.min(T.surplusYears, p.contract.yearsLeft);
     const hit = incoming ? p.contract.salary - (p.contract.baseCut ?? 0) : capHit(p.contract);
     v += (marketValue(eff, p.pos, p.age) - hit) * yrs * T.contractK;
     // Salary the old team keeps is one season of cap relief, valued like any other surplus.
     if (incoming) v += retained * T.contractK;
   }
-  if (p.injury && p.injury.weeks >= 8) v *= team.mode === 'contend' ? 0.5 : 0.75;
+  if (p.injury && p.injury.weeks >= T.injuryWeeks) v *= team.mode === 'contend' ? T.injury.contend : T.injury.other;
   // Wouldn't start for us → worth less to us.
   if (incoming && !wouldStart(league, valuer, p)) v *= T.backupDiscount;
   return v;
@@ -107,7 +108,7 @@ export function wouldStart(league: League, teamId: number, p: Player): boolean {
     .map((x) => perceivedOverall(league, teamId, x).mean)
     .sort((a, b) => b - a);
   const weakestStarter = mates[CONFIG.starters[p.pos] - 1];
-  return weakestStarter === undefined || perceivedOverall(league, teamId, p).mean >= weakestStarter - 1;
+  return weakestStarter === undefined || perceivedOverall(league, teamId, p).mean >= weakestStarter - T.startMargin;
 }
 
 export function assetValue(league: League, valuer: number, a: Asset, incoming: boolean): number {
@@ -130,7 +131,7 @@ export interface TradeEval {
 }
 
 /** Players a team is actively shopping come a little cheaper. */
-export const BLOCK_DISCOUNT = 0.88;
+export const BLOCK_DISCOUNT = T.blockDiscount;
 
 /** Value of an asset the AI would RECEIVE (its view, uncertainty-discounted). */
 export function incomingValue(league: League, aiTeam: number, a: Asset): number {
@@ -245,7 +246,8 @@ export function evaluateTrade(league: League, aiTeam: number, otherTeam: number,
 
   if (valueIn < needed) {
     const gap = needed - valueIn;
-    const reason = gap > needed * 0.5 ? "Not even close. They're insulted." : gap > needed * 0.15 ? 'They want significantly more.' : "Close — they'd need a little more.";
+    const reason =
+      gap > needed * T.farGap ? "Not even close. They're insulted." : gap > needed * T.nearGap ? 'They want significantly more.' : "Close — they'd need a little more.";
     return { accept: false, valueIn, valueOut, needed, reason, blockedBy: 'value' };
   }
   return { accept: true, valueIn, valueOut, needed, reason: 'Deal!', blockedBy: null };
@@ -331,7 +333,7 @@ export function whatWouldItTake(
     .filter((x) => x.v > 1)
     .sort((x, y) => x.v - y.v);
   let last: TradeEval | null = null;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < T.counterSteps; i++) {
     const ev = evaluateTrade(league, aiTeam, otherTeam, offered, aiGives);
     last = ev;
     if (ev.accept) return { assets: offered };

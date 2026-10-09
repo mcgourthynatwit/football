@@ -2,7 +2,7 @@ import { aiPlan, autoDepth, defaultPlan, emptyDepth, fixDepth } from '../ai/dept
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
-import { capHit, makeContract, payroll, rosterChanged, teamPlayers } from '../contracts';
+import { makeContract, payroll, rosterChanged, teamPlayers } from '../contracts';
 import { marketValue, posOverall, rookieSalary } from '../ratings';
 import { NO_USER, POSITIONS, type League, type Player, type Pos, type Team } from '../types';
 import { createPlayer } from './players';
@@ -222,5 +222,3 @@ export function setUserTeam(league: League, teamId: number) {
   settleMorale(league);
   invalidateCaches();
 }
-
-export { capHit };

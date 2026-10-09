@@ -109,20 +109,3 @@ function solveSrs(capped: number[], opps: number[][]): { rating: number[]; sos: 
   }
   return { rating, sos, gp };
 }
-
-/** Schedule-adjusted margin ratings (points vs. an average team) from this season's games before `beforeWeek`; public results only. */
-export function srsRatings(league: League, beforeWeek: number): { rating: number[]; gp: number[] } {
-  const n = league.teams.length;
-  const capped = new Array<number>(n).fill(0);
-  const opps: number[][] = league.teams.map(() => []);
-  for (const g of league.games) {
-    if (!g.played || !g.score || g.week >= beforeWeek) continue;
-    const d = Math.max(-C.marginCap, Math.min(C.marginCap, g.score[0] - g.score[1]));
-    capped[g.home]! += d;
-    capped[g.away]! -= d;
-    opps[g.home]!.push(g.away);
-    opps[g.away]!.push(g.home);
-  }
-  const { rating, gp } = solveSrs(capped, opps);
-  return { rating, gp };
-}

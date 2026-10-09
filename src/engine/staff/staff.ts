@@ -10,6 +10,7 @@ import { scoutPayroll } from '../scouts';
 import { letterGrade } from '../ratings';
 import { POSITIONS, STAFF_ROLES, type League, type Player, type Pos, type Staffer, type StaffRole } from '../types';
 import { coachArchetype, POS_COACH, roleGroup, schemeById, schemeFit, sideOf, type Fit, type Scheme, type Side } from './defs';
+import { addNews } from '../news';
 
 const S = CONFIG.staff;
 
@@ -86,11 +87,6 @@ function staffScore(l: League, teamId: number): number {
     sum += STAFF_WEIGHTS[r] * (s ? reputation(l, s) : VACANT_RATING);
   }
   return sum;
-}
-
-/** A whole staff's public overall: the chairs' reputations, weighted (an empty chair counts as a poor coach). */
-export function staffRating(l: League, teamId: number): number {
-  return Math.round(staffScore(l, teamId));
 }
 
 /** Every team's staff, best first, with its rank (1 = best). */
@@ -321,10 +317,7 @@ export function faAppeal(l: League, p: Player, teamId: number): number {
 
 // ---------- hire / fire / extend ----------
 
-function news(l: League, text: string, icon: string) {
-  l.news.unshift({ season: l.season, week: l.week, text, kind: 'transaction', icon });
-  if (l.news.length > 300) l.news.length = 300;
-}
+const news = (l: League, text: string, icon: string) => addNews(l, text, 'transaction', icon);
 
 export function staffName(s: Staffer) {
   return `${s.first} ${s.last}`.trim();
