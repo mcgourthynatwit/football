@@ -12,7 +12,7 @@ import { gradeInfo, gradeTone, money } from '../view';
 import { Grade } from './bits';
 import { scoutName } from './ScoutReports';
 import { Button, Card, cx, Empty } from './ui';
-import { SCOUT_GROUP_LABEL } from '../../sports/football/scouting';
+import { sportOf } from '../../engine/sport';
 
 function useRun() {
   const act = useStore((s) => s.act);
@@ -24,7 +24,7 @@ function useRun() {
   };
 }
 
-const specialty = (s: Scout) => (s.specialty ? SCOUT_GROUP_LABEL[s.specialty as keyof typeof SCOUT_GROUP_LABEL] : 'Generalist');
+const specialty = (l: League, s: Scout) => (s.specialty ? (sportOf(l).scoutGroups.label[s.specialty] ?? s.specialty) : 'Generalist');
 
 function Reputation({ l, s }: { l: League; s: Scout }) {
   const g = letterGrade(scoutRepValue(l, s));
@@ -139,7 +139,7 @@ export function ScoutStaff() {
                   <tr className="row-click" onClick={() => setOpenId(openId === s.id ? null : s.id)}>
                     <td className="truncate font-medium text-fg">{scoutName(s)}</td>
                     <td className="num">{s.age}</td>
-                    <td className="text-muted">{specialty(s)}</td>
+                    <td className="text-muted">{specialty(l, s)}</td>
                     <td>
                       <Reputation l={l} s={s} />
                     </td>
@@ -215,7 +215,7 @@ export function ScoutStaff() {
                   <tr key={s.id}>
                     <td className="truncate font-medium text-fg">{scoutName(s)}</td>
                     <td className="num">{s.age}</td>
-                    <td className="text-muted">{specialty(s)}</td>
+                    <td className="text-muted">{specialty(l, s)}</td>
                     <td>
                       <Reputation l={l} s={s} />
                     </td>

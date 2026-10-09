@@ -3,17 +3,17 @@
 import { Eye, FastForward, Pause, Play, SkipForward, Timer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applyCareerGame, createCareerSim, statSummary } from '../../../sports/football/career';
+import { applyCareerGame, createCareerSim, statSummary } from '../career';
 import { careerPlayer } from '../../../engine/career/state';
-import type { Decision } from '../../../sports/football/match/coach';
-import { GameSim } from '../../../sports/football/match/moments';
-import { wpText } from '../../../sports/football/match/wp';
+import type { Decision } from '../match/coach';
+import { GameSim } from '../match/moments';
+import { wpText } from '../match/wp';
 import type { Game, Team } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
-import { FilmReview } from '../../components/FilmReview';
-import { Button, Card, cx, Segmented } from '../../components/ui';
-import { depthStatus } from './CareerHome';
-import type { MomentKind } from '../../../sports/football/types';
+import { FilmReview } from './FilmReview';
+import { Button, Card, cx, Segmented } from '../../../ui/components/ui';
+import { depthStatus } from '../../../ui/pages/career/CareerHome';
+import type { MomentKind } from '../types';
 import { careerWeekGame } from '../../../engine/modes/career';
 
 type Speed = 'slow' | 'normal' | 'fast' | 'skip';

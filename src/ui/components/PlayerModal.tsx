@@ -9,24 +9,23 @@ import { projectedRound } from '../../engine/prospect-report';
 import { infoLevel, perceivedAttr, traitSignals } from '../../engine/perception';
 import { keyAttrs, tagValue } from '../../engine/ratings';
 import { tradeInterest, tradeWindowOpen } from '../../engine/trade/trade';
-import { type League, type Player, type StatLine } from '../../engine/types';
+import { type League, type Player } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { applyMoraleChange } from '../../engine/morale';
-import { archetypeEst, consensusTier, devRead, gradeInfo, money, mood, notesOn, ourTier, ovrEst, personasOf, potEst, POS_NAMES, teamName, viewer } from '../view';
+import { archetypeEst, consensusTier, devRead, gradeInfo, money, mood, notesOn, ourTier, ovrEst, personasOf, posName, potEst, teamName, viewer } from '../view';
 import { MoodBadge, MoodTagBadge } from './Mood';
 import { Grade, RangeBar, TeamChip, TeamSwatch, TierBadge } from './bits';
 import { Measurables } from './Combine';
 import { CompareButton } from './Compare';
-import { FitHint, PositionOptions } from './PositionChange';
+import { MoveHint, MoveOptions } from './PositionMove';
 import { RosterFit } from './Needs';
 import { FitBadge } from './Staff';
 import { ScoutActions, ScoutReports } from './ScoutReports';
 import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
-import { ATTR_LABELS } from '../../sports/football/keys';
-import { football } from '../../sports/football';
 import { blockReason, onBlock, releasePlayer, setBlock } from '../../engine/roster';
 import { applyExtension, capHit, capSpace, deadMoneyIfReleased, restructure } from '../../engine/cap';
 import type { TeamId } from '../../engine/ids';
+import { sportOf } from '../../engine/sport';
 
 export function PlayerModal() {
   const l = useLeague();
@@ -36,7 +35,7 @@ export function PlayerModal() {
   const p = l.players[id];
   if (!p) return null;
   return (
-    <Modal width="max-w-3xl" onClose={() => open(null)} title={POS_NAMES[p.pos]}>
+    <Modal width="max-w-3xl" onClose={() => open(null)} title={posName(l, p.pos)}>
       <PlayerCard key={p.id} l={l} p={p} />
     </Modal>
   );
@@ -94,7 +93,7 @@ function PlayerCard({ l, p }: { l: League; p: Player }) {
               </Badge>
             )}
             {onBlock(l, p) && <Badge tone="accent">On trade block{blockReason(l, p) ? ` · ${blockReason(l, p)}` : ''}</Badge>}
-            <FitHint l={l} p={p} />
+            <MoveHint l={l} p={p} />
             {/* A free agent or prospect is read against our schemes. */}
             <FitBadge l={l} p={p} teamId={p.teamId ?? (l.userTeamId >= 0 ? l.userTeamId : null)} />
             {p.awards.map((a) => (
@@ -178,8 +177,8 @@ function ScoutingTab({ l, p, info }: { l: League; p: Player; info: number }) {
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
         <div>
           <div className="flex flex-col gap-2.5">
-            {keyAttrs(football, p.pos).map((a) => (
-              <RangeBar key={a} label={ATTR_LABELS[a]} e={perceivedAttr(l, viewer(l), p, a)} />
+            {keyAttrs(sportOf(l), p.pos).map((a) => (
+              <RangeBar key={a} label={sportOf(l).attrLabels[a]} e={perceivedAttr(l, viewer(l), p, a)} />
             ))}
           </div>
           <p className="mt-3 text-xs text-faint">
@@ -480,76 +479,11 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
       </div>
       {moving && (
         <div className="-mx-5 mt-4 border-t border-line">
-          <PositionOptions l={l} p={p} onMoved={() => setMoving(false)} />
+          <MoveOptions l={l} p={p} onMoved={() => setMoving(false)} />
         </div>
       )}
     </div>
   );
-}
-
-type Col = [keyof StatLine, string];
-function colsFor(p: Player): Col[] {
-  switch (p.pos) {
-    case 'QB':
-      return [
-        ['gp', 'G'],
-        ['pc', 'Cmp'],
-        ['pa', 'Att'],
-        ['py', 'Yds'],
-        ['ptd', 'TD'],
-        ['pint', 'Int'],
-        ['sk', 'Sk'],
-        ['ry', 'Rush'],
-        ['rtd', 'RuTD'],
-      ];
-    case 'RB':
-      return [
-        ['gp', 'G'],
-        ['ra', 'Car'],
-        ['ry', 'Yds'],
-        ['rtd', 'TD'],
-        ['rec', 'Rec'],
-        ['recy', 'RecYd'],
-        ['rectd', 'RecTD'],
-        ['fum', 'Fum'],
-      ];
-    case 'WR':
-    case 'TE':
-      return [
-        ['gp', 'G'],
-        ['tg', 'Tgt'],
-        ['rec', 'Rec'],
-        ['recy', 'Yds'],
-        ['rectd', 'TD'],
-        ['fum', 'Fum'],
-      ];
-    case 'K':
-      return [
-        ['gp', 'G'],
-        ['fgm', 'FGM'],
-        ['fga', 'FGA'],
-        ['xpm', 'XPM'],
-        ['xpa', 'XPA'],
-      ];
-    case 'P':
-      return [
-        ['gp', 'G'],
-        ['pun', 'Punts'],
-        ['puny', 'Yds'],
-      ];
-    case 'OT':
-    case 'IOL':
-      return [['gp', 'G']];
-    default:
-      return [
-        ['gp', 'G'],
-        ['tkl', 'Tkl'],
-        ['sacks', 'Sck'],
-        ['dint', 'Int'],
-        ['pd', 'PD'],
-        ['ff', 'FF'],
-      ];
-  }
 }
 
 function StatsTab({ p, l }: { p: Player; l: League }) {
@@ -557,8 +491,8 @@ function StatsTab({ p, l }: { p: Player; l: League }) {
     .map(Number)
     .sort((a, b) => a - b);
   if (!seasons.length) return <p className="text-[13px] text-muted">No regular-season stats yet.</p>;
-  const cols = colsFor(p);
-  const tot = cols.map(([k]) => seasons.reduce((s, y) => s + (p.stats[y]![k] as number), 0));
+  const cols = sportOf(l).stats.columns(p.pos);
+  const tot = cols.map(({ key }) => seasons.reduce((s, y) => s + p.stats[y]![key], 0));
   return (
     <div className="overflow-x-auto rounded-lg border border-line">
       <table className="tbl">
@@ -566,9 +500,9 @@ function StatsTab({ p, l }: { p: Player; l: League }) {
           <tr>
             <th>Season</th>
             <th>Team</th>
-            {cols.map(([, h]) => (
-              <th key={h} className="num">
-                {h}
+            {cols.map((c) => (
+              <th key={c.key} className="num">
+                {c.label}
               </th>
             ))}
           </tr>
@@ -578,9 +512,9 @@ function StatsTab({ p, l }: { p: Player; l: League }) {
             <tr key={y}>
               <td>{y}</td>
               <td className="text-muted">{l.teams[p.stats[y]!.teamId]?.abbrev ?? '—'}</td>
-              {cols.map(([k]) => (
-                <td key={k} className="num">
-                  {p.stats[y]![k] as number}
+              {cols.map(({ key }) => (
+                <td key={key} className="num">
+                  {p.stats[y]![key]}
                 </td>
               ))}
             </tr>

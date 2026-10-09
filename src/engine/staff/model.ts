@@ -59,8 +59,9 @@ export interface StaffSpec {
   savant: Readonly<Record<Side, string>>;
   /** The archetype a head coach or coordinator gets when his tier has none for his chair. */
   fallbackArchetype: string;
-  /** Every archetype's effects (missing: none). */
+  /** Every archetype's effects (missing: none), and the names of the sport-specific ones ("Pass rush"). */
   effects: Readonly<Record<string, ArchEffects>>;
+  effectLabels: Readonly<Record<string, string>>;
   schemes: readonly Scheme[];
   /** Role-keyed tables: base salary ($K at pivot skill), free agents kept in the pool, each chair's weight in a staff's overall. */
   salary: Readonly<Record<StaffRole, number>>;
@@ -68,6 +69,8 @@ export interface StaffSpec {
   chairWeights: Readonly<Record<StaffRole, number>>;
   /** Sport extras for a new coach, drawn right after his scheme (football: a head coach's fourth-down philosophy). */
   onCreate?(s: Staffer, rng: Rng): void;
+  /** One-line notes on a coach's card from the sport's own fields (football: a head coach's fourth-down philosophy). */
+  notes?(s: Staffer): string[];
   /** Extras for the user's own head coach. */
   userCoach?: Partial<Staffer>;
 }

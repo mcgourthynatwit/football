@@ -1,9 +1,7 @@
 // My player (§13.4): your coaches' read of you (never your true ratings), what you've been training,
 // career stats and honors, game-day settings, and retirement.
 import { ArrowUp, LogOut } from 'lucide-react';
-import type { MomentLevel } from '../../../sports/football/match/moments';
 import { PURCHASES } from '../../../engine/career/activities';
-import { statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { MEDIA, perceivedAttr, perceivedOverall } from '../../../engine/perception';
@@ -12,13 +10,12 @@ import { useLeague, useStore } from '../../../store/store';
 import { Grade, RangeBar } from '../../components/bits';
 import { Button, Card, Empty, KV, PageHeader, Segmented, Switch } from '../../components/ui';
 import { archetypeEst, money, potEst, viewer } from '../../view';
-import { POS_COACH, ROLE_LABEL, sideOf } from '../../../sports/football/staff-defs';
 import { repSkill, skillEdge, staffOf } from '../../../engine/staff/staff';
-import type { League, Player, StaffRole } from '../../../engine/types';
+import type { Career, League, Player, StaffRole } from '../../../engine/types';
+import { roleGroup } from '../../../engine/staff/model';
 import { ArchBadge, CoachGrade, CoachName, FitBadge } from '../../components/Staff';
-import { ATTR_LABELS } from '../../../sports/football/keys';
-import { football } from '../../../sports/football';
 import { retireCareer } from '../../../engine/modes/career';
+import { sportOf } from '../../../engine/sport';
 
 /** The coaches who shape your development and your role, and how your game fits their scheme (their read of your style). */
 function MyCoaches() {
@@ -26,8 +23,9 @@ function MyCoaches() {
   const p = careerPlayer(l)!;
   const tid = careerTeamId(l);
   if (tid === null) return null;
-  const side = sideOf(p.pos);
-  const roles: StaffRole[] = ['hc', side === 'def' ? 'dc' : 'oc', POS_COACH[p.pos] ?? 'hc'];
+  const st = sportOf(l).staff;
+  const side = st.sideOf[p.pos];
+  const roles: StaffRole[] = [st.head, side ? st.coordinator[side] : st.head, st.posCoach[p.pos] ?? st.head];
   return (
     <Card title="Your coaches" subtitle="Better teachers make every training session and offseason count for more.">
       <div className="flex flex-col gap-2 text-[13px]">
@@ -36,10 +34,10 @@ function MyCoaches() {
           return (
             <div key={role} className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate">
-                <span className="text-muted">{ROLE_LABEL[role]}</span> {s ? <CoachName l={l} s={s} /> : <span className="text-faint">Vacant</span>}
+                <span className="text-muted">{st.label[role]}</span> {s ? <CoachName l={l} s={s} /> : <span className="text-faint">Vacant</span>}
               </span>
               <span className="flex shrink-0 items-center gap-2">
-                {s && (role === 'hc' || role === 'oc' || role === 'dc') && <ArchBadge s={s} />}
+                {s && roleGroup(st, role) !== 'assistant' && <ArchBadge l={l} s={s} />}
                 {s && <CoachGrade l={l} s={s} />}
               </span>
             </div>
@@ -97,9 +95,9 @@ export function MyPlayer() {
       <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card title={`How ${who} see you`} subtitle="80% ranges. You never see your true ratings; arrows mark what you've trained this season.">
           <div className="flex flex-col gap-2.5">
-            {keyAttrs(football, p.pos).map((a) => (
+            {keyAttrs(sportOf(l), p.pos).map((a) => (
               <div key={a} className="relative">
-                <RangeBar label={ATTR_LABELS[a]} e={perceivedAttr(l, viewer(l), p, a)} />
+                <RangeBar label={sportOf(l).attrLabels[a]} e={perceivedAttr(l, viewer(l), p, a)} />
                 {(c.trend[a] ?? 0) > 0.5 && <ArrowUp size={12} className="absolute left-[104px] top-0.5 text-good" aria-label="Trained this season" />}
               </div>
             ))}
@@ -125,7 +123,7 @@ export function MyPlayer() {
             <div className="flex flex-col gap-3 text-[13px]">
               <div>
                 <span className="mb-1 block text-muted">Which snaps pause for your read</span>
-                <Segmented<MomentLevel>
+                <Segmented<Career['level']>
                   full
                   value={c.level}
                   onChange={(v) => act((lg) => (lg.career!.level = v), { inGame: true })}
@@ -178,7 +176,7 @@ export function MyPlayer() {
                   <td>{season}</td>
                   <td className="text-muted">{l.teams[s.teamId]?.abbrev ?? ''}</td>
                   <td className="num">{s.gp}</td>
-                  <td className="text-muted">{statSummary(p, s)}</td>
+                  <td className="text-muted">{sportOf(l).career.summary(p, s)}</td>
                 </tr>
               ))}
             </tbody>

@@ -63,3 +63,36 @@ it('core systems never check the mode: they ask the mode plugin', () => {
   }
   expect(bad).toEqual([]);
 });
+
+// The generic UI and the store (PLAN §16.6 R6): sport widgets come from the registry (src/ui/sport-ui.ts) and sport
+// facts from the Sport, so no generic page names a sport, its positions, stat keys or staff roles, or its vocabulary.
+const UI_DIRS = ['src/ui', 'src/store'].map((d) => join(ROOT, d));
+const STAT = 'py|ry|recy|ptd|rtd|rectd|sacks|dint|pint|pc|ra|rec|tg|tkl|fgm|fga|xpm|xpa|pun|puny|sk|fum|pd|ff';
+const UI_RULES: [RegExp, string][] = [
+  [/from '[./]*sports\//, 'imports a sport (use the Sport or the sport UI registry)'],
+  [new RegExp(`['"](${POS})['"]`), 'football position literal'],
+  [new RegExp(`['"](${STAT})['"]`), 'football stat key literal'],
+  [/\.(py|ry|recy|ptd|rtd|rectd|sacks|dint|pint|fgm|fga|xpm|xpa|pun|puny)\b/, 'football stat access'],
+  [new RegExp(`['"](${ROLE}|off|def)['"]`), 'football staff role or side literal'],
+  [/\b(touchdown|quarterback|kickoff|field goal|end zone|gridiron)\b/i, 'football vocabulary'],
+];
+
+function uiFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? uiFiles(p) : /\.tsx?$/.test(p) && !/\.test\.tsx?$/.test(p) ? [p] : [];
+  });
+}
+
+it('the generic UI never names a sport: no sport imports, positions, stat keys, staff roles or vocabulary', () => {
+  const bad: string[] = [];
+  for (const f of UI_DIRS.flatMap(uiFiles)) {
+    const rel = relative(ROOT, f);
+    stripComments(readFileSync(f, 'utf8'))
+      .split('\n')
+      .forEach((line, i) => {
+        for (const [re, what] of UI_RULES) if (re.test(line)) bad.push(`${rel}:${i + 1} ${what}: ${line.trim().slice(0, 100)}`);
+      });
+  }
+  expect(bad).toEqual([]);
+});

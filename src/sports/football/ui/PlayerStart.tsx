@@ -2,15 +2,15 @@
 // over an existing quarterback or running back. Everything shown is the media's read, never truth.
 import { ArrowLeft, UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { CAREER_POSITIONS, createRookie, type CareerPos, type Stock } from '../../../sports/football/career';
+import { CAREER_POSITIONS, createRookie, type CareerPos, type Stock } from '../career';
 import { CONFIG } from '../../../engine/config/balance';
 import { MEDIA } from '../../../engine/perception';
 import { perceivedArchetype } from '../../../engine/prospect-report';
 import type { League } from '../../../engine/types';
-import { Grade, TeamSwatch } from '../../components/bits';
-import { Button, Card, cx, Segmented, SortTh, Tabs, TextInput, useSort } from '../../components/ui';
-import { money, ovrEstAs, pname, potEstAs } from '../../view';
-import { ARCHETYPES } from '../../../sports/football/archetypes';
+import { Grade, TeamSwatch } from '../../../ui/components/bits';
+import { Button, Card, cx, Segmented, SortTh, Tabs, TextInput, useSort } from '../../../ui/components/ui';
+import { money, ovrEstAs, pname, potEstAs } from '../../../ui/view';
+import { ARCHETYPES } from '../archetypes';
 import { startCareer } from '../../../engine/modes/career';
 
 const STOCKS: { value: Stock; label: string; note: string }[] = [

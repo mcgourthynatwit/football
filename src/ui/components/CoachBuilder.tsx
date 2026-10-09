@@ -2,15 +2,14 @@
 // systems he installs. Skills are the user's own choices, so they're shown as exact numbers.
 import { Minus, Plus } from 'lucide-react';
 import { CONFIG } from '../../engine/config/balance';
-import { FB } from '../../sports/football/balance';
 import { SKILL_LABEL, SKILLS, type Skill } from '../../engine/staff/staff';
 import { archCost, buildLeft, skillRoom, userArchetypes, type CoachBuild } from '../../engine/staff/user-coach';
 import { letterGrade } from '../../engine/ratings';
 import type { League } from '../../engine/types';
 import { gradeTone, rosterFitEst } from '../view';
 import { Badge, cx, IconButton } from './ui';
-import type { CoachTier, Scheme } from '../../engine/staff/model';
-import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
+import { coachArchetype, schemesFor, type CoachTier, type Scheme, type StaffSpec } from '../../engine/staff/model';
+import { sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 const U = CONFIG.staff.userCoach;
@@ -24,28 +23,18 @@ const SKILL_WHY: Record<Skill, string> = {
 const TIER_LABEL: Record<CoachTier, string> = { legendary: 'Legendary', elite: 'Elite', pro: 'Pro' };
 const TIER_TONE = { legendary: 'accent', elite: 'good', pro: 'neutral' } as const;
 
-const EFFECT_LABEL = {
-  pass: 'Passing game',
-  run: 'Run game',
-  protect: 'Protection',
-  passD: 'Pass defense',
-  runD: 'Run defense',
-  rush: 'Pass rush',
-  morale: 'Morale',
-  discipline: 'Discipline',
-} as const;
 
 /** What an archetype does, in words (its public calling card, not numbers). */
-function effectTags(archId: string): { text: string; good: boolean }[] {
-  const e = FB.staff.effects[archId] ?? {};
+function effectTags(st: StaffSpec, archId: string): { text: string; good: boolean }[] {
+  const e = st.effects[archId] ?? {};
   const out: { text: string; good: boolean }[] = [];
-  for (const k of Object.keys(EFFECT_LABEL) as (keyof typeof EFFECT_LABEL)[]) {
+  for (const [k, label] of Object.entries(st.effectLabels)) {
     const v = e[k];
-    if (v) out.push({ text: `${EFFECT_LABEL[k]} ${v > 0 ? '+' : '−'}`, good: v > 0 });
+    if (v) out.push({ text: `${label} ${v > 0 ? '+' : '−'}`, good: v > 0 });
   }
   if (e.dev) {
-    const t = coachArchetype(archId)?.teaches;
-    const where = !t ? 'roster' : t === 'off' ? 'offense' : t === 'def' ? 'defense' : t.join('/');
+    const t = coachArchetype(st, archId)?.teaches;
+    const where = !t ? 'roster' : typeof t === 'string' ? st.sideNoun[t] : t.join('/');
     out.push({ text: `Develops ${where}`, good: true });
   }
   return out;
@@ -66,6 +55,7 @@ export function CoachBuilder({
   onChange: (b: CoachBuild) => void;
   schemesOnly?: boolean;
 }) {
+  const STAFF = sportOf(l).staff;
   const left = buildLeft(STAFF, value);
   const setSkill = (k: Skill, v: number) => onChange({ ...value, [k]: Math.max(U.base, Math.min(skillRoom(STAFF, value, k), Math.round(v))) });
   // Switching archetype refunds the old tier's cost first; if the new one costs more than is left, trim the top skill.
@@ -153,7 +143,7 @@ export function CoachBuilder({
                     </div>
                     <span className="text-xs text-muted">{a.blurb}</span>
                     <span className="flex flex-wrap gap-1">
-                      {effectTags(a.id).map((t) => (
+                      {effectTags(STAFF, a.id).map((t) => (
                         <span key={t.text} className={cx('text-[11px]', t.good ? 'text-good' : 'text-warn')}>
                           {t.text}
                         </span>
@@ -174,24 +164,18 @@ export function CoachBuilder({
           {!schemesOnly && ' You can change systems in any offseason.'}
         </p>
         <div className="grid gap-4 md:grid-cols-2">
-          <SchemePick
-            l={l}
-            teamId={teamId}
-            viewerId={viewerId}
-            title="Offense"
-            schemes={OFF_SCHEMES}
-            value={value.schemes.off}
-            onChange={(off) => onChange({ ...value, schemes: { ...value.schemes, off } })}
-          />
-          <SchemePick
-            l={l}
-            teamId={teamId}
-            viewerId={viewerId}
-            title="Defense"
-            schemes={DEF_SCHEMES}
-            value={value.schemes.def}
-            onChange={(def) => onChange({ ...value, schemes: { ...value.schemes, def } })}
-          />
+          {STAFF.sides.map((sd) => (
+            <SchemePick
+              key={sd}
+              l={l}
+              teamId={teamId}
+              viewerId={viewerId}
+              title={STAFF.sideNoun[sd].charAt(0).toUpperCase() + STAFF.sideNoun[sd].slice(1)}
+              schemes={schemesFor(STAFF, sd)}
+              value={value.schemes[sd]}
+              onChange={(id) => onChange({ ...value, schemes: { ...value.schemes, [sd]: id } })}
+            />
+          ))}
         </div>
       </section>
     </div>

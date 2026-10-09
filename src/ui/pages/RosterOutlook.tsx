@@ -3,17 +3,12 @@ import { ordinal, RankBar, TIER, Trend } from '../components/Needs';
 import type { Estimate } from '../../engine/perception';
 import type { League, Pos } from '../../engine/types';
 import { useDerived } from '../../store/store';
+import { sportOf } from '../../engine/sport';
 import { Grade } from '../components/bits';
 import { Badge, Card, cx, Empty, SortTh, useSort } from '../components/ui';
-import { gradeInfo, gradeTone, money, POS_NAMES, POS_ORDER, viewer } from '../view';
+import { gradeInfo, gradeTone, money, posName, posOrder, viewer } from '../view';
 import { playerGrade } from '../../engine/ratings';
 import type { TeamId } from '../../engine/ids';
-
-const GROUPS: [string, Pos[]][] = [
-  ['Offense', ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL']],
-  ['Defense', ['EDGE', 'DT', 'LB', 'CB', 'S']],
-  ['Special teams', ['K', 'P']],
-];
 
 export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: TeamId; onPickPos: (p: Pos) => void }) {
   const outlook = useDerived(() => teamOutlook(l, teamId, viewer(l)), [teamId]);
@@ -26,7 +21,7 @@ export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: Tea
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_340px]">
         <Card title="Position strength" subtitle="Starters vs. the league by your scouts' grades · arrows project next season if expiring players leave">
           <div className="flex flex-col gap-4">
-            {GROUPS.map(([label, positions]) => (
+            {sportOf(l).positionGroups.map(({ label, positions }) => (
               <div key={label}>
                 <div className="mb-2 text-xs font-medium text-faint">{label}</div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -37,7 +32,7 @@ export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: Tea
                       <button
                         key={pos}
                         onClick={() => onPickPos(pos)}
-                        title={`${POS_NAMES[pos]} — view players`}
+                        title={`${posName(l, pos)} — view players`}
                         className="group relative overflow-hidden rounded-md border border-line bg-elevated px-3 pb-2.5 pt-2 text-left transition-colors hover:border-line-strong hover:bg-hover"
                       >
                         <div className="flex items-baseline justify-between">
@@ -71,7 +66,7 @@ export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: Tea
           />
         </Card>
       </div>
-      <DetailTable outlook={outlook} onPickPos={onPickPos} />
+      <DetailTable l={l} outlook={outlook} onPickPos={onPickPos} />
     </div>
   );
 }
@@ -101,11 +96,11 @@ function NeedList({ title, items, empty, render, onPick }: { title: string; item
 type Col = 'pos' | 'grade' | 'rank' | 'depth' | 'age' | 'exp' | 'cap' | 'next' | 'tier';
 const TIER_ORDER: Record<Tier, number> = { strength: 0, solid: 1, weak: 2, critical: 3 };
 
-function DetailTable({ outlook, onPickPos }: { outlook: PosOutlook[]; onPickPos: (p: Pos) => void }) {
+function DetailTable({ l, outlook, onPickPos }: { l: League; outlook: PosOutlook[]; onPickPos: (p: Pos) => void }) {
   const { sorted, sort, onSort } = useSort<PosOutlook, Col>(
     outlook,
     {
-      pos: (o) => POS_ORDER[o.pos],
+      pos: (o) => posOrder(l)[o.pos],
       grade: (o) => o.starterGrade.mean,
       rank: (o) => o.rank,
       depth: (o) => o.count - o.want,
@@ -143,7 +138,7 @@ function DetailTable({ outlook, onPickPos }: { outlook: PosOutlook[]; onPickPos:
               <tr key={o.pos} className="row-click" onClick={() => onPickPos(o.pos)}>
                 <td>
                   <span className="font-medium text-fg">{o.pos}</span>
-                  <span className="ml-2 text-xs text-faint">{POS_NAMES[o.pos]}</span>
+                  <span className="ml-2 text-xs text-faint">{posName(l, o.pos)}</span>
                 </td>
                 <td>
                   <Grade e={o.starterGrade} />

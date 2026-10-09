@@ -1,5 +1,6 @@
 // Hard rule 1 (engine purity), enforced until ESLint exists: the engine runs unchanged in Node, and every random
-// draw goes through Rng. Applies to every engine directory, including src/core and src/sports once they exist (PLAN §16).
+// draw goes through Rng. Applies to every engine directory, including src/core and src/sports (PLAN §16), except a sport's
+// widgets (src/sports/<sport>/ui and src/sports/ui.ts), which are UI.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { expect, it } from 'vitest';
@@ -14,11 +15,15 @@ const RULES: [RegExp, string][] = [
   [/\b(document|window|localStorage|navigator)\.[A-Za-z]/, 'DOM API'],
   [/from '(react|react-dom|dexie|zustand)/, 'UI or storage library import'],
   [/from '[./]*(ui|store|worker|server)\//, 'import from src/ui, src/store, src/worker or server'],
+  [/from '\.{1,2}\/(\.\.\/)*ui'/, "import of a sport's widgets"],
 ];
+
+const UI = /^src\/sports\/([^/]+\/ui|ui\.ts$)/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
+    if (UI.test(relative(ROOT, p))) return [];
     return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') && !p.endsWith('.test.ts') ? [p] : [];
   });
 }

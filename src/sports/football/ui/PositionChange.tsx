@@ -1,11 +1,12 @@
 import { ArrowRightLeft } from 'lucide-react';
-import { applyPositionChange, type PositionFit } from '../../sports/football/position-change';
-import type { League, Player } from '../../engine/types';
-import { useStore } from '../../store/store';
-import { positionFitsFor, POS_NAMES, suggestedMoveFor } from '../view';
-import { Grade } from './bits';
-import { Badge, Button, cx, Empty, Hover, Modal } from './ui';
-import { football } from '../../sports/football';
+import { applyPositionChange, positionFits, suggestedMove, type PositionFit } from '../position-change';
+import type { League, Player } from '../../../engine/types';
+import { useStore } from '../../../store/store';
+import { viewer } from '../../../ui/view';
+import { POS_NAMES } from '../display';
+import { Grade } from '../../../ui/components/bits';
+import { Badge, Button, cx, Empty, Hover } from '../../../ui/components/ui';
+import { football } from '..';
 
 function fitNotes(p: Player, f: PositionFit): string[] {
   const out: string[] = [];
@@ -21,7 +22,7 @@ function fitNotes(p: Player, f: PositionFit): string[] {
 export function PositionOptions({ l, p, onMoved }: { l: League; p: Player; onMoved?: () => void }) {
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
-  const fits = positionFitsFor(l, p);
+  const fits = positionFits(l, viewer(l), p);
   const mine = p.teamId === l.userTeamId;
   if (fits.length === 0) return <Empty>No realistic position change for a {p.pos}.</Empty>;
   return (
@@ -79,19 +80,9 @@ export function PositionOptions({ l, p, onMoved }: { l: League; p: Player; onMov
   );
 }
 
-export function PositionChangeModal({ l, p, onClose }: { l: League; p: Player; onClose: () => void }) {
-  return (
-    <Modal width="max-w-4xl" onClose={onClose} title={`Change position · ${p.pos} ${p.first} ${p.last}`}>
-      <div className="-mx-5 -mb-5">
-        <PositionOptions l={l} p={p} onMoved={onClose} />
-      </div>
-    </Modal>
-  );
-}
-
 /** "Fits S +3": shown where a move projects clearly better (our staff's read). */
 export function FitHint({ l, p, className }: { l: League; p: Player; className?: string }) {
-  const f = suggestedMoveFor(l, p);
+  const f = suggestedMove(l, viewer(l), p);
   if (!f) return null;
   return (
     <span className={className}>

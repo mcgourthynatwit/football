@@ -6,7 +6,7 @@ import { sqliteSaves } from './server/saves-plugin';
 export default defineConfig({
   plugins: [react(), tailwindcss(), sqliteSaves()],
   test: {
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'test/**/*.test.tsx'],
     environment: 'node',
     setupFiles: ['test/setup.ts'],
     testTimeout: 300000, // the suite is CPU-bound on a shared machine; speed is tracked with bench/test timings, not timeouts

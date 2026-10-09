@@ -43,6 +43,11 @@ export function createSim(l: League, g: Game, opts: CreateSimOptions): CoachSim 
   return new CoachSim(simInput(l, g, opts));
 }
 
+/** The user's game for this league: a career game with his player's moments, or a coached game with the user's decisions. */
+export function createLiveSim(l: League, g: Game): CoachSim {
+  return l.career ? createMomentSim(l, g) : createSim(l, g, { interactive: l.settings.coachMoments, recordLog: true, playCalls: l.settings.playCalls });
+}
+
 /** A game the user's career player plays in (moments are switched on by setting `focus`). */
 export function createMomentSim(l: League, g: Game): GameSim {
   return new GameSim(simInput(l, g, { interactive: false, recordLog: true }));

@@ -1,9 +1,9 @@
 // Post-game film review of a career player's moments (§13.3): what he saw, what the film shows, and
 // whether it was the right read (graded separately from the result).
 import { Check, Minus, Timer, X } from 'lucide-react';
-import type { MomentRecord } from '../../engine/types';
-import { Badge, Card, cx } from './ui';
-import type { MomentKind } from '../../sports/football/types';
+import type { MomentRecord } from '../../../engine/types';
+import { Badge, Card, cx } from '../../../ui/components/ui';
+import type { MomentKind } from '../types';
 
 const KIND: Record<MomentKind, string> = {
   qbAudible: 'Pre-snap',

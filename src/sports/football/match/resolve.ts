@@ -11,7 +11,7 @@ import { isPassCall, type DefCall, type OffCall } from './calls';
 import { expectedPoints, winProb, winProbKickoff, winProbTry } from './wp';
 import type { SimCoaching } from './coaching';
 import type { BoxScore, DriveSummary, GamePlan, StatLine, TeamBox, Weather } from '../types';
-import type { MatchResult, MatchSim } from '../../../engine/sport';
+import type { LiveMatch, MatchResult } from '../../../engine/sport';
 import { asPlayerId, type GameId, type PlayerId, type TeamId } from '../../../engine/ids';
 
 const S = FB.sim;
@@ -93,7 +93,7 @@ export interface GameInput {
   playCalls?: boolean; // with interactive: user calls plays on key downs
 }
 
-export abstract class GameFlow implements MatchSim {
+export abstract class GameFlow implements LiveMatch {
   teams: [SimTeam, SimTeam];
   rng: Rng;
   q = 1;
@@ -296,6 +296,11 @@ export abstract class GameFlow implements MatchSim {
 
   isOver(): boolean {
     return this.phase === 'over';
+  }
+
+  /** "Q3 4:12", "OT 8:00". */
+  clockLabel(): string {
+    return `${this.q <= 4 ? `Q${this.q}` : 'OT'} ${this.clockStr()}`;
   }
 
   /** Advance one play. Returns false once the game is over. */

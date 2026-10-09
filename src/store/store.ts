@@ -14,8 +14,7 @@
 import { useMemo, type DependencyList } from 'react';
 import { create } from 'zustand';
 import { invalidateCaches } from '../engine/core/cache';
-import { createMomentSim, createSim } from '../sports/football/match';
-import type { CoachSim } from '../sports/football/match/coach';
+import { sportOf, type LiveMatch } from '../engine/sport';
 import type { Game, League } from '../engine/types';
 import { saves } from './saves';
 import { computeStandings, recordStr } from '../engine/season/standings';
@@ -48,9 +47,9 @@ interface AppState {
   saveNow: () => Promise<void>;
   liveTick: number; // bumped as the live game advances, for the in-game banner
   /** The coached game in progress, restored from the save if needed. */
-  getLive: () => { sim: CoachSim; game: Game } | null;
+  getLive: () => { sim: LiveMatch; game: Game } | null;
   /** Register a freshly created sim as the live game; locks most actions until `endLive`. */
-  startLive: (sim: CoachSim, gameId: GameId) => void;
+  startLive: (sim: LiveMatch, gameId: GameId) => void;
   /** The live game advanced: re-render the banner and schedule a snapshot save. */
   touchLive: (saveSoon?: boolean) => void;
   /** Drop the live game (call inside the act that applies its result). */
@@ -59,7 +58,7 @@ interface AppState {
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let dirty = false;
-let liveSim: CoachSim | null = null;
+let liveSim: LiveMatch | null = null;
 // After a refused action, hush the rest of that click: callers often `act(...)` then announce success.
 let hushToasts = false;
 let liveSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -175,8 +174,7 @@ export const useStore = create<AppState>((set, get) => {
       const game = l.games.find((g) => g.id === l.live!.gameId && !g.played);
       if (liveSim && game) return { sim: liveSim, game };
       if (game) {
-        // A career game resumes with its player moments; a coached one with the user's decisions.
-        const sim = l.career ? createMomentSim(l, game) : createSim(l, game, { interactive: l.settings.coachMoments, recordLog: true, playCalls: l.settings.playCalls });
+        const sim = sportOf(l).match.live(l, game);
         if (sim.restore(l.live)) {
           liveSim = sim;
           return { sim, game };

@@ -6,19 +6,19 @@ import { CONFIG } from '../../engine/config/balance';
 import { MEDIA } from '../../engine/perception';
 import { powerRankings } from '../../engine/season/power';
 import { computeStandings, divisionOrder, recordStr } from '../../engine/season/standings';
-import type { Game, Player, StatLine } from '../../engine/types';
+import type { Game, Player } from '../../engine/types';
 import { useLeague, useStore, useDerived } from '../../store/store';
 import { PlayerLink, Pos, TeamChip, TeamSwatch } from '../components/bits';
 import { DraftResults, FinalStandings, PlayoffResults } from '../components/SeasonRecap';
 import { Badge, Button, Card, cx, Empty, KV, PageHeader, Segmented, Select, SortTh, Switch, useSort } from '../components/ui';
 import { useGo } from '../crumbs';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
-import { money, pname, POS_ORDER, teamName } from '../view';
+import { money, pname, posOrder, teamName } from '../view';
 import { teamPlayers } from '../../engine/roster';
 import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
 import { coachOf, stayOnJob, takeJob } from '../../engine/modes/mode';
-import { indexed } from '../../engine/sport';
+import { indexed, sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
@@ -242,19 +242,6 @@ export function Standings() {
   );
 }
 
-const CATS: [string, keyof StatLine][] = [
-  ['Passing yards', 'py'],
-  ['Passing TDs', 'ptd'],
-  ['Rushing yards', 'ry'],
-  ['Rushing TDs', 'rtd'],
-  ['Receiving yards', 'recy'],
-  ['Receptions', 'rec'],
-  ['Receiving TDs', 'rectd'],
-  ['Sacks', 'sacks'],
-  ['Interceptions', 'dint'],
-  ['Tackles', 'tkl'],
-];
-
 export function Leaders() {
   const l = useLeague();
   const seasons = useDerived(() => [...new Set(Object.values(l.players).flatMap((p) => Object.keys(p.stats).map(Number)))].sort((a, b) => b - a), []);
@@ -272,10 +259,10 @@ export function Leaders() {
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {CATS.map(([label, key]) => {
+          {sportOf(l).stats.leaders.map(({ label, key }) => {
             const top = players
-              .filter((p) => (p.stats[season]![key] as number) > 0)
-              .sort((a, b) => (b.stats[season]![key] as number) - (a.stats[season]![key] as number))
+              .filter((p) => p.stats[season]![key] > 0)
+              .sort((a, b) => b.stats[season]![key] - a.stats[season]![key])
               .slice(0, 8);
             if (!top.length) return null;
             return (
@@ -290,7 +277,7 @@ export function Leaders() {
                           <PlayerLink id={p.id}>{pname(p)}</PlayerLink>
                         </td>
                         <td className="w-14 text-muted">{l.teams[p.stats[season]!.teamId]?.abbrev}</td>
-                        <td className="num w-16 font-medium">{p.stats[season]![key] as number}</td>
+                        <td className="num w-16 font-medium">{p.stats[season]![key]}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -306,8 +293,8 @@ export function Leaders() {
 
 export function History() {
   const l = useLeague();
-  const c = coachOf(l);
-  const team = l.teams[l.userTeamId]; // none in a player career (§13)
+  const c = l.coach; // the user as coach: none in a player career (§13)
+  const team = c && l.teams[l.userTeamId];
   return (
     <div>
       <PageHeader title="History" />
@@ -436,7 +423,7 @@ export function CapPage() {
     teamPlayers(l, team.id),
     {
       name: (p) => `${p.last} ${p.first}`,
-      pos: (p) => POS_ORDER[p.pos],
+      pos: (p) => posOrder(l)[p.pos],
       age: (p) => p.age,
       y0: (p) => yearHit(p, 0),
       y1: (p) => yearHit(p, 1),

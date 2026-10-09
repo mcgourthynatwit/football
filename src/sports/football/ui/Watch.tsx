@@ -1,16 +1,16 @@
 import { Check, ChevronDown, ChevronLeft, ChevronRight, FastForward, Minus, Pause, Play, SkipForward, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applyGame, userGameThisWeek } from '../../engine/season/flow';
-import { createSim } from '../../sports/football/match';
-import { OFF_CALLS, OFF_LABEL } from '../../sports/football/match/calls';
-import type { CoachSim, Decision, DecisionOption } from '../../sports/football/match/coach';
-import { liveLine, pregameLine, spreadFor, type Line } from '../../sports/football/match/line';
-import { wpText } from '../../sports/football/match/wp';
-import type { Game, GamePlan, Team } from '../../engine/types';
-import { useLeague, useStore } from '../../store/store';
-import { PlayerStats, TeamStats } from '../components/BoxScore';
-import { Badge, Button, Card, cx, IconButton, Segmented, Select, Switch, Tabs } from '../components/ui';
+import { applyGame, userGameThisWeek } from '../../../engine/season/flow';
+import { createSim } from '../match';
+import { OFF_CALLS, OFF_LABEL } from '../match/calls';
+import type { CoachSim, Decision, DecisionOption } from '../match/coach';
+import { liveLine, pregameLine, spreadFor, type Line } from '../match/line';
+import { wpText } from '../match/wp';
+import type { Game, GamePlan, Team } from '../../../engine/types';
+import { useLeague, useStore } from '../../../store/store';
+import { PlayerStats, TeamStats } from './BoxScore';
+import { Badge, Button, Card, cx, IconButton, Segmented, Select, Switch, Tabs } from '../../../ui/components/ui';
 
 const SPEEDS = [1400, 700, 350, 120, 25];
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -43,7 +43,7 @@ export function Watch() {
       gameRef.current = g;
       lineRef.current = pregameLine(l, g, l.userTeamId);
       if (live) {
-        simRef.current = live.sim;
+        simRef.current = live.sim as CoachSim; // football builds a watched game as a CoachSim (match/index.ts createLiveSim)
         resumedRef.current = true;
       } else {
         simRef.current = createSim(l, g, {

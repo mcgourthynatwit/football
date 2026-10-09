@@ -4,7 +4,6 @@ import { AlertTriangle, CalendarPlus, ClipboardList, UserMinus, UserPlus } from 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CONFIG } from '../../engine/config/balance';
-import { ASSISTANT_ROLES, coachArchetype, POS_COACH, ROLE_LABEL, ROLE_SHORT, schemeById, sideOf, STAFF } from '../../sports/football/staff-defs';
 import {
   applyExtend,
   applyFire,
@@ -30,10 +29,9 @@ import { Badge, Button, Card, Empty, IconButton, Modal, PageHeader, Segmented, S
 import { archetypeEst, money, pname, rosterFitEst, teamName } from '../view';
 import { TeamSwatch } from '../components/bits';
 import { TeamShell } from './TeamPages';
-import { football } from '../../sports/football';
-import { roleGroup, schemeFit } from '../../engine/staff/model';
-import { STAFF_ROLES } from '../../sports/football/keys';
+import { coachArchetype, roleGroup, schemeById, schemeFit, type RoleGroup, type StaffSpec } from '../../engine/staff/model';
 import { asTeamId, type TeamId } from '../../engine/ids';
+import { sportOf } from '../../engine/sport';
 
 const yrs = (n: number) => `${n} yr`;
 
@@ -132,12 +130,12 @@ export function StaffTable({ l, tid, editable }: { l: League; tid: TeamId; edita
             </tr>
           </thead>
           <tbody>
-            {STAFF_ROLES.map((role) => {
+            {sportOf(l).staff.roles.map((role) => {
               const s = staffOf(l, tid, role);
-              const ownSystems = !!staffOf(l, tid, 'hc')?.schemes;
+              const ownSystems = !!staffOf(l, tid, sportOf(l).staff.head)?.schemes;
               return (
                 <tr key={role}>
-                  <td className="text-muted">{ROLE_LABEL[role]}</td>
+                  <td className="text-muted">{sportOf(l).staff.label[role]}</td>
                   {s ? (
                     <>
                       <td className="truncate">
@@ -150,26 +148,27 @@ export function StaffTable({ l, tid, editable }: { l: League; tid: TeamId; edita
                       </td>
                       <td className="num">{s.age}</td>
                       <td>
-                        <ArchBadge s={s} />
+                        <ArchBadge l={l} s={s} />
                       </td>
                       <td className={s.schemes ? undefined : 'truncate'}>
                         {s.schemes ? (
                           <span className="flex flex-col text-xs leading-4">
-                            <SchemeLabel scheme={schemeById(s.schemes.off)} />
-                            <SchemeLabel scheme={schemeById(s.schemes.def)} />
+                            {sportOf(l).staff.sides.map((sd) => (
+                              <SchemeLabel key={sd} scheme={schemeById(sportOf(l).staff, s.schemes![sd])} />
+                            ))}
                           </span>
-                        ) : ownSystems && (role === 'oc' || role === 'dc') ? (
+                        ) : ownSystems && isCoord(sportOf(l).staff, role) ? (
                           <span className="text-muted" title="He runs the system the head coach installed.">
                             Runs yours
                           </span>
                         ) : (
-                          <SchemeLabel scheme={schemeById(s.scheme)} />
+                          <SchemeLabel scheme={schemeById(sportOf(l).staff, s.scheme)} />
                         )}
                       </td>
                       <td>
                         <CoachGrade l={l} s={s} />
                       </td>
-                      <td>{role === 'hc' || role === 'oc' || role === 'dc' ? <SkillGrade l={l} s={s} k="tactics" /> : <span className="text-faint">—</span>}</td>
+                      <td>{roleGroup(sportOf(l).staff, role) !== 'assistant' ? <SkillGrade l={l} s={s} k="tactics" /> : <span className="text-faint">—</span>}</td>
                       <td>
                         <SkillGrade l={l} s={s} k="develop" />
                       </td>
@@ -199,10 +198,10 @@ export function StaffTable({ l, tid, editable }: { l: League; tid: TeamId; edita
                         Vacant
                       </Badge>
                       <span className="ml-2 text-xs text-muted">
-                        {role === 'oc' || role === 'dc'
+                        {isCoord(sportOf(l).staff, role)
                           ? 'An interim is calling plays with no scheme. Hire from the pool below.'
                           : 'Nobody is coaching this group. Hire from the pool below.'}
-                        {editable && ' If it is still empty at kickoff of week 1, the front office fills it.'}
+                        {editable && ' If it is still empty when the season starts, the front office fills it.'}
                       </span>
                     </td>
                   )}
@@ -240,7 +239,7 @@ function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: TeamId; p: 
     return (
       <Modal title={`Fire ${staffName(cur)}?`} onClose={onClose}>
         <p className="text-[13px] text-muted">
-          His {money(buyout)} buyout counts against this league year's staff budget. The {ROLE_LABEL[p.role].toLowerCase()} chair stays empty until you hire someone.
+          His {money(buyout)} buyout counts against this league year's staff budget. The {sportOf(l).staff.label[p.role].toLowerCase()} chair stays empty until you hire someone.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
@@ -256,7 +255,7 @@ function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: TeamId; p: 
     return (
       <Modal title={`Hire ${staffName(p.s)}?`} onClose={onClose}>
         <p className="text-[13px] text-muted">
-          {ROLE_LABEL[p.role]} for {yrs(CONFIG.staff.hireYears[roleGroup(STAFF, p.role)])} at {money(ask)} a year.
+          {sportOf(l).staff.label[p.role]} for {yrs(CONFIG.staff.hireYears[roleGroup(sportOf(l).staff, p.role)])} at {money(ask)} a year.
           {cur && ` ${staffName(cur)} is let go; his ${money(buyout)} buyout counts against this year's budget.`}
         </p>
         <div className="mt-4 flex justify-end gap-2">
@@ -278,16 +277,16 @@ export function SchemeFitCard({ l, tid }: { l: League; tid: TeamId }) {
   return (
     <Card title="Scheme fit" subtitle="Each starter's style, as scouted, against the schemes. Fits play and develop a little better; poor fits worse, and they notice." pad>
       <div className="grid gap-6 md:grid-cols-2">
-        {(['off', 'def'] as const).map((side) => {
-          const scheme = side === 'off' ? schemes.off : schemes.def;
-          const list = rows.filter((r) => sideOf(r.p.pos) === side);
+        {sportOf(l).staff.sides.map((side) => {
+          const scheme = schemes[side];
+          const list = rows.filter((r) => sportOf(l).staff.sideOf[r.p.pos] === side);
           const fits = list.filter((r) => r.fit > 0);
           const poor = list.filter((r) => r.fit < 0);
           return (
             <div key={side}>
               <div className="mb-2 flex items-baseline justify-between gap-2">
                 <div className="text-[13px] font-semibold text-fg">
-                  {side === 'off' ? 'Offense' : 'Defense'} · <SchemeLabel scheme={scheme} />
+                  {cap(sportOf(l).staff.sideNoun[side])} · <SchemeLabel scheme={scheme} />
                 </div>
                 <div className="text-xs text-muted tabular">
                   {fits.length} fit · {poor.length} poor · {list.length - fits.length - poor.length} neutral
@@ -329,11 +328,11 @@ function starterFits(l: League, tid: TeamId): { p: Player; fit: number }[] {
   const t = l.teams[tid]!;
   const schemes = teamSchemes(l, tid);
   const out: { p: Player; fit: number }[] = [];
-  for (const pos of Object.keys(POS_COACH) as (keyof typeof POS_COACH)[]) {
-    const side = sideOf(pos);
-    const scheme = side === 'off' ? schemes.off : side === 'def' ? schemes.def : null;
+  for (const pos of sportOf(l).positions) {
+    const side = sportOf(l).staff.sideOf[pos];
+    const scheme = side ? schemes[side] : null;
     if (!scheme) continue;
-    for (const id of t.depth[pos].slice(0, football.starters[pos])) {
+    for (const id of t.depth[pos].slice(0, sportOf(l).starters[pos])) {
       const p = l.players[id];
       if (p) out.push({ p, fit: schemeFit(scheme, pos, archetypeEst(l, p).id) });
     }
@@ -341,24 +340,30 @@ function starterFits(l: League, tid: TeamId): { p: Player; fit: number }[] {
   return out;
 }
 
+/** The chairs of one kind: the head coach, the coordinators, or the position coaches. */
+const rolesIn = (st: StaffSpec, g: RoleGroup): StaffRole[] => st.roles.filter((r) => roleGroup(st, r) === g);
+const isCoord = (st: StaffSpec, r: StaffRole) => roleGroup(st, r) === 'coord';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 type PoolCol = 'name' | 'age' | 'grade' | 'ask' | 'fit';
-type RoleFilter = 'hc' | 'oc' | 'dc' | 'assistants';
+type RoleFilter = StaffRole | 'assistants';
 
 function PoolCard({ l }: { l: League }) {
   const tid = l.userTeamId;
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
-  const [filter, setFilter] = useState<RoleFilter>('oc');
+  const st = sportOf(l).staff;
+  const [filter, setFilter] = useState<RoleFilter>(st.coordinator[st.sides[0]!]);
   // A head coach who installs his own systems (the user) makes a coordinator's scheme moot, and his chair isn't for hire.
   const me = userCoach(l);
   const [pending, setPending] = useState<Pending | null>(null);
-  const roles: StaffRole[] = filter === 'assistants' ? [...ASSISTANT_ROLES] : [filter];
+  const roles: StaffRole[] = filter === 'assistants' ? rolesIn(st, 'assistant') : [filter];
   const rows = useDerived(
     () =>
       roles
         .flatMap((r) => staffPool(l, r))
         .map((s) => {
-          const rf = rosterFitEst(l, tid, schemeById(s.scheme));
+          const rf = rosterFitEst(l, tid, schemeById(sportOf(l).staff, s.scheme));
           return { s, rep: reputation(l, s), ask: askingSalary(l, s), rf, problem: hireProblem(l, tid, s) };
         }),
     [filter],
@@ -370,7 +375,7 @@ function PoolCard({ l }: { l: League }) {
     ['name', 'age'],
   );
   const th = { sort, onSort };
-  const coord = (filter === 'oc' || filter === 'dc') && !me;
+  const coord = filter !== 'assistants' && isCoord(st, filter) && !me;
   const run = (fn: (lg: League) => string | null | void) => {
     const err = act((lg) => fn(lg));
     if (typeof err === 'string') notify(err);
@@ -385,10 +390,9 @@ function PoolCard({ l }: { l: League }) {
           value={filter}
           onChange={setFilter}
           options={[
-            ...(me ? [] : [{ value: 'hc' as const, label: 'HC' }]),
-            { value: 'oc', label: 'OC' },
-            { value: 'dc', label: 'DC' },
-            { value: 'assistants', label: 'Position coaches' },
+            ...(me ? [] : [{ value: st.head as RoleFilter, label: st.short[st.head] }]),
+            ...st.sides.map((sd) => ({ value: st.coordinator[sd] as RoleFilter, label: st.short[st.coordinator[sd]] })),
+            { value: 'assistants' as RoleFilter, label: 'Position coaches' },
           ]}
         />
       }
@@ -430,16 +434,16 @@ function PoolCard({ l }: { l: League }) {
                   <td className="truncate">
                     <CoachName l={l} s={s} />
                   </td>
-                  {filter === 'assistants' && <td className="text-muted">{ROLE_SHORT[s.role]}</td>}
+                  {filter === 'assistants' && <td className="text-muted">{sportOf(l).staff.short[s.role]}</td>}
                   <td className="num">{s.age}</td>
                   {filter !== 'assistants' && (
                     <td>
-                      <ArchBadge s={s} />
+                      <ArchBadge l={l} s={s} />
                     </td>
                   )}
                   {coord && (
                     <td>
-                      <SchemeLabel scheme={schemeById(s.scheme)} />
+                      <SchemeLabel scheme={schemeById(sportOf(l).staff, s.scheme)} />
                     </td>
                   )}
                   {coord && (
@@ -473,16 +477,16 @@ function PoolCard({ l }: { l: League }) {
 export function staffAlerts(l: League): string[] {
   const out: string[] = [];
   const tid = l.userTeamId;
-  for (const role of STAFF_ROLES) {
+  for (const role of sportOf(l).staff.roles) {
     const s = staffOf(l, tid, role);
-    if (!s) out.push(`No ${ROLE_LABEL[role].toLowerCase()}.`);
+    if (!s) out.push(`No ${sportOf(l).staff.label[role].toLowerCase()}.`);
     else if (!s.user && s.yearsLeft <= 1 && (l.phase === 'regular' || l.phase === 'playoffs' || l.phase === 'seasonEnd'))
-      out.push(`${ROLE_LABEL[role]} ${staffName(s)} is in the last year of his deal.`);
+      out.push(`${sportOf(l).staff.label[role]} ${staffName(s)} is in the last year of his deal.`);
   }
   return out;
 }
 
-type RankMode = 'staffs' | 'hc' | 'coord' | 'pos';
+type RankMode = 'staffs' | RoleGroup;
 type CoachCol = 'rank' | 'name' | 'age' | 'ovr' | 'team';
 
 /** League-wide coach rankings by reputation: whole staffs, or individual coaches by job. */
@@ -498,9 +502,9 @@ export function CoachRankings({ l, onTeam }: { l: League; onTeam: (teamId: TeamI
           onChange={setMode}
           options={[
             { value: 'staffs', label: 'Staffs' },
-            { value: 'hc', label: 'Head coaches' },
+            { value: 'head', label: 'Head coaches' },
             { value: 'coord', label: 'Coordinators' },
-            { value: 'pos', label: 'Position coaches' },
+            { value: 'assistant', label: 'Position coaches' },
           ]}
         />
       }
@@ -512,11 +516,12 @@ export function CoachRankings({ l, onTeam }: { l: League; onTeam: (teamId: TeamI
 }
 
 function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => void }) {
+  const st = sportOf(l).staff;
   const rows = useDerived(() => staffRankings(l), []);
   const cell = (tid: TeamId, role: StaffRole) => {
     const s = staffOf(l, tid, role);
     if (!s) return <span className="text-faint">Vacant</span>;
-    const scheme = schemeById(s.scheme);
+    const scheme = schemeById(sportOf(l).staff, s.scheme);
     return (
       <div className="min-w-0">
         <div className="flex items-center gap-2">
@@ -526,8 +531,8 @@ function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => 
           </span>
         </div>
         <div className="mt-0.5 truncate text-xs text-faint">
-          {coachArchetype(s.arch)?.tier !== 'pro' && <span className="text-accent">{coachArchetype(s.arch)?.name}</span>}
-          {coachArchetype(s.arch)?.tier !== 'pro' && scheme && ' · '}
+          {coachArchetype(sportOf(l).staff, s.arch)?.tier !== 'pro' && <span className="text-accent">{coachArchetype(sportOf(l).staff, s.arch)?.name}</span>}
+          {coachArchetype(sportOf(l).staff, s.arch)?.tier !== 'pro' && scheme && ' · '}
           {scheme?.name}
         </div>
       </div>
@@ -549,9 +554,9 @@ function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => 
             <th className="num">#</th>
             <th>Team</th>
             <th className="num">Staff</th>
-            <th>Head coach</th>
-            <th>Offensive coordinator</th>
-            <th>Defensive coordinator</th>
+            {[st.head, ...st.sides.map((sd) => st.coordinator[sd])].map((r) => (
+              <th key={r}>{st.label[r]}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -567,9 +572,9 @@ function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => 
                   </span>
                 </td>
                 <td className="num font-semibold">{r.rating}</td>
-                <td>{cell(r.teamId, 'hc')}</td>
-                <td>{cell(r.teamId, 'oc')}</td>
-                <td>{cell(r.teamId, 'dc')}</td>
+                {[st.head, ...st.sides.map((sd) => st.coordinator[sd])].map((role) => (
+                  <td key={role}>{cell(r.teamId, role)}</td>
+                ))}
               </tr>
             );
           })}
@@ -580,7 +585,7 @@ function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => 
 }
 
 function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode, 'staffs'>; onTeam: (teamId: TeamId) => void }) {
-  const roles: StaffRole[] = mode === 'hc' ? ['hc'] : mode === 'coord' ? ['oc', 'dc'] : [...ASSISTANT_ROLES];
+  const roles = rolesIn(sportOf(l).staff, mode);
   const rows = useDerived(() => {
     const list = l.teams.flatMap((t) => roles.map((r) => staffOf(l, t.id, r)).filter((s): s is Staffer => s !== null));
     const byOvr = [...list].sort((a, b) => reputation(l, b) - reputation(l, a) || a.id - b.id);
@@ -604,14 +609,14 @@ function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode
             <SortTh k="name" {...th}>
               Coach
             </SortTh>
-            {mode !== 'hc' && <th className="w-20">Role</th>}
+            {mode !== 'head' && <th className="w-20">Role</th>}
             <SortTh k="team" {...th} className="w-52">
               Team
             </SortTh>
             <SortTh k="age" {...th} num className="w-14">
               Age
             </SortTh>
-            {mode !== 'pos' && <th className="w-44">Archetype</th>}
+            {mode !== 'assistant' && <th className="w-44">Archetype</th>}
             {mode === 'coord' && <th className="w-32">Scheme</th>}
             <SortTh k="ovr" {...th} className="w-28">
               Overall
@@ -627,7 +632,7 @@ function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode
                 <td className="truncate">
                   <CoachName l={l} s={s} />
                 </td>
-                {mode !== 'hc' && <td className="text-muted">{ROLE_SHORT[s.role]}</td>}
+                {mode !== 'head' && <td className="text-muted">{sportOf(l).staff.short[s.role]}</td>}
                 <td>
                   <span className="flex items-center gap-2">
                     <TeamSwatch t={t} size={10} />
@@ -635,14 +640,14 @@ function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode
                   </span>
                 </td>
                 <td className="num">{s.age}</td>
-                {mode !== 'pos' && (
+                {mode !== 'assistant' && (
                   <td>
-                    <ArchBadge s={s} />
+                    <ArchBadge l={l} s={s} />
                   </td>
                 )}
                 {mode === 'coord' && (
                   <td>
-                    <SchemeLabel scheme={schemeById(s.scheme)} />
+                    <SchemeLabel scheme={schemeById(sportOf(l).staff, s.scheme)} />
                   </td>
                 )}
                 <td>

@@ -8,10 +8,10 @@
 import type { Archetype } from './archetypes';
 import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
-import type { Game, League, Player, Team } from './types';
+import type { Game, League, LiveGame, Player, Team } from './types';
 import type { EventDef } from './events/events';
 import type { CapModel } from './cap';
-import type { PlayerId, TeamId } from './ids';
+import type { GameId, PlayerId, TeamId } from './ids';
 
 /** How far a team went in the postseason: the label history shows, the deepest round played (0 = missed), the title. */
 export interface PostseasonResult {
@@ -62,6 +62,16 @@ export interface MatchSim {
   result(): MatchResult;
 }
 
+/** The user's game in progress (coached or played), kept as a snapshot between steps so it survives reloads. */
+export interface LiveMatch extends MatchSim {
+  snapshot(gameId: GameId): LiveGame;
+  restore(snap: LiveGame): boolean;
+  isOver(): boolean;
+  score: [number, number]; // home, away
+  /** Where the game stands on the sport's clock ("Q3 4:12"). */
+  clockLabel(): string;
+}
+
 export interface NewPlayerOptions {
   potential?: number;
   experience?: number;
@@ -78,6 +88,26 @@ export type Attr = Keys extends { attr: infer A extends string } ? A : never;
 /** Box-score stat keys; a stat line is a number per key. */
 export type StatKey = Keys extends { stat: infer S extends string } ? S : never;
 export type StatLine = Record<StatKey, number>;
+/** A stat-table column: the stat and its short header. */
+export interface StatColumn<K extends string = StatKey> {
+  key: K;
+  label: string;
+}
+/** A league-leader board. `featured` ones also lead the dashboard. */
+export interface StatLeader<K extends string = StatKey> {
+  key: K;
+  label: string;
+  short: string;
+  featured?: boolean;
+}
+/** A measured test (football: the combine's drills), shown as a public fact once measured. */
+export interface Measurable {
+  key: string;
+  label: string;
+  short: string;
+  lowerBetter: boolean;
+  athletic: boolean; // counts toward the athletic score (size measurements don't)
+}
 /** Season award ids, as SeasonHistory keys them. */
 export type AwardKey = Keys extends { award: infer A extends string } ? A : never;
 /** The sport's shapes core stores but never looks inside: a team's game plan, a decision or moment record, the weather. */
@@ -161,12 +191,31 @@ export interface Sport {
     roundName(l: League, round: number): string;
     awards(l: League): AwardResult[];
   };
-  /** The match engine for a scheduled game played in the background (the user's watched games are the sport UI's). */
+  /** The match engine: a game played in the background, and the user's own game, built for the league's mode and settings. */
   match: {
     create(l: League, g: Game, opts: { recordLog: boolean }): MatchSim;
+    live(l: League, g: Game): LiveMatch;
   };
-  /** A blank player stat line (the shape the match engine's box score uses). */
-  stats: { empty(): StatLine };
+  /** Stat lines: a blank one, the player card's columns by position, leader boards, and a one-line season summary. */
+  stats: {
+    empty(): StatLine;
+    columns(pos: Pos): readonly StatColumn[];
+    leaders: readonly StatLeader[];
+    line(pos: Pos, s: StatLine): string;
+  };
+  /** The sport's words for the calendar and a contest (football: "Week", "game"; soccer: "Matchday", "match"). */
+  terms: { week: string; game: string };
+  /** Position names ("Quarterback") and the groups positions are listed in (offense, defense, special teams). */
+  posNames: Readonly<Record<Pos, string>>;
+  positionGroups: readonly { id: string; label: string; positions: readonly Pos[] }[];
+  /** Measured tests: each one's value for a player (undefined until measured) and percentile among those measured at his position. */
+  measurables: {
+    tests: readonly Measurable[];
+    value(p: Player, key: string): number | undefined;
+    percentile(l: League, p: Player, key: string): number | undefined;
+    /** As shown: "4.52", "36.5\"", "9'10\"". */
+    format(key: string, v: number): string;
+  };
   /** Game plans: a new team's, an AI staff's plan for its personnel, and dropping players who left the roster. */
   plans: {
     initial(): GamePlan;
@@ -194,6 +243,8 @@ export interface Sport {
   };
   /** Player career mode (§13): what each training session works, by position where it depends on one. */
   career: {
+    /** The start screen's pitch for a player career. */
+    blurb: string;
     drills: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
     weights: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
     speed: readonly Attr[];
@@ -205,6 +256,8 @@ export interface Sport {
     summary(p: Player, line: StatLine | undefined): string;
     /** Did he get on the field? */
     played(line: StatLine): boolean;
+    /** How well he reads the game (0–1) from his mind rating, film study on the opponent (0–2) and seasons played. */
+    readQuality(mind: number, filmLevel: number, experience: number): number;
   };
   /** Derived by defineSport: each position's weighted attributes, in weight-table order. */
   keyAttrs: Readonly<Record<Pos, readonly Attr[]>>;

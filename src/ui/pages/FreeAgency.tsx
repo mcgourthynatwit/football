@@ -9,7 +9,7 @@ import { Grade } from '../components/bits';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, SortTh, TextInput, useSort } from '../components/ui';
-import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
+import { money, ovrEst, pname, posOptions, posOrder, potEst } from '../view';
 import { rulesOf } from '../../engine/sport';
 import { teamPlayers } from '../../engine/roster';
 import { capSpace } from '../../engine/cap';
@@ -38,7 +38,7 @@ function Resign() {
   const { sorted, sort, onSort } = useSort<Player, 'pos' | 'name' | 'age' | 'ovr' | 'ask' | 'stance'>(
     expiring,
     {
-      pos: (p) => POS_ORDER[p.pos],
+      pos: (p) => posOrder(l)[p.pos],
       name: (p) => `${p.last} ${p.first}`,
       age: (p) => p.age,
       ovr: (p) => ovrEst(l, p).mean,
@@ -144,7 +144,7 @@ function Market() {
   const { sorted, sort, onSort } = useSort<Row, 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'ask' | 'prio' | 'suitors'>(
     fas,
     {
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 - r.e.mean,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
       name: (r) => `${r.p.last} ${r.p.first}`,
       age: (r) => r.p.age,
       ovr: (r) => r.e.mean,
@@ -172,7 +172,7 @@ function Market() {
             ? `Day ${l.faDay} of ${CONFIG.fa.days}. Offers are answered when you advance the day; asking prices soften over time.`
             : 'Unsigned free agents sign immediately if your offer is good enough.'
         }
-        actions={<Select value={pos} onChange={setPos} options={POS_OPTIONS} />}
+        actions={<Select value={pos} onChange={setPos} options={posOptions(l)} />}
       />
       <div className="mb-4 flex flex-wrap gap-6 text-[13px] text-muted">
         <span>

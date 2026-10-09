@@ -4,13 +4,12 @@ import { MEDIA, perceivedAttr, traitSignals } from '../../engine/perception';
 import { perceivedArchetype, projectionTier, scoutingNotes } from '../../engine/prospect-report';
 import { keyAttrs } from '../../engine/ratings';
 import { type League, type Player } from '../../engine/types';
-import { ovrEstAs, pname, POS_NAMES, potEstAs, teamName } from '../view';
+import { ovrEstAs, pname, posName, potEstAs, teamName } from '../view';
 import { Grade, RangeBar, TeamSwatch, TierBadge } from './bits';
 import { Measurables } from './Combine';
 import { cx, Modal } from './ui';
-import { ATTR_LABELS } from '../../sports/football/keys';
-import { football } from '../../sports/football';
 import type { TeamId } from '../../engine/ids';
+import { sportOf } from '../../engine/sport';
 
 export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player; as: TeamId; onClose: () => void }) {
   const team = p.teamId !== null ? l.teams[p.teamId] : null;
@@ -20,7 +19,7 @@ export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player
   const signals = traitSignals(l, as, p);
   const who = as === MEDIA ? 'the media' : `the ${l.teams[as]!.name} staff`;
   return (
-    <Modal width="max-w-3xl" onClose={onClose} title={POS_NAMES[p.pos]}>
+    <Modal width="max-w-3xl" onClose={onClose} title={posName(l, p.pos)}>
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -88,8 +87,8 @@ export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
           <div>
             <div className="flex flex-col gap-2.5">
-              {keyAttrs(football, p.pos).map((a) => (
-                <RangeBar key={a} label={ATTR_LABELS[a]} e={perceivedAttr(l, as, p, a)} />
+              {keyAttrs(sportOf(l), p.pos).map((a) => (
+                <RangeBar key={a} label={sportOf(l).attrLabels[a]} e={perceivedAttr(l, as, p, a)} />
               ))}
             </div>
             <p className="mt-3 text-xs text-faint">80% ranges as {who} sees him. Take the job and your own staff's read takes over.</p>

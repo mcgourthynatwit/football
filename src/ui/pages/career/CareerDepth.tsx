@@ -7,9 +7,9 @@ import type { League, Pos } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
 import { Grade } from '../../components/bits';
 import { Badge, Card, cx, Empty, PageHeader, Tabs } from '../../components/ui';
-import { ovrEst, pname, POS_NAMES } from '../../view';
-import { GROUPS } from '../Roster';
-import { football } from '../../../sports/football';
+import { ovrEst, pname, posName } from '../../view';
+import { groupPositions } from '../Roster';
+import { sportOf } from '../../../engine/sport';
 
 /** One position's depth, top down. The career player's row is highlighted. `limit` trims long lists. */
 export function DepthTable({ l, pos, limit }: { l: League; pos: Pos; limit?: number }) {
@@ -18,7 +18,7 @@ export function DepthTable({ l, pos, limit }: { l: League; pos: Pos; limit?: num
   const me = l.career?.playerId;
   if (tid === null) return <Empty>No team.</Empty>;
   const ids = l.teams[tid]!.depth[pos];
-  const n = football.starters[pos];
+  const n = sportOf(l).starters[pos];
   const mine = me !== undefined ? ids.indexOf(me) : -1;
   // Show the top of the chart, and always the career player's own row.
   const shown = limit ? ids.slice(0, Math.max(limit, mine + 1)) : ids;
@@ -60,7 +60,7 @@ export function roomNote(l: League): string {
   if (tid === null) return 'Sign with a team to get on a depth chart.';
   const ids = l.teams[tid]!.depth[p.pos];
   const i = ids.indexOf(p.id);
-  const n = football.starters[p.pos];
+  const n = sportOf(l).starters[p.pos];
   const trust = Math.round(l.career!.trust);
   if (i < n) return `You're starting. Coach trust (${trust}) keeps you there. Bad games and off-field trouble can cost you the job.`;
   const ahead = l.players[ids[n - 1]!]!;
@@ -72,7 +72,7 @@ export function CareerDepth() {
   const nav = useNavigate();
   const p = careerPlayer(l)!;
   const tid = careerTeamId(l);
-  const [tab, setTab] = useState<keyof typeof GROUPS>(() => (GROUPS.offense.includes(p.pos) ? 'offense' : 'defense'));
+  const [tab, setTab] = useState<string>(() => sportOf(l).positionGroups.find((g) => g.positions.includes(p.pos))?.id ?? sportOf(l).positionGroups[0]!.id);
   if (tid === null)
     return (
       <div>
@@ -86,22 +86,18 @@ export function CareerDepth() {
   return (
     <div>
       <PageHeader title="Depth chart" description={`${team.city} ${team.name}. Set by the coaching staff every week; injured and suspended players are skipped on game day.`} />
-      <Card title={`Your room: ${POS_NAMES[p.pos]}`} pad={false} className="mb-4 max-w-2xl">
+      <Card title={`Your room: ${posName(l, p.pos)}`} pad={false} className="mb-4 max-w-2xl">
         <p className="border-b border-line px-4 py-2 text-xs text-muted">{roomNote(l)}</p>
         <DepthTable l={l} pos={p.pos} />
       </Card>
       <Tabs
         value={tab}
         onChange={setTab}
-        tabs={[
-          { value: 'offense', label: 'Offense' },
-          { value: 'defense', label: 'Defense' },
-          { value: 'special', label: 'Special teams' },
-        ]}
+        tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))}
       />
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {GROUPS[tab].map((pos) => (
-          <Card key={pos} title={POS_NAMES[pos]} subtitle={`${football.starters[pos]} starter${football.starters[pos] > 1 ? 's' : ''}`} pad={false}>
+        {groupPositions(l, tab).map((pos) => (
+          <Card key={pos} title={posName(l, pos)} subtitle={`${sportOf(l).starters[pos]} starter${sportOf(l).starters[pos] > 1 ? 's' : ''}`} pad={false}>
             <DepthTable l={l} pos={pos} />
           </Card>
         ))}

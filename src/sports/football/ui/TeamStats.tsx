@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { teamGames, teamPlayerLines, teamTotals, type GameScope, type TeamGame, type TeamPlayerLine, type TeamTotals } from '../../sports/football/team-stats';
-import { useDerived, useLeague, useStore } from '../../store/store';
-import { Pos, TeamChip } from '../components/bits';
-import { CompareCheck, CompareHeader } from '../components/Compare';
-import { Badge, Card, cx, Empty, PageHeader, Segmented, SortTh, Tabs, useSort } from '../components/ui';
-import { useGo } from '../crumbs';
-import { pname, teamName } from '../view';
-import { TeamShell } from './TeamPages';
-import type { TeamBox } from '../../sports/football/types';
-import { asTeamId, type TeamId } from '../../engine/ids';
+import { teamGames, teamPlayerLines, teamTotals, type GameScope, type TeamGame, type TeamPlayerLine, type TeamTotals } from '../team-stats';
+import { useDerived, useLeague, useStore } from '../../../store/store';
+import { Pos, TeamChip } from '../../../ui/components/bits';
+import { CompareCheck, CompareHeader } from '../../../ui/components/Compare';
+import { Badge, Card, cx, Empty, PageHeader, Segmented, SortTh, Tabs, useSort } from '../../../ui/components/ui';
+import { useGo } from '../../../ui/crumbs';
+import { pname, teamName } from '../../../ui/view';
+import { TeamShell } from '../../../ui/pages/TeamPages';
+import type { TeamBox } from '../types';
+import { asTeamId, type TeamId } from '../../../engine/ids';
 
 type Tab = 'team' | 'log' | 'players';
 

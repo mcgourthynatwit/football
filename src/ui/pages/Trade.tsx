@@ -23,8 +23,8 @@ import { Grade, PlayerLink, TeamChip } from '../components/bits';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, cx, Empty, PageHeader, Segmented, Select, SortTh, Tabs, useSort } from '../components/ui';
-import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst, teamName } from '../view';
-import { FitHint } from '../components/PositionChange';
+import { money, ovrEst, pname, posOptions, posOrder, potEst, teamName } from '../view';
+import { MoveHint } from '../components/PositionMove';
 import { addNews } from '../../engine/news';
 import { blockReason, onBlock, setBlock, teamPlayers } from '../../engine/roster';
 import { capHit, capSpace } from '../../engine/cap';
@@ -117,7 +117,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
   const { sorted, sort, onSort } = useSort<Row, 'pos' | 'name' | 'age' | 'team' | 'ovr' | 'pot' | 'cap' | 'value' | 'reason'>(
     league,
     {
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 - r.e.mean,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
       name: (r) => `${r.p.last} ${r.p.first}`,
       age: (r) => r.p.age,
       team: (r) => l.teams[r.p.teamId!]!.abbrev,
@@ -134,7 +134,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
   const th = { sort, onSort };
   const candidates = teamPlayers(l, l.userTeamId)
     .filter((p) => !onBlock(l, p))
-    .sort((a, b) => POS_ORDER[a.pos] - POS_ORDER[b.pos] || ovrEst(l, b).mean - ovrEst(l, a).mean);
+    .sort((a, b) => posOrder(l)[a.pos] - posOrder(l)[b.pos] || ovrEst(l, b).mean - ovrEst(l, a).mean);
   const windowOpen = tradeWindowOpen(l);
   return (
     <Card
@@ -143,7 +143,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
       pad={false}
       action={
         <>
-          <Select value={pos} onChange={setPos} options={POS_OPTIONS} width="w-40" />
+          <Select value={pos} onChange={setPos} options={posOptions(l)} width="w-40" />
           <Select
             value={team}
             onChange={setTeam}
@@ -212,7 +212,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
                         <Badge tone="accent">Yours</Badge>
                       </span>
                     )}
-                    <FitHint l={l} p={p} className="ml-2" />
+                    <MoveHint l={l} p={p} className="ml-2" />
                   </td>
                   <td className="num">{p.age}</td>
                   <td>
@@ -708,7 +708,7 @@ function AssetList({
   } = useSort<Row, 'pos' | 'name' | 'ovr' | 'cap' | 'value'>(
     players,
     {
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 - r.e.mean,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
       name: (r) => `${r.p.last} ${r.p.first}`,
       ovr: (r) => r.e.mean,
       cap: (r) => capHit(r.p.contract),
@@ -758,7 +758,7 @@ function AssetList({
             <Badge tone="accent">Block</Badge>
           </span>
         )}
-        <FitHint l={l} p={p} className="ml-2" />
+        <MoveHint l={l} p={p} className="ml-2" />
       </td>
       <td className="w-16">
         <Grade e={e} compact />

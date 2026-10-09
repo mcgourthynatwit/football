@@ -4,18 +4,13 @@ import { moodLabel, moodReport, type MoodReport } from '../engine/morale';
 import { perceivedArchetype, projectionTier, scoutingNotes, type Note, type Tier } from '../engine/prospect-report';
 import type { Archetype } from '../engine/archetypes';
 import { perceivedDev, personas, type DevRead, type Persona } from '../engine/makeup';
-import { positionFits, suggestedMove, type PositionFit } from '../sports/football/position-change';
 import { letterGrade, playerGradeOf } from '../engine/ratings';
 import { NO_USER, type League, type Player, type Pos, type Team } from '../engine/types';
-import { sideOf } from '../sports/football/staff-defs';
 import { schemeFor } from '../engine/staff/staff';
-import { POSITIONS } from '../sports/football/keys';
-import { football } from '../sports/football';
+import { sportOf, type Sport, type StatKey, type StatLine } from '../engine/sport';
 import { type Fit, type Scheme, schemeFit } from '../engine/staff/model';
 import { capHit } from '../engine/cap';
 import type { TeamId } from '../engine/ids';
-
-export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((p, i) => [p, i])) as Record<Pos, number>;
 
 /**
  * Whose read we show: the user's front office; in a player career, his own team's coaches (the media
@@ -59,14 +54,6 @@ export function personasOf(l: League, p: Player): Persona[] {
 
 export function notesOn(l: League, p: Player): Note[] {
   return scoutingNotes(l, viewer(l), p);
-}
-
-/** Realistic position moves with our staff's projection, best first. */
-export function positionFitsFor(l: League, p: Player): PositionFit[] {
-  return positionFits(l, viewer(l), p);
-}
-export function suggestedMoveFor(l: League, p: Player): PositionFit | null {
-  return suggestedMove(l, viewer(l), p);
 }
 
 /** A specific front office's read (the franchise picker shows each team's own view of its roster). */
@@ -144,23 +131,29 @@ export function mood(l: League, p: Player): MoodReport {
   return moodReport(l, p);
 }
 
-export const POS_OPTIONS: { value: Pos | 'ALL'; label: string }[] = [{ value: 'ALL', label: 'All positions' }, ...POSITIONS.map((p) => ({ value: p, label: p }))];
+const orderBySport = new WeakMap<Sport, Record<Pos, number>>();
+/** Position rank in the sport's listing order, for sorting. */
+export function posOrder(l: League): Record<Pos, number> {
+  const sp = sportOf(l);
+  let o = orderBySport.get(sp);
+  if (!o) orderBySport.set(sp, (o = Object.fromEntries(sp.positions.map((p, i) => [p, i])) as Record<Pos, number>));
+  return o;
+}
 
-export const POS_NAMES: Record<Pos, string> = {
-  QB: 'Quarterback',
-  RB: 'Running back',
-  WR: 'Wide receiver',
-  TE: 'Tight end',
-  OT: 'Offensive tackle',
-  IOL: 'Interior line',
-  EDGE: 'Edge rusher',
-  DT: 'Defensive tackle',
-  LB: 'Linebacker',
-  CB: 'Cornerback',
-  S: 'Safety',
-  K: 'Kicker',
-  P: 'Punter',
-};
+/** A position filter: every position, or one. */
+export function posOptions(l: League): { value: Pos | 'ALL'; label: string }[] {
+  return [{ value: 'ALL', label: 'All positions' }, ...sportOf(l).positions.map((p) => ({ value: p, label: p }))];
+}
+
+/** Every stat summed over several lines (a career, a team). */
+export function sumLines(sp: Sport, lines: readonly StatLine[]): StatLine {
+  const out = sp.stats.empty();
+  for (const line of lines) for (const k in out) out[k as StatKey] += line[k as StatKey];
+  return out;
+}
+
+/** "Quarterback". */
+export const posName = (l: League, pos: Pos): string => sportOf(l).posNames[pos];
 
 /** Scheme fit as our staff reads the player's style (a misread style means a misread fit). */
 export function fitEst(l: League, p: Player, teamId: TeamId | null = p.teamId): { fit: Fit; scheme: Scheme | null } {
@@ -174,9 +167,10 @@ export function rosterFitEst(l: League, tid: TeamId, scheme: Scheme | null, by: 
   const out = { fit: 0, poor: 0, n: 0 };
   const t = l.teams[tid];
   if (!scheme || !t) return out;
-  for (const pos of POSITIONS) {
-    if (sideOf(pos) !== scheme.side) continue;
-    for (const id of t.depth[pos].slice(0, football.starters[pos])) {
+  const sp = sportOf(l);
+  for (const pos of sp.positions) {
+    if (sp.staff.sideOf[pos] !== scheme.side) continue;
+    for (const id of t.depth[pos].slice(0, sp.starters[pos])) {
       const p = l.players[id];
       if (!p) continue;
       const f = schemeFit(scheme, pos, perceivedArchetype(l, by, p).id);

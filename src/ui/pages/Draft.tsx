@@ -8,14 +8,14 @@ import { applyAutoScout, applyScout, pickInRange, setAutoScout, userPickWindows 
 import { advance, autoScoutBeforeDraft } from '../../engine/season/flow';
 import { computeStandings, recordStr } from '../../engine/season/standings';
 import { rookieSalary } from '../../engine/ratings';
-import { athleticScore, DRILLS, drillValue, type DrillKey } from '../../sports/football/combine';
-import type { AutoScoutFocus, AutoScoutSettings, Player, Pos } from '../../engine/types';
+import type { AutoScoutFocus, AutoScoutSettings, Pos } from '../../engine/types';
+import { sportOf } from '../../engine/sport';
 import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade, PlayerLink, TeamChip, TierBadge } from '../components/bits';
 import { AthleticScore, DrillCell } from '../components/Combine';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { Badge, Button, Card, cx, Empty, IconButton, PageHeader, Segmented, Select, SortTh, Switch, useSort } from '../components/ui';
-import { archetypeEst, consensusTier, money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
+import { archetypeEst, consensusTier, money, ovrEst, pname, posOptions, posOrder, potEst } from '../view';
 import { ScoutStaff } from '../components/ScoutStaff';
 import { facilityScoutPoints } from '../../engine/club/facilities';
 import { draftYearCapSpace } from '../../engine/cap';
@@ -23,12 +23,9 @@ import { intelFor, intelOf } from '../../engine/intel';
 import type { PickId } from '../../engine/ids';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
-type BoardCol = 'cons' | 'tier' | 'pos' | 'arch' | 'name' | 'college' | 'age' | 'size' | 'ht' | 'wt' | DrillKey | 'ath' | 'ovr' | 'pot' | 'scouted' | 'range';
+type BoardCol = string; // the fixed columns, plus one per measured test (sport.measurables)
 
 // Unmeasured drills sort last in either direction of their natural order.
-const drillSort = (k: DrillKey, lowerBetter: boolean) => (r: { p: Player }) => drillValue(r.p, k) ?? (lowerBetter ? 99 : -1);
-const DRILL_SORT = Object.fromEntries(DRILLS.map((d) => [d.key, drillSort(d.key, d.lowerBetter)])) as Record<DrillKey, (r: { p: Player }) => number>;
-const TIMED: DrillKey[] = DRILLS.filter((d) => d.lowerBetter).map((d) => d.key);
 
 function useBoard(pos: Pos | 'ALL', tagged: boolean, init: BoardCol, near = false) {
   const l = useLeague();
@@ -47,26 +44,27 @@ function useBoard(pos: Pos | 'ALL', tagged: boolean, init: BoardCol, near = fals
           pot: potEst(l, p),
           tier: consensusTier(l, p),
           arch: archetypeEst(l, p),
-          ath: athleticScore(l, p) ?? -1,
+          ath: sportOf(l).athleticScore(l, p) ?? -1,
         };
       })
       .filter((x) => (pos === 'ALL' || x.p.pos === pos) && (!tagged || intelOf(l, x.p.id).tag) && (!near || x.range));
   }, [pos, tagged, near]);
   type Row = (typeof rows)[number];
+  const M = sportOf(l).measurables;
   return useSort<Row, BoardCol>(
     rows,
     {
       cons: (r) => r.rank,
       tier: (r) => r.tier.rank * 1000 + r.rank,
       arch: (r) => `${r.arch.name} ${r.rank + 1000}`,
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 + r.rank,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 + r.rank,
       name: (r) => `${r.p.last} ${r.p.first}`,
       college: (r) => r.p.college,
       age: (r) => r.p.age,
       size: (r) => r.p.height * 1000 + r.p.weight,
       ht: (r) => r.p.height,
       wt: (r) => r.p.weight,
-      ...DRILL_SORT,
+      ...Object.fromEntries(M.tests.map((d) => [d.key, (r: Row) => M.value(r.p, d.key) ?? (d.lowerBetter ? 99 : -1)])),
       ath: (r) => r.ath,
       ovr: (r) => r.ovr.mean,
       pot: (r) => r.pot.mean,
@@ -74,7 +72,7 @@ function useBoard(pos: Pos | 'ALL', tagged: boolean, init: BoardCol, near = fals
       range: (r) => (r.range ? r.range.overall * 1000 + r.rank : 1e9),
     },
     { key: init, dir: init === 'cons' ? 'asc' : 'desc' },
-    ['cons', 'tier', 'pos', 'arch', 'name', 'college', 'age', ...TIMED, 'range'],
+    ['cons', 'tier', 'pos', 'arch', 'name', 'college', 'age', ...M.tests.filter((d) => d.lowerBetter).map((d) => d.key), 'range'],
   );
 }
 
@@ -264,7 +262,7 @@ export function Scouting() {
                 Draft room
               </Button>
             )}
-            <Select value={pos} onChange={setPos} options={POS_OPTIONS} />
+            <Select value={pos} onChange={setPos} options={posOptions(l)} />
           </>
         }
       />
@@ -443,7 +441,7 @@ function CombineBoard({ rows, th, measured }: { rows: BoardRow[]; th: SortProps;
               <SortTh k="wt" {...th} num className="w-14">
                 Wt
               </SortTh>
-              {DRILLS.map((d) => (
+              {sportOf(l).measurables.tests.map((d) => (
                 <SortTh key={d.key} k={d.key} {...th} num className="w-16">
                   <span title={d.label}>{d.short}</span>
                 </SortTh>
@@ -465,7 +463,7 @@ function CombineBoard({ rows, th, measured }: { rows: BoardRow[]; th: SortProps;
                 <td className="truncate font-medium text-fg">{pname(p)}</td>
                 <td className={cx('num', !p.measured && 'text-muted')}>{ht(p.height)}</td>
                 <td className={cx('num', !p.measured && 'text-muted')}>{p.weight}</td>
-                {DRILLS.map((d) => (
+                {sportOf(l).measurables.tests.map((d) => (
                   <DrillCell key={d.key} l={l} p={p} k={d.key} />
                 ))}
                 <td className="num">
@@ -562,7 +560,7 @@ export function DraftRoom() {
           pad={false}
           action={
             <>
-              <Select value={pos} onChange={setPos} options={POS_OPTIONS} width="w-40" />
+              <Select value={pos} onChange={setPos} options={posOptions(l)} width="w-40" />
             </>
           }
         >

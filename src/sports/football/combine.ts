@@ -92,3 +92,27 @@ export function athleticScore(l: League, p: Player): number | undefined {
   }
   return n >= FB.gen.athleticMinDrills ? Math.round((sum / n) * 100) / 10 : undefined;
 }
+
+const ht = (inches: number) => `${Math.floor(inches / 12)}'${inches % 12}"`;
+const EIGHTHS = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+const eighths = (x: number) => `${Math.floor(x)}${EIGHTHS[Math.round((x % 1) * 8) % 8]}"`;
+
+/** A measured value as shown: seconds, inches, feet and inches, reps, eighths of an inch. */
+export function drillText(key: DrillKey, v: number): string {
+  switch (key) {
+    case 'forty':
+    case 'tenSplit':
+    case 'cone':
+    case 'shuttle':
+      return v.toFixed(2);
+    case 'vertical':
+      return `${v}"`;
+    case 'broad':
+      return ht(v);
+    case 'bench':
+      return String(v);
+    case 'arm':
+    case 'hand':
+      return eighths(v);
+  }
+}

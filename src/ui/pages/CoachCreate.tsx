@@ -6,13 +6,13 @@ import type { League } from '../../engine/types';
 import { CoachBuilder } from '../components/CoachBuilder';
 import { Button, Card } from '../components/ui';
 import { teamName } from '../view';
-import { STAFF } from '../../sports/football/staff-defs';
+import { sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 export function CoachCreate({ league: l, teamId, onBack, onDone }: { league: League; teamId: TeamId; onBack: () => void; onDone: (b: CoachBuild) => void }) {
-  const [build, setBuild] = useState<CoachBuild>(() => defaultBuild(STAFF));
-  const problem = buildProblem(STAFF, build);
-  const left = buildLeft(STAFF, build);
+  const [build, setBuild] = useState<CoachBuild>(() => defaultBuild(sportOf(l).staff));
+  const problem = buildProblem(sportOf(l).staff, build);
+  const left = buildLeft(sportOf(l).staff, build);
   const t = l.teams[teamId]!;
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">

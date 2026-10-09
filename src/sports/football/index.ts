@@ -2,7 +2,7 @@
 import { defineSport } from '../../engine/sport';
 import { hardCap } from '../../engine/cap';
 import { ARCHETYPES } from './archetypes';
-import { athleticScore } from './combine';
+import { athleticScore, DRILLS, drillPercentile, drillText, drillValue, type DrillKey } from './combine';
 import { ATTR_LABELS, ATTRS, POSITIONS, type FootballAttr } from './keys';
 import { BODY, createPlayer, generateDraftClass } from './gen';
 import { STRONG_NOTES, WEAK_NOTES } from './notes';
@@ -10,7 +10,7 @@ import { SCOUT_GROUP_LABEL, SCOUT_GROUP_OF, SCOUT_GROUPS } from './scouting';
 import { STAFF } from './staff-defs';
 import { makeSchedule } from './schedule';
 import { seasonAwards } from './awards';
-import { createHeadlessSim } from './match';
+import { createHeadlessSim, createLiveSim } from './match';
 import { emptyLine } from './match/resolve';
 import { aiPlan, defaultPlan, keepOnly } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
@@ -28,6 +28,8 @@ import {
 } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
 import { FB } from './balance';
+import { readQuality } from './match/moments';
+import { LEADERS, POS_NAMES, POSITION_GROUPS, seasonLine, STAT_COLUMNS } from './display';
 import { FOOTBALL_EVENTS } from './events';
 
 export const football = defineSport({
@@ -63,6 +65,7 @@ export const football = defineSport({
     opener: 'kickoff',
   },
   career: {
+    blurb: 'Be one quarterback or running back: train, live your life, and make the reads on the field. The AI runs every front office.',
     drills: { attrs: { QB: ['sac', 'mac', 'dac'], RB: ['elu', 'bsc', 'cth'] }, detail: 'QB: accuracy at every level. RB: cuts, ball security, hands.' },
     weights: { attrs: { QB: ['str', 'thp'], RB: ['str', 'btk'] }, detail: 'Strength, plus arm strength (QB) or tackle-breaking (RB).' },
     speed: ['spd', 'agi'],
@@ -70,10 +73,15 @@ export const football = defineSport({
     grade: gameGrade,
     summary: statSummary,
     played: playedIn,
+    readQuality,
   },
   gen: { createPlayer, draftClass: generateDraftClass },
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
-  match: { create: createHeadlessSim },
-  stats: { empty: emptyLine },
+  match: { create: createHeadlessSim, live: createLiveSim },
+  stats: { empty: emptyLine, columns: (pos) => STAT_COLUMNS[pos], leaders: LEADERS, line: seasonLine },
+  terms: { week: 'Week', game: 'game' },
+  posNames: POS_NAMES,
+  positionGroups: POSITION_GROUPS,
+  measurables: { tests: DRILLS, value: (p, key) => drillValue(p, key as DrillKey), percentile: (l, p, key) => drillPercentile(l, p, key as DrillKey), format: (key, v) => drillText(key as DrillKey, v) },
   plans: { initial: defaultPlan, ai: aiPlan, keepOnly },
 });

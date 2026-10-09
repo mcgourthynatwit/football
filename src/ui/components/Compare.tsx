@@ -5,15 +5,13 @@ import type { ReactNode } from 'react';
 import { askingAav, askingYears } from '../../engine/offseason/market';
 import { infoLevel, perceivedAttr, traitSignals, type Estimate } from '../../engine/perception';
 import { keyAttrs } from '../../engine/ratings';
-import { type Attr, type Player } from '../../engine/types';
+import { type Attr, type League, type Player } from '../../engine/types';
 import { MAX_COMPARE, useLeague, useStore } from '../../store/store';
 import { gradeInfo, gradeTone, money, ovrEst, pname, potEst, teamName } from '../view';
 import { TeamSwatch } from './bits';
 import { Button, cx, IconButton, Modal } from './ui';
-import { ATTRS } from '../../sports/football/keys';
-import { ATTR_LABELS } from '../../sports/football/keys';
-import { football } from '../../sports/football';
 import { capHit } from '../../engine/cap';
+import { sportOf } from '../../engine/sport';
 
 /** Row-level toggle used as a leading table cell. Stops the row click from opening the card. */
 export function CompareCheck({ id }: { id: number }) {
@@ -89,41 +87,14 @@ export function CompareTray() {
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
 
 /** One-line summary of the most recent season with games played. */
-function lastSeasonLine(p: Player): string {
+function lastSeasonLine(l: League, p: Player): string {
   const seasons = Object.keys(p.stats)
     .map(Number)
     .filter((y) => (p.stats[y]?.gp ?? 0) > 0)
     .sort((a, b) => b - a);
   const y = seasons[0];
   if (y === undefined) return '—';
-  const s = p.stats[y]!;
-  const n = (v: number) => v.toLocaleString();
-  let body: string;
-  switch (p.pos) {
-    case 'QB':
-      body = `${n(s.py)} yds · ${s.ptd} TD · ${s.pint} INT`;
-      break;
-    case 'RB':
-      body = `${n(s.ry)} rush yds · ${s.rtd + s.rectd} TD`;
-      break;
-    case 'WR':
-    case 'TE':
-      body = `${s.rec} rec · ${n(s.recy)} yds · ${s.rectd} TD`;
-      break;
-    case 'K':
-      body = `${s.fgm}/${s.fga} FG`;
-      break;
-    case 'P':
-      body = `${s.pun} punts · ${s.pun ? (s.puny / s.pun).toFixed(1) : 0} avg`;
-      break;
-    case 'OT':
-    case 'IOL':
-      body = `${s.gp} games`;
-      break;
-    default:
-      body = `${s.tkl} tkl · ${s.sacks} sk · ${s.dint} INT`;
-  }
-  return `${y}: ${body}`;
+  return `${y}: ${sportOf(l).stats.line(p.pos, p.stats[y]!)}`;
 }
 
 function GradeCell({ e, best }: { e: Estimate | null; best: boolean }) {
@@ -180,8 +151,8 @@ export function CompareModal() {
   const me = l.userTeamId;
 
   // Attributes: those relevant to any compared position, in canonical order.
-  const attrSet = new Set<Attr>(ps.flatMap((p) => keyAttrs(football, p.pos)));
-  const attrs = ATTRS.filter((a) => attrSet.has(a));
+  const attrSet = new Set<Attr>(ps.flatMap((p) => keyAttrs(sportOf(l), p.pos)));
+  const attrs = sportOf(l).attrs.filter((a) => attrSet.has(a));
   const ovr = ps.map((p) => ovrEst(l, p));
   const pot = ps.map((p) => (p.age <= 27 ? potEst(l, p) : null));
 
@@ -298,10 +269,10 @@ export function CompareModal() {
 
             <Section title="Scouting report (80% ranges)" cols={n} />
             {attrs.map((a) => {
-              const est = ps.map((p) => (keyAttrs(football, p.pos).includes(a) ? perceivedAttr(l, me, p, a) : null));
+              const est = ps.map((p) => (keyAttrs(sportOf(l), p.pos).includes(a) ? perceivedAttr(l, me, p, a) : null));
               const b = bestIdx(est.map((e) => e?.mean ?? null), true, 2);
               return (
-                <Row key={a} label={ATTR_LABELS[a]}>
+                <Row key={a} label={sportOf(l).attrLabels[a]}>
                   {est.map((e, i) => (
                     <GradeCell key={i} e={e} best={b === i} />
                   ))}
@@ -333,7 +304,7 @@ export function CompareModal() {
             <Row label="Last season">
               {ps.map((p) => (
                 <td key={p.id} className="!whitespace-normal text-xs text-muted">
-                  {lastSeasonLine(p)}
+                  {lastSeasonLine(l, p)}
                 </td>
               ))}
             </Row>

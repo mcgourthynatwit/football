@@ -1,13 +1,13 @@
 // Coaching staff display pieces: reputation grades, archetype and scheme badges, scheme-fit badges.
 // Coach skills are hidden: everything here is reputation (letter grades with confidence) and public labels.
-import { coachArchetype, ROLE_LABEL, schemeById } from '../../sports/football/staff-defs';
 import { coachGrade, coachRating, repConfidence, repSkill, SKILL_LABEL, SKILLS } from '../../engine/staff/staff';
 import { letterGrade } from '../../engine/ratings';
 import type { League, Player, Staffer, StaffRole } from '../../engine/types';
 import { fitEst, gradeTone, teamName } from '../view';
 import { Dots } from './bits';
 import { Badge, cx, Hover } from './ui';
-import { type Fit, FIT_LABEL, type Scheme } from '../../engine/staff/model';
+import { coachArchetype, type Fit, FIT_LABEL, type Scheme, schemeById } from '../../engine/staff/model';
+import { sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 /** A coach's public overall (reputation) with its letter grade and how well known he is. */
@@ -34,8 +34,8 @@ const TIER_TONE = { legendary: 'accent', elite: 'good', pro: 'neutral' } as cons
 const TIER_LABEL = { legendary: 'Legendary', elite: 'Elite', pro: '' } as const;
 
 /** Archetype name, toned by rarity, with its blurb on hover. Position coaches have none. */
-export function ArchBadge({ s }: { s: Staffer }) {
-  const a = coachArchetype(s.arch);
+export function ArchBadge({ l, s }: { l: League; s: Staffer }) {
+  const a = coachArchetype(sportOf(l).staff, s.arch);
   if (!a) return <span className="text-faint">—</span>;
   return (
     <Hover
@@ -85,8 +85,9 @@ export function FitBadge({ l, p, teamId, always = false }: { l: League; p: Playe
 
 /** A coach's card body: archetype, scheme, reputation by skill and his record. */
 export function CoachDetail({ l, s }: { l: League; s: Staffer }) {
-  const a = coachArchetype(s.arch);
-  const scheme = schemeById(s.scheme);
+  const st = sportOf(l).staff;
+  const a = coachArchetype(st, s.arch);
+  const scheme = schemeById(st, s.scheme);
   return (
     <div className="flex flex-col gap-2">
       <div>
@@ -95,7 +96,7 @@ export function CoachDetail({ l, s }: { l: League; s: Staffer }) {
         </span>
         <span className="text-muted">
           {' '}
-          · {ROLE_LABEL[s.role]} · age {s.age}
+          · {st.label[s.role]} · age {s.age}
         </span>
       </div>
       {a && <p className="text-muted">{a.blurb}</p>}
@@ -106,8 +107,14 @@ export function CoachDetail({ l, s }: { l: League; s: Staffer }) {
       )}
       {s.schemes && (
         <p className="text-muted">
-          Installs the <span className="text-fg">{schemeById(s.schemes.off)?.name}</span> offense and the <span className="text-fg">{schemeById(s.schemes.def)?.name}</span>{' '}
-          defense.
+          Installs{' '}
+          {st.sides.map((sd, i) => (
+            <span key={sd}>
+              {i > 0 && ' and '}
+              the <span className="text-fg">{schemeById(st, s.schemes![sd])?.name}</span> {st.sideNoun[sd]}
+            </span>
+          ))}
+          .
         </p>
       )}
       <div className="flex gap-4">
@@ -117,7 +124,11 @@ export function CoachDetail({ l, s }: { l: League; s: Staffer }) {
           </span>
         ))}
       </div>
-      {s.fourth && s.role === 'hc' && <p className="text-muted">Fourth downs: {s.fourth}.</p>}
+      {st.notes?.(s).map((n) => (
+        <p key={n} className="text-muted">
+          {n}
+        </p>
+      ))}
       <p className="text-faint">
         {s.exp} season{s.exp === 1 ? '' : 's'} coaching in the league
         {s.record.length > 0 &&

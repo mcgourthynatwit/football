@@ -31,7 +31,6 @@ export function LiveBanner({ l }: { l: League }) {
   const home = l.teams[game.home]!;
   const away = l.teams[game.away]!;
   const over = sim.isOver();
-  const clock = `${Math.floor(sim.clock / 60)}:${String(Math.floor(sim.clock % 60)).padStart(2, '0')}`;
   return (
     <button
       onClick={() => nav('/watch')}
@@ -44,7 +43,7 @@ export function LiveBanner({ l }: { l: League }) {
       <span className="font-medium text-fg tabular">
         {away.abbrev} {sim.score[1]} – {sim.score[0]} {home.abbrev}
       </span>
-      {!over && <span className="text-muted tabular">{sim.q <= 4 ? `Q${sim.q}` : 'OT'} {clock}</span>}
+      {!over && <span className="text-muted tabular">{sim.clockLabel()}</span>}
       <span className="text-muted">Trades, signings and sims are locked until it's finished.</span>
       <span className="ml-auto flex items-center gap-0.5 font-medium text-accent">
         {over ? 'Finish game' : 'Resume game'}

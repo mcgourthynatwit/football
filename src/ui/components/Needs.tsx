@@ -5,13 +5,13 @@ import { biggestNeeds, teamOutlook, type PosOutlook, type Tier } from '../../eng
 import { playerGrade } from '../../engine/ratings';
 import type { League, Player, Pos } from '../../engine/types';
 import { useDerived, useStore } from '../../store/store';
-import { gradeInfo, gradeTone, money, ovrEst, pname, POS_NAMES } from '../view';
+import { gradeInfo, gradeTone, money, ovrEst, pname, posName } from '../view';
 import { Grade } from './bits';
 import { CompareCheck } from './Compare';
 import { Badge, Card, cx } from './ui';
-import { football } from '../../sports/football';
 import { teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
+import { sportOf } from '../../engine/sport';
 
 export const TIER: Record<Tier, { label: string; tone: 'good' | 'neutral' | 'warn' | 'bad'; bar: string }> = {
   strength: { label: 'Strength', tone: 'good', bar: 'bg-good' },
@@ -64,14 +64,14 @@ export function NeedsBar({ l, active, onPick }: { l: League; active?: Pos | 'ALL
   return (
     <Card pad={false} className="mb-4">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3">
-        <NeedGroup title="Biggest needs" items={now} empty="No glaring holes." active={active} onPick={onPick} horizon="now" />
-        {next.length > 0 && <NeedGroup title="Next season" items={next} empty="" active={active} onPick={onPick} horizon="next" />}
+        <NeedGroup l={l} title="Biggest needs" items={now} empty="No glaring holes." active={active} onPick={onPick} horizon="now" />
+        {next.length > 0 && <NeedGroup l={l} title="Next season" items={next} empty="" active={active} onPick={onPick} horizon="next" />}
       </div>
     </Card>
   );
 }
 
-function NeedGroup({ title, items, empty, active, onPick, horizon }: { title: string; items: PosOutlook[]; empty: string; active?: Pos | 'ALL'; onPick: (p: Pos) => void; horizon: 'now' | 'next' }) {
+function NeedGroup({ l, title, items, empty, active, onPick, horizon }: { l: League; title: string; items: PosOutlook[]; empty: string; active?: Pos | 'ALL'; onPick: (p: Pos) => void; horizon: 'now' | 'next' }) {
   return (
     <div className="min-w-0">
       <div className="mb-1.5 text-xs font-medium text-faint">{title}</div>
@@ -86,7 +86,7 @@ function NeedGroup({ title, items, empty, active, onPick, horizon }: { title: st
               <button
                 key={o.pos}
                 onClick={() => onPick(o.pos)}
-                title={`${POS_NAMES[o.pos]} · ${why}${o.risks.length && horizon === 'now' ? ` · ${o.risks.join(' · ')}` : ''} — show only ${o.pos}`}
+                title={`${posName(l, o.pos)} · ${why}${o.risks.length && horizon === 'now' ? ` · ${o.risks.join(' · ')}` : ''} — show only ${o.pos}`}
                 className={cx(
                   'flex items-center gap-2 rounded-md border px-2.5 py-1 text-[13px] transition-colors hover:border-line-strong hover:bg-hover',
                   active === o.pos ? 'border-accent bg-accent-soft' : 'border-line bg-elevated',
@@ -120,7 +120,7 @@ export function RosterFit({ l, p }: { l: League; p: Player }) {
   if (!o) return null;
   const e = ovrEst(l, p);
   const slot = room.filter((r) => r.e.mean > e.mean).length;
-  const n = football.starters[p.pos];
+  const n = sportOf(l).starters[p.pos];
   const verdict = slot < n ? (n === 1 ? 'Would start' : `Would start (${p.pos}${slot + 1})`) : slot < n + 1 ? 'Top backup' : 'Depth';
   const verdictTone = slot < n ? 'good' : slot < n + 1 ? 'neutral' : 'warn';
   const rows = [...room.slice(0, slot).map((r) => ({ ...r, cand: false })), { p, e, cand: true }, ...room.slice(slot).map((r) => ({ ...r, cand: false }))];

@@ -16,13 +16,12 @@ import { DraftResults, FinalStandings, PlayoffResults } from '../components/Seas
 import { Badge, Button, Card, cx, Empty, KV, Select, SortTh, Tabs, useSort } from '../components/ui';
 import { staffRankings } from '../../engine/staff/staff';
 import { CoachRankings, SchemeFitCard, StaffTable } from './Staff';
-import { money, ovrEstAs, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEstAs, teamName } from '../view';
-import { POSITIONS } from '../../sports/football/keys';
+import { money, ovrEstAs, pname, posName, posOptions, posOrder, potEstAs, teamName } from '../view';
 import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 import { teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
 import { ownerGoalFor } from '../../engine/modes/coach';
-import { rulesOf } from '../../engine/sport';
+import { rulesOf, sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
@@ -199,7 +198,7 @@ function TeamPreview({
   const { sorted, sort, onSort } = useSort<Row, RosterCol>(
     roster.filter((r) => filter === 'ALL' || r.p.pos === filter),
     {
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 - r.e.mean,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
       name: (r) => `${r.p.last} ${r.p.first}`,
       age: (r) => r.p.age,
       exp: (r) => r.p.experience,
@@ -287,7 +286,7 @@ function TeamPreview({
         </Card>
       </div>
 
-      <UnitCard units={row.units} />
+      <UnitCard l={l} units={row.units} />
 
       <div className="mt-4 flex flex-col gap-4">
         <StaffTable l={l} tid={teamId} editable={false} />
@@ -326,7 +325,7 @@ function TeamPreview({
         title="Roster"
         subtitle="Grades are this front office's own read of its players, the same view you'll inherit."
         pad={false}
-        action={<Select value={filter} onChange={setFilter} options={POS_OPTIONS} />}
+        action={<Select value={filter} onChange={setFilter} options={posOptions(l)} />}
       >
         <div className="overflow-x-auto">
           <table className="tbl">
@@ -399,7 +398,7 @@ function TeamPreview({
 type BoardCol = 'rank' | 'team' | 'record' | 'space' | 'next' | 'picks' | 'age' | 'staff' | Pos;
 
 function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id: TeamId) => void }) {
-  const posSort = Object.fromEntries(POSITIONS.map((pos) => [pos, (r: JobRow) => r.units[pos].rank])) as Record<Pos, (r: JobRow) => number>;
+  const posSort = Object.fromEntries(sportOf(l).positions.map((pos) => [pos, (r: JobRow) => r.units[pos].rank])) as Record<Pos, (r: JobRow) => number>;
   const { sorted, sort, onSort } = useSort<JobRow, BoardCol>(
     rows,
     {
@@ -414,7 +413,7 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
       ...posSort,
     },
     { key: 'rank', dir: 'asc' },
-    ['rank', 'team', 'age', 'staff', ...POSITIONS],
+    ['rank', 'team', 'age', 'staff', ...sportOf(l).positions],
   );
   const th = { sort, onSort };
   const prior = rows[0]?.last?.season;
@@ -449,7 +448,7 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
                 <SortTh k="staff" {...th} num className="w-16">
                   Staff
                 </SortTh>
-                {POSITIONS.map((pos) => (
+                {sportOf(l).positions.map((pos) => (
                   <SortTh key={pos} k={pos} {...th} num className="w-11 px-1.5!">
                     {pos}
                   </SortTh>
@@ -481,10 +480,10 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
                   <td className={cx('num', r.staff.rank <= 8 ? 'text-good' : r.staff.rank >= 25 ? 'text-warn' : 'text-fg')} title={`Coaching staff: ${r.staff.rating} overall, ${ordinal(r.staff.rank)}`}>
                     {r.staff.rank}
                   </td>
-                  {POSITIONS.map((pos) => {
+                  {sportOf(l).positions.map((pos) => {
                     const u = r.units[pos];
                     return (
-                      <td key={pos} className={cx('num px-1.5!', RANK_TONE[u.tier])} title={`${POS_NAMES[pos]}: ${ordinal(u.rank)} (${TIER[u.tier].label.toLowerCase()})`}>
+                      <td key={pos} className={cx('num px-1.5!', RANK_TONE[u.tier])} title={`${posName(l, pos)}: ${ordinal(u.rank)} (${TIER[u.tier].label.toLowerCase()})`}>
                         {u.rank}
                       </td>
                     );
@@ -504,11 +503,11 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
   );
 }
 
-function UnitCard({ units }: { units: Record<Pos, PosOutlook> }) {
+function UnitCard({ l, units }: { l: League; units: Record<Pos, PosOutlook> }) {
   return (
     <Card className="mt-4" title="Position groups" subtitle="Each starting unit ranked against the league, by the media's read." pad={false}>
       <div className="grid sm:grid-cols-2">
-        {POSITIONS.map((pos) => {
+        {sportOf(l).positions.map((pos) => {
           const u = units[pos];
           return (
             <div key={pos} className="flex items-center gap-3 border-b border-line px-4 py-2">

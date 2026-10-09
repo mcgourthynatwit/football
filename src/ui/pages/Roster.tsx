@@ -11,14 +11,13 @@ import { RosterOutlook } from './RosterOutlook';
 import { TeamShell, useTeamNav } from './TeamPages';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { MoodBadge } from '../components/Mood';
-import { FitHint, PositionChangeModal } from '../components/PositionChange';
+import { MoveHint, MoveModal } from '../components/PositionMove';
 import { FitBadge } from '../components/Staff';
 import { MEDIA } from '../../engine/perception';
-import { archetypeEst, money, mood, ovrEst, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEst, viewer } from '../view';
-import { football } from '../../sports/football';
+import { archetypeEst, money, mood, ovrEst, pname, posName, posOptions, posOrder, potEst, viewer } from '../view';
 import { activeRosterCount, onBlock, onIr, teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
-import { rulesOf } from '../../engine/sport';
+import { rulesOf, sportOf } from '../../engine/sport';
 import { asTeamId } from '../../engine/ids';
 
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
@@ -60,7 +59,7 @@ export function Roster() {
   const { sorted, sort, onSort } = useSort<Row, RosterCol>(
     rows,
     {
-      pos: (r) => POS_ORDER[r.p.pos] * 1000 - r.e.mean,
+      pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
       name: (r) => `${r.p.last} ${r.p.first}`,
       age: (r) => r.p.age,
       ovr: (r) => r.e.mean,
@@ -85,7 +84,7 @@ export function Roster() {
           : " · grades are your team's scouting read"
       : " · grades are your scouts' view of another team";
   const rosterNote = `${activeRosterCount(l, tid)} of ${rulesOf(l).rosterMax} active${whose}`;
-  const filterSelect = tab === 'players' && <Select value={filter} onChange={setFilter} options={POS_OPTIONS} />;
+  const filterSelect = tab === 'players' && <Select value={filter} onChange={setFilter} options={posOptions(l)} />;
   const body =
     tab === 'outlook' ? (
       <RosterOutlook
@@ -178,7 +177,7 @@ export function Roster() {
                         {p.suspension > 0 && <Badge tone="warn">Suspended {p.suspension}</Badge>}
                         {onBlock(l, p) && <Badge tone="accent">Trade block</Badge>}
                         {m && (m.tone === 'warn' || m.tone === 'bad' || m.tags.some((t) => t.tone !== 'good')) && <MoodBadge m={m} gripe />}
-                        <FitHint l={l} p={p} />
+                        <MoveHint l={l} p={p} />
                         <FitBadge l={l} p={p} teamId={tid} />
                       </div>
                     </td>
@@ -195,7 +194,7 @@ export function Roster() {
             </tbody>
           </table>
         </div>
-        {moving !== null && l.players[moving] && <PositionChangeModal l={l} p={l.players[moving]!} onClose={() => setMoving(null)} />}
+        {moving !== null && l.players[moving] && <MoveModal l={l} p={l.players[moving]!} onClose={() => setMoving(null)} />}
       </Card>
     );
 
@@ -224,17 +223,14 @@ export function Roster() {
   );
 }
 
-export const GROUPS: Record<'offense' | 'defense' | 'special', Pos[]> = {
-  offense: ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL'],
-  defense: ['EDGE', 'DT', 'LB', 'CB', 'S'],
-  special: ['K', 'P'],
-};
+/** The positions in one of the sport's groups (offense, defense, special teams). */
+export const groupPositions = (l: League, id: string): readonly Pos[] => sportOf(l).positionGroups.find((g) => g.id === id)?.positions ?? [];
 
 export function DepthChart() {
   const l = useLeague();
   const act = useStore((s) => s.act);
   const open = useStore((s) => s.openPlayer);
-  const [tab, setTab] = useState<keyof typeof GROUPS>('offense');
+  const [tab, setTab] = useState<string>(sportOf(l).positionGroups[0]!.id);
   const team = l.teams[l.userTeamId]!;
   const move = (pos: Pos, i: number, d: number) =>
     act((lg) => {
@@ -257,25 +253,21 @@ export function DepthChart() {
       <Tabs
         value={tab}
         onChange={setTab}
-        tabs={[
-          { value: 'offense', label: 'Offense' },
-          { value: 'defense', label: 'Defense' },
-          { value: 'special', label: 'Special teams' },
-        ]}
+        tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))}
       />
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {GROUPS[tab].map((pos) => (
-          <Card key={pos} title={POS_NAMES[pos]} subtitle={`${football.starters[pos]} starter${football.starters[pos] > 1 ? 's' : ''}`} pad={false}>
+        {groupPositions(l, tab).map((pos) => (
+          <Card key={pos} title={posName(l, pos)} subtitle={`${sportOf(l).starters[pos]} starter${sportOf(l).starters[pos] > 1 ? 's' : ''}`} pad={false}>
             <table className="tbl">
               <tbody>
                 {team.depth[pos].map((id, i) => {
                   const p = l.players[id]!;
-                  const starter = i < football.starters[pos];
+                  const starter = i < sportOf(l).starters[pos];
                   const out = (p.injury && p.injury.weeks > 0) || p.suspension > 0;
                   return (
                     <tr
                       key={id}
-                      className={cx('row-click', out && 'opacity-50', i === football.starters[pos] - 1 && team.depth[pos].length > football.starters[pos] && 'starter-cut')}
+                      className={cx('row-click', out && 'opacity-50', i === sportOf(l).starters[pos] - 1 && team.depth[pos].length > sportOf(l).starters[pos] && 'starter-cut')}
                       onClick={() => open(id)}
                     >
                       <td className="w-8 text-faint tabular">{i + 1}</td>
@@ -304,8 +296,8 @@ export function DepthChart() {
                 )}
               </tbody>
             </table>
-            {team.depth[pos].length > football.starters[pos] && (
-              <div className="border-t border-line px-4 py-1.5 text-[11px] text-faint">Rows 1–{football.starters[pos]} start</div>
+            {team.depth[pos].length > sportOf(l).starters[pos] && (
+              <div className="border-t border-line px-4 py-1.5 text-[11px] text-faint">Rows 1–{sportOf(l).starters[pos]} start</div>
             )}
           </Card>
         ))}

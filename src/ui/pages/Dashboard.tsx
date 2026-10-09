@@ -5,20 +5,20 @@ import { perceivedStrength } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
 import { advance, nextUserGame, userGameThisWeek, userWeekGame } from '../../engine/season/flow';
 import { computeStandings, divisionOrder, recordStr } from '../../engine/season/standings';
-import type { Game, League, StatLine } from '../../engine/types';
+import type { Game, League } from '../../engine/types';
 import { useLeague, useDerived, useStore } from '../../store/store';
 import { Grade, PlayerLink, Pos, TeamChip } from '../components/bits';
 import { Badge, Button, Card, cx, Empty, Segmented } from '../components/ui';
 import { Icon } from '../icons';
 import { useGo } from '../crumbs';
-import { coachArchetype, ROLE_SHORT } from '../../sports/football/staff-defs';
+import { coachArchetype, sideOfRole } from '../../engine/staff/model';
 import { staffName, staffOf, teamSchemes } from '../../engine/staff/staff';
 import { CoachGrade } from '../components/Staff';
 import { staffAlerts } from './Staff';
 import { ovrEst, pname, teamName } from '../view';
 import { OwnerSummary } from './Owner';
 import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
-import { rulesOf } from '../../engine/sport';
+import { isSpecialist, rulesOf, sportOf, type StatKey } from '../../engine/sport';
 import { coachOf } from '../../engine/modes/mode';
 
 export function Dashboard() {
@@ -78,18 +78,20 @@ function CoachCard({ l }: { l: League }) {
 function StaffSummary({ l }: { l: League }) {
   const alerts = staffAlerts(l);
   const schemes = teamSchemes(l, l.userTeamId);
+  const st = sportOf(l).staff;
   return (
     <Link to="/staff" className="mt-3 block rounded-md border border-line px-3 py-2.5 transition-colors hover:bg-hover">
       <div className="mb-1 text-xs text-faint">Coaching staff</div>
       <div className="flex flex-col gap-1 text-[13px]">
-        {(['hc', 'oc', 'dc'] as const).map((role) => {
+        {[st.head, ...st.sides.map((sd) => st.coordinator[sd])].map((role) => {
           const s = staffOf(l, l.userTeamId, role);
+          const side = sideOfRole(st, role);
           return (
             <div key={role} className="flex items-center justify-between gap-2">
               <span className="truncate">
-                <span className="text-muted">{ROLE_SHORT[role]}</span> <span className="text-fg">{s ? staffName(s) : 'Vacant'}</span>
-                {s && coachArchetype(s.arch)?.tier !== 'pro' && <span className="ml-1.5 text-xs text-accent">{coachArchetype(s.arch)?.name}</span>}
-                {role !== 'hc' && schemes[role === 'oc' ? 'off' : 'def'] && <span className="ml-1.5 text-xs text-faint">{schemes[role === 'oc' ? 'off' : 'def']!.name}</span>}
+                <span className="text-muted">{st.short[role]}</span> <span className="text-fg">{s ? staffName(s) : 'Vacant'}</span>
+                {s && coachArchetype(st, s.arch)?.tier !== 'pro' && <span className="ml-1.5 text-xs text-accent">{coachArchetype(st, s.arch)?.name}</span>}
+                {side && schemes[side] && <span className="ml-1.5 text-xs text-faint">{schemes[side]!.name}</span>}
               </span>
               {s && <CoachGrade l={l} s={s} />}
             </div>
@@ -338,20 +340,14 @@ function Division({ l }: { l: League }) {
   );
 }
 
-const CATS: { key: keyof StatLine; label: string }[] = [
-  { key: 'py', label: 'Passing' },
-  { key: 'ry', label: 'Rushing' },
-  { key: 'recy', label: 'Receiving' },
-  { key: 'sacks', label: 'Sacks' },
-  { key: 'dint', label: 'INT' },
-];
-
 function Leaders({ l }: { l: League }) {
-  const [cat, setCat] = useState<string>('py');
+  const sp = sportOf(l);
+  const cats = sp.stats.leaders.filter((c) => c.featured);
+  const [cat, setCat] = useState<string>(cats[0]?.key ?? '');
   const hasStats = useDerived(() => Object.values(l.players).some((p) => (p.stats[l.season]?.gp ?? 0) > 0), []);
   if (!hasStats) {
     const top = Object.values(l.players)
-      .filter((p) => p.status === 'active' && p.pos !== 'K' && p.pos !== 'P')
+      .filter((p) => p.status === 'active' && !isSpecialist(sp, p.pos))
       .map((p) => ({ p, e: ovrEst(l, p) }))
       .sort((a, b) => b.e.mean - a.e.mean)
       .slice(0, 8);
@@ -377,13 +373,13 @@ function Leaders({ l }: { l: League }) {
       </Card>
     );
   }
-  const key = cat as keyof StatLine;
+  const key = cat as StatKey;
   const top = Object.values(l.players)
-    .filter((p) => ((p.stats[l.season]?.[key] as number) ?? 0) > 0)
-    .sort((a, b) => (b.stats[l.season]![key] as number) - (a.stats[l.season]![key] as number))
+    .filter((p) => (p.stats[l.season]?.[key] ?? 0) > 0)
+    .sort((a, b) => b.stats[l.season]![key] - a.stats[l.season]![key])
     .slice(0, 6);
   return (
-    <Card title="League leaders" pad={false} action={<Segmented value={cat} onChange={setCat} options={CATS.map((c) => ({ value: c.key as string, label: c.label }))} />}>
+    <Card title="League leaders" pad={false} action={<Segmented value={cat} onChange={setCat} options={cats.map((c) => ({ value: c.key as string, label: c.short }))} />}>
       <table className="tbl">
         <tbody>
           {top.map((p, i) => {
@@ -398,7 +394,7 @@ function Leaders({ l }: { l: League }) {
                 <td className="text-muted">
                   <TeamChip t={l.teams[s.teamId]!} />
                 </td>
-                <td className="num font-medium">{s[key] as number}</td>
+                <td className="num font-medium">{s[key]}</td>
               </tr>
             );
           })}

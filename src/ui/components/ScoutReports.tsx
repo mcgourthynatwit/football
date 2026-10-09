@@ -9,12 +9,12 @@ import type { League, Player, Scout } from '../../engine/types';
 import { useStore } from '../../store/store';
 import { Grade } from './bits';
 import { Button, Select } from './ui';
-import { SCOUT_GROUP_LABEL } from '../../sports/football/scouting';
 import { intelOf } from '../../engine/intel';
 import type { ScoutId } from '../../engine/ids';
+import { sportOf } from '../../engine/sport';
 
 export const scoutName = (s: Scout) => `${s.first} ${s.last}`;
-export const scoutLabel = (s: Scout) => `${scoutName(s)} · ${s.specialty ? SCOUT_GROUP_LABEL[s.specialty as keyof typeof SCOUT_GROUP_LABEL] : 'Generalist'}`;
+export const scoutLabel = (l: League, s: Scout) => `${scoutName(s)} · ${s.specialty ? (sportOf(l).scoutGroups.label[s.specialty] ?? s.specialty) : 'Generalist'}`;
 
 /** Scouting buttons on a prospect or another club's player. */
 export function ScoutActions({ l, p }: { l: League; p: Player }) {
@@ -26,7 +26,7 @@ export function ScoutActions({ l, p }: { l: League; p: Player }) {
     const err = act(fn);
     if (err) notify(err);
   };
-  const scoutOpts: { value: ScoutId | 0; label: string }[] = [{ value: 0, label: 'Best fit' }, ...staff.map((s) => ({ value: s.id, label: scoutLabel(s) }))];
+  const scoutOpts: { value: ScoutId | 0; label: string }[] = [{ value: 0, label: 'Best fit' }, ...staff.map((s) => ({ value: s.id, label: scoutLabel(l, s) }))];
   if (p.status !== 'prospect') {
     if (p.teamId === l.userTeamId || p.status !== 'active') return null;
     return (
@@ -119,7 +119,7 @@ export function ScoutReports({ l, p }: { l: League; p: Player }) {
             return (
               <tr key={s.id}>
                 <td className="truncate text-fg">
-                  {scoutLabel(s)}
+                  {scoutLabel(l, s)}
                   {s.teamId === SCOUT_GONE && <span className="ml-1.5 text-xs text-faint">(left)</span>}
                 </td>
                 <td className="num">{n}</td>

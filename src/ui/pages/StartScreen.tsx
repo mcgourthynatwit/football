@@ -9,7 +9,8 @@ import type { League } from '../../engine/types';
 import { saves as saveStore, type SaveMeta } from '../../store/saves';
 import { saveName, useStore } from '../../store/store';
 import { Button, Card, Empty, IconButton, Segmented, Switch, TextInput } from '../components/ui';
-import { PlayerStart } from './career/PlayerStart';
+import { sportUi } from '../sport-ui';
+import { registeredSports } from '../../engine/sport';
 import { CoachCreate } from './CoachCreate';
 import { FranchisePicker } from './FranchisePicker';
 import type { TeamId } from '../../engine/ids';
@@ -207,7 +208,10 @@ export function StartScreen() {
     setLeague(lg, id);
   };
 
-  if (preview && mode === 'player') return <PlayerStart league={preview} onBack={() => setPreview(null)} onStart={(lg) => void startPlayer(lg)} />;
+  if (preview && mode === 'player') {
+    const { CareerStart } = sportUi(preview);
+    return <CareerStart league={preview} onBack={() => setPreview(null)} onStart={(lg) => void startPlayer(lg)} />;
+  }
   if (preview && building !== null) return <CoachCreate league={preview} teamId={building} onBack={() => setBuilding(null)} onDone={(b) => void takeJob(preview, building, b)} />;
   if (preview)
     return (
@@ -244,7 +248,7 @@ export function StartScreen() {
                   ? "You're the head coach and the GM: build your coach, install your schemes, build the roster and make the calls."
                   : mode === 'owner'
                     ? 'Everything the GM does, plus the business: ticket prices, suppliers, sponsors, the stadium and payroll. Nobody can fire you, but the bank can force a sale if the money runs out.'
-                    : 'Be one quarterback or running back: train, live your life, and make the reads on the field. The AI runs every front office.'}
+                    : registeredSports()[0]!.career.blurb}
               </span>
             </div>
             {mode !== 'player' && (

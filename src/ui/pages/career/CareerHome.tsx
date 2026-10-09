@@ -3,13 +3,11 @@
 import { Play, ShoppingBag, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ACTIVITIES, activityBlock, activityDetail, applyActivity, applyPurchase, nextOpponent, purchaseBlock, PURCHASES, upkeep, type ActivityGroup } from '../../../engine/career/activities';
-import { statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { perceivedAttr } from '../../../engine/perception';
 import { letterGrade } from '../../../engine/ratings';
 import { computeStandings, recordStr } from '../../../engine/season/standings';
-import { readQuality } from '../../../sports/football/match/moments';
 import type { League } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
 import { Grade, TeamSwatch } from '../../components/bits';
@@ -17,9 +15,9 @@ import { Badge, Button, Card, cx, Empty, KV } from '../../components/ui';
 import { Icon } from '../../icons';
 import { DepthTable, roomNote } from './CareerDepth';
 import { FitBadge } from '../../components/Staff';
-import { archetypeEst, gradeTone, money, ovrEst, potEst, teamName, viewer } from '../../view';
-import { football } from '../../../sports/football';
+import { archetypeEst, gradeTone, money, ovrEst, potEst, sumLines, teamName, viewer } from '../../view';
 import { acceptOffer, careerWeekGame } from '../../../engine/modes/career';
+import { sportOf } from '../../../engine/sport';
 
 const K = CONFIG.career;
 const GROUPS: [ActivityGroup, string][] = [
@@ -37,7 +35,7 @@ export function depthStatus(l: League): { text: string; tone: 'good' | 'warn' | 
   if (p.injury && p.injury.weeks > 0) return { text: `Injured: ${p.injury.desc}, ~${p.injury.weeks} wk`, tone: 'bad' };
   if (p.suspension > 0) return { text: `Suspended ${p.suspension} game${p.suspension === 1 ? '' : 's'}`, tone: 'bad' };
   const i = l.teams[tid]!.depth[p.pos].indexOf(p.id);
-  if (i >= 0 && i < football.starters[p.pos]) return { text: 'Starter', tone: 'good' };
+  if (i >= 0 && i < sportOf(l).starters[p.pos]) return { text: 'Starter', tone: 'good' };
   return { text: `${p.pos}${i + 1} on the depth chart`, tone: 'warn' };
 }
 
@@ -46,7 +44,9 @@ export function readWord(l: League): string {
   const p = careerPlayer(l)!;
   const c = l.career!;
   const opp = nextOpponent(l);
-  const r = readQuality(perceivedAttr(l, viewer(l), p, 'awr').mean, c.film && c.film.teamId === opp ? c.film.level : 0, p.experience);
+  const C = sportOf(l).career;
+  const mind = C.mind.reduce((s, a) => s + perceivedAttr(l, viewer(l), p, a).mean, 0) / C.mind.length;
+  const r = C.readQuality(mind, c.film && c.film.teamId === opp ? c.film.level : 0, p.experience);
   return r >= 0.7 ? 'Sharp' : r >= 0.45 ? 'Solid' : r >= 0.25 ? 'Developing' : 'Raw';
 }
 
@@ -327,7 +327,7 @@ function Season() {
     .slice(-6)
     .reverse();
   return (
-    <Card title={`${l.season} season`} subtitle={statSummary(p, p.stats[l.season])} pad={false}>
+    <Card title={`${l.season} season`} subtitle={sportOf(l).career.summary(p, p.stats[l.season])} pad={false}>
       {grades.length === 0 ? (
         <Empty>No games yet.</Empty>
       ) : (
@@ -380,13 +380,8 @@ function Retired() {
   const p = careerPlayer(l)!;
   const c = l.career!;
   const seasons = Object.keys(p.stats).length;
-  const tot = Object.values(p.stats).reduce((a, s) => ({ py: a.py + s.py, ptd: a.ptd + s.ptd, ry: a.ry + s.ry, rtd: a.rtd + s.rtd, gp: a.gp + s.gp }), {
-    py: 0,
-    ptd: 0,
-    ry: 0,
-    rtd: 0,
-    gp: 0,
-  });
+  const sp = sportOf(l);
+  const tot = sumLines(sp, Object.values(p.stats));
   return (
     <div className="mx-auto max-w-2xl">
       <Card title="Career over">
@@ -398,8 +393,7 @@ function Retired() {
             items={[
               ['Seasons with stats', seasons],
               ['Games', tot.gp],
-              ...(p.pos === 'QB' ? ([['Passing', `${tot.py} yds, ${tot.ptd} TD`]] as [string, string][]) : []),
-              ['Rushing', `${tot.ry} yds, ${tot.rtd} TD`],
+              ['Career', sp.stats.line(p.pos, tot)],
               ['Honors', p.awards.length ? p.awards.join(', ') : 'None'],
               ['Savings', money(c.cash)],
               ['Fame', Math.round(c.fame)],
