@@ -1,57 +1,7 @@
-export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P'] as const;
-export type Pos = (typeof POSITIONS)[number];
+import type { Attr, Pos } from './sport';
 
-export const ATTRS = [
-  'spd',
-  'str',
-  'agi',
-  'awr',
-  'thp',
-  'sac',
-  'mac',
-  'dac',
-  'elu',
-  'btk',
-  'bsc',
-  'cth',
-  'rte',
-  'pbk',
-  'rbk',
-  'prs',
-  'rds',
-  'tkl',
-  'mcv',
-  'zcv',
-  'kpw',
-  'kac',
-] as const;
-export type Attr = (typeof ATTRS)[number];
+export type { Attr, Pos } from './sport';
 export type Ratings = Record<Attr, number>;
-
-export const ATTR_LABELS: Record<Attr, string> = {
-  spd: 'Speed',
-  str: 'Strength',
-  agi: 'Agility',
-  awr: 'Awareness',
-  thp: 'Throw Power',
-  sac: 'Short Accuracy',
-  mac: 'Mid Accuracy',
-  dac: 'Deep Accuracy',
-  elu: 'Elusiveness',
-  btk: 'Break Tackle',
-  bsc: 'Ball Security',
-  cth: 'Catching',
-  rte: 'Route Running',
-  pbk: 'Pass Block',
-  rbk: 'Run Block',
-  prs: 'Pass Rush',
-  rds: 'Run Defense',
-  tkl: 'Tackling',
-  mcv: 'Man Coverage',
-  zcv: 'Zone Coverage',
-  kpw: 'Kick Power',
-  kac: 'Kick Accuracy',
-};
 
 export const CORE_TRAITS = ['workEthic', 'injuryProne', 'consistency', 'clutch', 'coachability', 'character'] as const;
 // Added later; generated on their own substream and backfilled into older saves (engine/makeup.ts).
@@ -584,6 +534,7 @@ export interface CareerLogEntry {
 export interface League {
   version: number;
   id: string;
+  sport?: string; // the registered sport's id (engine/sport.ts); absent in saves from before multi-sport (= the first registered)
   name: string;
   champName: string;
   seed: string;

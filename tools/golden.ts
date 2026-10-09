@@ -7,6 +7,7 @@
 //   npx tsx tools/golden.ts --write    re-baseline (only in a phase that allows behavior changes)
 //   npx tsx tools/golden.ts --years 3  longer runs (written to / checked against test/golden-<years>y.json)
 //   npx tsx tools/golden.ts --check-rosters   also verify every roster lookup against a full scan
+import '../src/sports';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +18,7 @@ import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { startOwner } from '../src/engine/owner/owner';
 import { advance, applyCutDown, applyGame, createSim, jobOffers, rosterLimitProblem, takeJob, userGameThisWeek } from '../src/engine/season/flow';
-import type { GameSim } from '../src/engine/sim/game';
+import type { GameSim } from '../src/sports/football/match/game';
 import type { League } from '../src/engine/types';
 
 export type Mode = 'coach' | 'owner' | 'career';

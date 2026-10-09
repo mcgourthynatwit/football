@@ -29,6 +29,7 @@ import {
   upgradeFacility,
   upgradeOwnerSave,
 } from './owner';
+import { football } from '../../sports/football';
 
 const O = CONFIG.ownerMode;
 
@@ -246,12 +247,12 @@ describe('owner mode', () => {
       for (const p0 of young) {
         const p = structuredClone(p0);
         p.teamId = o.teamId;
-        const before = posOverall(p.ratings, p.pos);
+        const before = posOverall(football, p.ratings, p.pos);
         for (let y = 0; y < 3; y++) {
-          progressPlayer(p, new Rng('grow').fork(p.id, y), 14, devCoaching(l, p), facilityGrowth(l, o.teamId));
+          progressPlayer(football, p, new Rng('grow').fork(p.id, y), 14, devCoaching(l, p), facilityGrowth(l, o.teamId));
           p.age++;
         }
-        d += posOverall(p.ratings, p.pos) - before;
+        d += posOverall(football, p.ratings, p.pos) - before;
       }
       return d / young.length;
     };

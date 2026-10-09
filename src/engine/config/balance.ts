@@ -22,53 +22,17 @@ export const CONFIG = {
     scoutPointsPreDraft: 40,
     interviewCost: 2,
     newsMax: 300, // news items kept (newest first)
+    teams: 32,
     draftRounds: 7,
     seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },
 
-  // Starting roster template (53).
-  rosterTemplate: {
-    QB: 3,
-    RB: 4,
-    WR: 6,
-    TE: 3,
-    OT: 4,
-    IOL: 6,
-    EDGE: 5,
-    DT: 4,
-    LB: 5,
-    CB: 6,
-    S: 5,
-    K: 1,
-    P: 1,
-  } satisfies Record<Pos, number>,
-
-  // Starters per position in the base (11 personnel / nickel) lineup.
-  starters: { QB: 1, RB: 1, WR: 3, TE: 1, OT: 2, IOL: 3, EDGE: 2, DT: 2, LB: 2, CB: 3, S: 2, K: 1, P: 1 } satisfies Record<Pos, number>,
-
-  peakAge: { QB: 29, RB: 25, WR: 27, TE: 27, OT: 28, IOL: 28, EDGE: 27, DT: 27, LB: 26, CB: 26, S: 27, K: 31, P: 31 } satisfies Record<Pos, number>,
-  retireAge: { QB: 37, RB: 31, WR: 33, TE: 33, OT: 34, IOL: 34, EDGE: 33, DT: 33, LB: 32, CB: 32, S: 33, K: 39, P: 39 } satisfies Record<Pos, number>,
-
-  // Contract market: AAV = min + maxSalary[pos] * ((ovr - floor) / (99 - floor))^exp, then age-adjusted
+  // Contract market: AAV = min + sport.maxSalary[pos] * ((ovr - floor) / (99 - floor))^exp, then age-adjusted
   market: {
     floor: 60,
     exp: 1.4,
-    maxSalary: {
-      QB: 62_000,
-      RB: 21_000,
-      WR: 39_000,
-      TE: 21_000,
-      OT: 33_000,
-      IOL: 24_000,
-      EDGE: 39_000,
-      DT: 33_000,
-      LB: 22_000,
-      CB: 30_000,
-      S: 22_000,
-      K: 6_000,
-      P: 4_500,
-    } satisfies Record<Pos, number>,
-    tagOvr: 88, // franchise tag priced as a player of this overall
+    tagOvr: 88, // franchise tag priced as a player of this overall...
+    tagAge: 27, // ...and this age
     agingFrom: 1, // market value starts to fall this many years past his position's peak age...
     agingPerYear: 0.1, // ...by this share a year...
     agingFloor: 0.35, // ...down to this share
@@ -148,6 +112,21 @@ export const CONFIG = {
     faPoolSd: 6, // ...and sd
     faPoolAgeMin: 23,
     faPoolAgeMax: 33,
+    // Contracts on the generated rosters. Young players are on rookie deals from an implied draft slot.
+    initialContract: {
+      rookieMaxExp: 3, // at most this many seasons in...
+      rookieMaxAge: 25, // ...and this young: still on his rookie deal
+      slotBase: 260, // implied pick = slotBase − (overall − slotOvr) × slotPerOvr + noise
+      slotOvr: 45,
+      slotPerOvr: 5,
+      slotNoise: 30,
+      slotRange: [1, 256] as readonly [number, number],
+      vetAavNoise: [0.75, 1.2] as readonly [number, number], // veteran AAV multiplier on market value
+      vetOldAge: 31, // veterans this old sign for at most vetOldYears, others up to vetYears
+      vetOldYears: 2,
+      vetYears: 5,
+      vetSignedAgo: 2, // signed up to this many seasons ago
+    },
     // Start-screen league options: non-default levels (the default level uses the values above).
     options: {
       parity: { even: 0.5, uneven: 3, dynasties: 5 }, // teamTalentSd
@@ -223,6 +202,7 @@ export const CONFIG = {
 
   // Hidden makeup beyond the six core traits, and hidden development curves (PLAN §2.2).
   makeup: {
+    coreTraits: { mean: 55, sd: 18, injuryProne: 40, character: 62, range: [1, 99] as readonly [number, number] }, // the six core traits at generation (two run off the common mean)
     traitMean: { leadership: 45, ego: 45, loyalty: 50, toughness: 55, competitiveness: 55 }, // generation means (0–100)
     traitSd: 18, // generation sd for those
     peakSd: 1.2, // years: sd of a player's peak-age offset from his position's peak
@@ -773,7 +753,6 @@ export const CONFIG = {
   trade: {
     replacement: 58,
     exp: 1.9,
-    posValue: { QB: 1.6, RB: 0.55, WR: 1.0, TE: 0.7, OT: 0.95, IOL: 0.65, EDGE: 1.1, DT: 0.85, LB: 0.6, CB: 0.9, S: 0.65, K: 0.15, P: 0.1 } satisfies Record<Pos, number>,
     pickTop: 1000,
     pickDecay: 0.034,
     pickFloor: 18,
@@ -874,6 +853,17 @@ export const CONFIG = {
   needs: {
     fa: { perMissing: 3, bar: 74, pointsPerNeed: 3, emptySlot: 45 }, // pointsPerNeed: weakest-starter points below the bar per point of need
     draft: { perMissing: 1.5, bar: 72, pointsPerNeed: 4, emptySlot: 50 },
+  },
+
+  // Roster outlook by position (ai/outlook.ts): league-rank tiers, risk flags and need scoring.
+  outlook: {
+    tiers: { strength: 8, solid: 20, weak: 27 }, // league rank at most this reads as each tier (a 32-team league); worse is critical
+    dropAlert: 3, // a projected starter drop of at least this many points is a risk
+    backupGap: 14, // a best backup this far below the starters is no reliable backup
+    needRank: 12, // 'now' needs: positions ranked worse than this
+    nextDelta: -1, // 'next' needs: positions projected to drop more than this (or with starters expiring)
+    nextDeltaPer: 10, // 'next' need score: projected drop / this + rank share + expiring × nextExpiring
+    nextExpiring: 0.25,
   },
 
   // AI trade blocks: who each AI club shops, and why. Scores rank the candidates (plus a stable jitter).

@@ -1,9 +1,11 @@
-import { CONFIG } from '../config/balance';
-import { clamp, type Rng } from '../core/rng';
-import { PHYSICAL, POS_WEIGHTS, posOverall } from '../ratings';
-import { ATTRS, MAKEUP_TRAITS, type Attr, type CoreTraitKey, type DevCurve, type Drills, type MakeupTraitKey, type Player, type Pos, type Ratings } from '../types';
-import { applyArchetypeTilt, pickArchetype, type Archetype } from '../archetypes';
-import { randomCollege, randomName } from './names';
+import { CONFIG } from '../../engine/config/balance';
+import { clamp, type Rng } from '../../engine/core/rng';
+import { randomDevCurve, randomMakeup, randomTraits } from '../../engine/makeup';
+import { posOverall } from '../../engine/ratings';
+import type { NewPlayerOptions, Sport } from '../../engine/sport';
+import type { Attr, Drills, Player, Pos, Ratings } from '../../engine/types';
+import { applyArchetypeTilt, pickArchetype, type Archetype } from '../../engine/archetypes';
+import { randomCollege, randomName } from '../../engine/gen/names';
 
 // Typical values for attributes that are NOT key to a position.
 const BASE: Record<Pos, Partial<Record<Attr, number>>> = {
@@ -39,51 +41,22 @@ export const BODY: Record<Pos, [number, number, number, number]> = {
   P: [74, 2, 210, 12],
 };
 
-export function randomTraits(rng: Rng): Record<CoreTraitKey, number> {
-  const t = () => Math.round(clamp(rng.normal(55, 18), 1, 99));
-  return {
-    workEthic: t(),
-    injuryProne: Math.round(clamp(rng.normal(40, 18), 1, 99)),
-    consistency: t(),
-    clutch: t(),
-    coachability: t(),
-    character: Math.round(clamp(rng.normal(62, 18), 1, 99)),
-  };
-}
-
-/** The later makeup traits (engine/makeup.ts); drawn from their own substream. */
-export function randomMakeup(rng: Rng): Record<MakeupTraitKey, number> {
-  const K = CONFIG.makeup;
-  const out = {} as Record<MakeupTraitKey, number>;
-  for (const k of MAKEUP_TRAITS) out[k] = Math.round(clamp(rng.normal(K.traitMean[k], K.traitSd), 1, 99));
-  return out;
-}
-
-export function randomDevCurve(rng: Rng): DevCurve {
-  const K = CONFIG.makeup;
-  return {
-    peak: Math.round(clamp(rng.normal(0, K.peakSd), -K.peakMax, K.peakMax)),
-    growth: +clamp(rng.normal(1, K.growthSd), K.growthRange[0], K.growthRange[1]).toFixed(2),
-    decline: +clamp(rng.normal(1, K.declineSd), K.declineRange[0], K.declineRange[1]).toFixed(2),
-  };
-}
-
-export function makeRatings(rng: Rng, pos: Pos, target: number, archetype?: Archetype): Ratings {
-  const w = POS_WEIGHTS[pos];
+export function makeRatings(sport: Sport, rng: Rng, pos: Pos, target: number, archetype?: Archetype): Ratings {
+  const w = sport.overallWeights[pos];
   const base = BASE[pos];
   const r = {} as Ratings;
   const noise = CONFIG.gen.attrNoise;
-  for (const a of ATTRS) {
+  for (const a of sport.attrs) {
     if (w[a] !== undefined) r[a] = target + rng.normal(0, noise);
     else r[a] = (base[a] ?? 32) + rng.normal(0, 9);
   }
   if (archetype) applyArchetypeTilt(r, archetype);
   // Shift key attributes so the overall lands on target.
   for (let i = 0; i < 3; i++) {
-    const diff = target - posOverall(r, pos);
+    const diff = target - posOverall(sport, r, pos);
     for (const a of Object.keys(w) as Attr[]) r[a] += diff;
   }
-  for (const a of ATTRS) r[a] = clamp(r[a], 15, 99);
+  for (const a of sport.attrs) r[a] = clamp(r[a], CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
   return r;
 }
 
@@ -124,17 +97,10 @@ export function potentialFor(rng: Rng, ovr: number, age: number): number {
   return clamp(ovr + room, ovr, 99);
 }
 
-export function createPlayer(
-  rng: Rng,
-  id: number,
-  pos: Pos,
-  target: number,
-  age: number,
-  opts: { potential?: number; experience?: number; status?: Player['status']; teamId?: number | null } = {},
-): Player {
+export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, target: number, age: number, opts: NewPlayerOptions = {}): Player {
   // The style comes from its own substream so adding archetypes didn't reshuffle every generated league.
-  const ratings = makeRatings(rng, pos, clamp(target, 25, 99), pickArchetype(rng.fork('arch', id), pos));
-  const ovr = posOverall(ratings, pos);
+  const ratings = makeRatings(sport, rng, pos, clamp(target, 25, 99), pickArchetype(sport, rng.fork('arch', id), pos));
+  const ovr = posOverall(sport, ratings, pos);
   const name = randomName(rng);
   const college = randomCollege(rng);
   const m = makeMeasurables(rng, pos, ratings);
@@ -179,7 +145,7 @@ export function createPlayer(
 const CLASS_MIX: Record<Pos, number> = { QB: 12, RB: 20, WR: 38, TE: 16, OT: 22, IOL: 28, EDGE: 26, DT: 24, LB: 26, CB: 32, S: 24, K: 5, P: 5 };
 
 /** `strength` shifts the whole class in overall points (league setting, see GenTuning.draftStrength). */
-export function generateDraftClass(rng: Rng, startId: number, strength = 0): Player[] {
+export function generateDraftClass(sport: Sport, rng: Rng, startId: number, strength = 0): Player[] {
   const G = CONFIG.gen;
   const n = G.draftClassSize;
   const positions = Object.keys(CLASS_MIX) as Pos[];
@@ -198,8 +164,8 @@ export function generateDraftClass(rng: Rng, startId: number, strength = 0): Pla
     const pot = clamp(q + rng.normal(0, 3), 40, 99);
     const gap = clamp(rng.normal(13 + (22 - age) * 2, 4), 3, 28);
     const ovr = clamp(pot - gap, 32, 85);
-    const p = createPlayer(rng, startId + i, pos, ovr, age, { potential: pot, experience: 0, status: 'prospect' });
-    p.potential = Math.max(pot, posOverall(p.ratings, pos));
+    const p = createPlayer(sport, rng, startId + i, pos, ovr, age, { potential: pot, experience: 0, status: 'prospect' });
+    p.potential = Math.max(pot, posOverall(sport, p.ratings, pos));
     // A few prospects are badly misread by everyone: these become the busts and late-round gems (§4.2).
     const tail = rng.chance(p.smallSchool ? G.illusionTailChanceSmallSchool : G.illusionTailChance);
     p.illusion = rng.normal(0, tail ? G.illusionTailSd : p.smallSchool ? G.illusionSdSmallSchool : G.illusionSd);
@@ -215,13 +181,13 @@ export function generateDraftClass(rng: Rng, startId: number, strength = 0): Pla
       positions.filter((x) => x !== 'K' && x !== 'P'),
       positions.filter((x) => x !== 'K' && x !== 'P').map((x) => CLASS_MIX[x]),
     );
-    const p = createPlayer(ph, startId, pos, ph.float(G.phenomOvr[0], G.phenomOvr[1]), 21, { potential: G.phenomPot, experience: 0, status: 'prospect' });
+    const p = createPlayer(sport, ph, startId, pos, ph.float(G.phenomOvr[0], G.phenomOvr[1]), 21, { potential: G.phenomPot, experience: 0, status: 'prospect' });
     // A freak athlete too, so the combine backs up the tape (the lifetime tier needs both).
-    for (const k of PHYSICAL) p.ratings[k] = clamp(p.ratings[k] + G.phenomAthletic, 15, 99);
+    for (const k of sport.physical) p.ratings[k] = clamp(p.ratings[k] + G.phenomAthletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
     const m = makeMeasurables(ph.fork('measurables'), pos, p.ratings);
     Object.assign(p, m);
     p.drills = makeDrills(ph.fork('drills'), p.ratings, m.height, m.weight, m.forty);
-    p.potential = Math.max(G.phenomPot, posOverall(p.ratings, pos));
+    p.potential = Math.max(G.phenomPot, posOverall(sport, p.ratings, pos));
     p.illusion = Math.abs(ph.normal(0, G.illusionSd)); // his tape is exactly what it looks like
     p.measured = false;
     out[0] = p;

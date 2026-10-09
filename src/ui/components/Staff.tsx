@@ -1,6 +1,6 @@
 // Coaching staff display pieces: reputation grades, archetype and scheme badges, scheme-fit badges.
 // Coach skills are hidden: everything here is reputation (letter grades with confidence) and public labels.
-import { coachArchetype, FIT_LABEL, ROLE_LABEL, schemeById, type Fit, type Scheme } from '../../engine/staff/defs';
+import { coachArchetype, FIT_LABEL, ROLE_LABEL, schemeById, type Fit, type Scheme } from '../../sports/football/staff-defs';
 import { coachGrade, coachRating, repConfidence, repSkill, SKILL_LABEL, SKILLS } from '../../engine/staff/staff';
 import { letterGrade } from '../../engine/ratings';
 import type { League, Player, Staffer, StaffRole } from '../../engine/types';

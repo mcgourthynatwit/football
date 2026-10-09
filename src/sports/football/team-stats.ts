@@ -1,5 +1,5 @@
-import { emptyLine } from '../sim/game';
-import type { Game, Pos, StatLine, TeamBox } from '../types';
+import { emptyLine } from './match/game';
+import type { Game, Pos, StatLine, TeamBox } from '../../engine/types';
 
 /** One played game from a team's point of view. */
 export interface TeamGame {

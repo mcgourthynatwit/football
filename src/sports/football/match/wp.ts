@@ -2,8 +2,8 @@
 // nothing, and after a TD the scorer picks kick vs two.
 // Scores come in 3s and 7s, so this keeps late one-score leads honestly uncertain where a normal margin model
 // (the previous approach) called them near-certain.
-import { CONFIG } from '../config/balance';
-import { registerCache } from '../core/cache';
+import { CONFIG } from '../../../engine/config/balance';
+import { registerCache } from '../../../engine/core/cache';
 
 const W = CONFIG.sim.wp;
 const M = W.maxMargin;

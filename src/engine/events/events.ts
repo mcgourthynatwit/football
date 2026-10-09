@@ -14,11 +14,13 @@ import { computeStandings } from '../season/standings';
 import { rememberMorale } from '../morale';
 import { resolveCareerEvent } from '../career/events';
 import { isOwnerMode, OWNER_VOICE_EVENTS } from '../owner/hooks';
-import { ASSISTANT_ROLES, ROLE_LABEL } from '../staff/defs';
+import { ASSISTANT_ROLES, ROLE_LABEL } from '../../sports/football/staff-defs';
 import { applyFire, reputation, staffName, staffOf } from '../staff/staff';
 import { resolveOwnerEvent } from '../owner/events';
 import { addNews } from '../news';
 import { fmtM } from '../format';
+import { sportOf } from '../sport';
+import { CONFIG } from '../config/balance';
 
 type Draft = Omit<GameEvent, 'uid' | 'defId'>;
 
@@ -129,7 +131,7 @@ const DEFS: EventDef[] = [
       }
       if (c === 'reps') {
         const gain = (p.traits.workEthic - 40) / 25;
-        for (const a of keyAttrs(p.pos)) p.ratings[a] = clamp(p.ratings[a] + gain, 15, 99);
+        for (const a of keyAttrs(sportOf(l), p.pos)) p.ratings[a] = clamp(p.ratings[a] + gain, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
         return gain > 0.8 ? `${p.last} soaks it up — coaches see real growth.` : `The extra reps don't seem to move the needle much.`;
       }
       return 'Filed away.';
@@ -661,9 +663,9 @@ const DEFS: EventDef[] = [
   {
     id: 'retire_ponder',
     when: 'offseason',
-    weight: (l) => (roster(l).some((p) => p.age >= 32 && posOverall(p.ratings, p.pos) >= 72) ? 1.2 : 0),
+    weight: (l) => (roster(l).some((p) => p.age >= 32 && posOverall(sportOf(l), p.ratings, p.pos) >= 72) ? 1.2 : 0),
     build: (l, rng) => {
-      const pool = roster(l).filter((p) => p.age >= 32 && posOverall(p.ratings, p.pos) >= 72);
+      const pool = roster(l).filter((p) => p.age >= 32 && posOverall(sportOf(l), p.ratings, p.pos) >= 72);
       if (!pool.length) return null;
       const p = rng.pick(pool);
       return {
@@ -766,7 +768,7 @@ const DEFS: EventDef[] = [
       let best: Player | null = null;
       let gap = 2;
       for (const p of young) {
-        const g = posOverall(p.ratings, p.pos) - perceivedOverall(l, l.userTeamId, p).mean;
+        const g = posOverall(sportOf(l), p.ratings, p.pos) - perceivedOverall(l, l.userTeamId, p).mean;
         if (g > gap) {
           gap = g;
           best = p;

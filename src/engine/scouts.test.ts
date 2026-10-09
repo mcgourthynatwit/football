@@ -4,7 +4,6 @@ import { invalidateCaches } from './core/cache';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { infoLevel, perceivedAttr, perceivedTrait, scoutRead } from './perception';
-import { PHYSICAL } from './ratings';
 import { applyScoutYear, ensureScouts, lookQuality, scoutGroup, SCOUT_GONE, scoutMarket, teamScouts } from './scouts';
 import {
   applyExtendScout,
@@ -19,6 +18,7 @@ import {
   workoutsLeft,
 } from './scouting';
 import type { League, Player, Scout } from './types';
+import { football } from '../sports/football';
 
 const SC = CONFIG.scouts;
 
@@ -84,7 +84,7 @@ describe('scouts', () => {
   it('a biased scout stays wrong however often he looks; a second scout dilutes it', () => {
     const l = league();
     const p = prospects(l).find((x) => !x.measured)!;
-    const phys = PHYSICAL.find((a) => a in p.ratings)!;
+    const phys = football.physical.find((a) => a in p.ratings)!;
     const [fan, plain] = setStaff(l, { bias: 'athletes' }, { bias: null });
     const clean = setStaff(l, { bias: null })[0]!;
     // Same looks, same noise draw (combined read): the only difference is who took them.
@@ -110,7 +110,7 @@ describe('scouts', () => {
     const ps = prospects(l);
     const p = ps.find((x) => Math.abs(x.illusion) >= 3 && Math.abs(x.illusion) <= 10)!; // a clear misread that won't clip at the rating bounds
     const before = infoLevel(l, l.userTeamId, p);
-    const attr = (Object.keys(p.ratings) as (keyof Player['ratings'])[]).find((a) => !PHYSICAL.includes(a))!;
+    const attr = (Object.keys(p.ratings) as (keyof Player['ratings'])[]).find((a) => !football.physical.includes(a))!;
     const at = () => perceivedAttr(l, l.userTeamId, p, attr, 50).mean; // same info, same noise: only the misread differs
     const misread = at();
     expect(applyWorkout(l, p)).toBeNull();

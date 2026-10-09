@@ -6,11 +6,14 @@ import { capHit } from '../../engine/contracts';
 import { askingAav, askingYears } from '../../engine/offseason/market';
 import { infoLevel, perceivedAttr, traitSignals, type Estimate } from '../../engine/perception';
 import { keyAttrs } from '../../engine/ratings';
-import { ATTR_LABELS, ATTRS, type Attr, type Player } from '../../engine/types';
+import { type Attr, type Player } from '../../engine/types';
 import { MAX_COMPARE, useLeague, useStore } from '../../store/store';
 import { gradeInfo, gradeTone, money, ovrEst, pname, potEst, teamName } from '../view';
 import { TeamSwatch } from './bits';
 import { Button, cx, IconButton, Modal } from './ui';
+import { ATTRS } from '../../sports/football/keys';
+import { ATTR_LABELS } from '../../sports/football/keys';
+import { football } from '../../sports/football';
 
 /** Row-level toggle used as a leading table cell. Stops the row click from opening the card. */
 export function CompareCheck({ id }: { id: number }) {
@@ -177,7 +180,7 @@ export function CompareModal() {
   const me = l.userTeamId;
 
   // Attributes: those relevant to any compared position, in canonical order.
-  const attrSet = new Set<Attr>(ps.flatMap((p) => keyAttrs(p.pos)));
+  const attrSet = new Set<Attr>(ps.flatMap((p) => keyAttrs(football, p.pos)));
   const attrs = ATTRS.filter((a) => attrSet.has(a));
   const ovr = ps.map((p) => ovrEst(l, p));
   const pot = ps.map((p) => (p.age <= 27 ? potEst(l, p) : null));
@@ -295,7 +298,7 @@ export function CompareModal() {
 
             <Section title="Scouting report (80% ranges)" cols={n} />
             {attrs.map((a) => {
-              const est = ps.map((p) => (keyAttrs(p.pos).includes(a) ? perceivedAttr(l, me, p, a) : null));
+              const est = ps.map((p) => (keyAttrs(football, p.pos).includes(a) ? perceivedAttr(l, me, p, a) : null));
               const b = bestIdx(est.map((e) => e?.mean ?? null), true, 2);
               return (
                 <Row key={a} label={ATTR_LABELS[a]}>

@@ -17,6 +17,7 @@ import { FitHint, PositionChangeModal } from '../components/PositionChange';
 import { FitBadge } from '../components/Staff';
 import { MEDIA } from '../../engine/perception';
 import { archetypeEst, money, mood, ovrEst, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEst, viewer } from '../view';
+import { football } from '../../sports/football';
 
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
 
@@ -262,17 +263,17 @@ export function DepthChart() {
       />
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {GROUPS[tab].map((pos) => (
-          <Card key={pos} title={POS_NAMES[pos]} subtitle={`${CONFIG.starters[pos]} starter${CONFIG.starters[pos] > 1 ? 's' : ''}`} pad={false}>
+          <Card key={pos} title={POS_NAMES[pos]} subtitle={`${football.starters[pos]} starter${football.starters[pos] > 1 ? 's' : ''}`} pad={false}>
             <table className="tbl">
               <tbody>
                 {team.depth[pos].map((id, i) => {
                   const p = l.players[id]!;
-                  const starter = i < CONFIG.starters[pos];
+                  const starter = i < football.starters[pos];
                   const out = (p.injury && p.injury.weeks > 0) || p.suspension > 0;
                   return (
                     <tr
                       key={id}
-                      className={cx('row-click', out && 'opacity-50', i === CONFIG.starters[pos] - 1 && team.depth[pos].length > CONFIG.starters[pos] && 'starter-cut')}
+                      className={cx('row-click', out && 'opacity-50', i === football.starters[pos] - 1 && team.depth[pos].length > football.starters[pos] && 'starter-cut')}
                       onClick={() => open(id)}
                     >
                       <td className="w-8 text-faint tabular">{i + 1}</td>
@@ -301,7 +302,9 @@ export function DepthChart() {
                 )}
               </tbody>
             </table>
-            {team.depth[pos].length > CONFIG.starters[pos] && <div className="border-t border-line px-4 py-1.5 text-[11px] text-faint">Rows 1–{CONFIG.starters[pos]} start</div>}
+            {team.depth[pos].length > football.starters[pos] && (
+              <div className="border-t border-line px-4 py-1.5 text-[11px] text-faint">Rows 1–{football.starters[pos]} start</div>
+            )}
           </Card>
         ))}
       </div>

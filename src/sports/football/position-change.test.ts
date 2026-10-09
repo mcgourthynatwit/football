@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from './config/balance';
-import { invalidateCaches } from './core/cache';
-import { teamPlayers } from './contracts';
-import { setUserTeam } from './gen/league';
-import { testLeague } from '../../test/fixtures';
-import { perceivedOverall } from './perception';
+import { CONFIG } from '../../engine/config/balance';
+import { invalidateCaches } from '../../engine/core/cache';
+import { teamPlayers } from '../../engine/contracts';
+import { setUserTeam } from '../../engine/gen/league';
+import { testLeague } from '../../../test/fixtures';
+import { perceivedOverall } from '../../engine/perception';
 import { applyPositionChange, conversion, positionFit } from './position-change';
-import { posOverall } from './ratings';
-import type { League, Player, Pos } from './types';
+import { posOverall } from '../../engine/ratings';
+import type { League, Player, Pos } from '../../engine/types';
+import { football } from '.';
 
 const USER = 3;
 function setup(): League {
@@ -41,7 +42,7 @@ describe('position changes', () => {
       applyPositionChange(l, p, to);
       invalidateCaches();
       expect(Math.abs(perceivedOverall(l, USER, p).mean - preview), `${from}>${to}`).toBeLessThan(0.3);
-      expect(p.potential).toBeGreaterThanOrEqual(posOverall(p.ratings, to));
+      expect(p.potential).toBeGreaterThanOrEqual(posOverall(football, p.ratings, to));
     }
   });
 

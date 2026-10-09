@@ -2,7 +2,6 @@
 // Everything comes from the user's perception via teamOutlook (never truth).
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { biggestNeeds, teamOutlook, type PosOutlook, type Tier } from '../../engine/ai/outlook';
-import { CONFIG } from '../../engine/config/balance';
 import { capHit, teamPlayers } from '../../engine/contracts';
 import { playerGrade } from '../../engine/ratings';
 import type { League, Player, Pos } from '../../engine/types';
@@ -11,6 +10,7 @@ import { gradeInfo, gradeTone, money, ovrEst, pname, POS_NAMES } from '../view';
 import { Grade } from './bits';
 import { CompareCheck } from './Compare';
 import { Badge, Card, cx } from './ui';
+import { football } from '../../sports/football';
 
 export const TIER: Record<Tier, { label: string; tone: 'good' | 'neutral' | 'warn' | 'bad'; bar: string }> = {
   strength: { label: 'Strength', tone: 'good', bar: 'bg-good' },
@@ -58,8 +58,8 @@ export function useUserOutlook(l: League): PosOutlook[] {
 /** Compact "biggest needs" card for pages where the user is shopping for players. */
 export function NeedsBar({ l, active, onPick }: { l: League; active?: Pos | 'ALL'; onPick: (p: Pos) => void }) {
   const outlook = useUserOutlook(l);
-  const now = biggestNeeds(outlook, 'now', 4);
-  const next = biggestNeeds(outlook, 'next', 4).filter((o) => !now.some((n) => n.pos === o.pos));
+  const now = biggestNeeds(l, outlook, 'now', 4);
+  const next = biggestNeeds(l, outlook, 'next', 4).filter((o) => !now.some((n) => n.pos === o.pos));
   return (
     <Card pad={false} className="mb-4">
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3 px-4 py-3">
@@ -119,7 +119,7 @@ export function RosterFit({ l, p }: { l: League; p: Player }) {
   if (!o) return null;
   const e = ovrEst(l, p);
   const slot = room.filter((r) => r.e.mean > e.mean).length;
-  const n = CONFIG.starters[p.pos];
+  const n = football.starters[p.pos];
   const verdict = slot < n ? (n === 1 ? 'Would start' : `Would start (${p.pos}${slot + 1})`) : slot < n + 1 ? 'Top backup' : 'Depth';
   const verdictTone = slot < n ? 'good' : slot < n + 1 ? 'neutral' : 'warn';
   const rows = [...room.slice(0, slot).map((r) => ({ ...r, cand: false })), { p, e, cand: true }, ...room.slice(slot).map((r) => ({ ...r, cand: false }))];

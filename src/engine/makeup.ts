@@ -3,9 +3,9 @@
 // injuries share one definition; the reads (development outlook, personas) come only from perception.
 import { CONFIG } from './config/balance';
 import { clamp, hashNormal, Rng } from './core/rng';
-import { randomDevCurve, randomMakeup } from './gen/players';
 import { infoLevel, perceivedTrait } from './perception';
-import { MAKEUP_TRAITS, TRAITS, type League, type Player, type TraitKey } from './types';
+import { sportOf, type Sport } from './sport';
+import { MAKEUP_TRAITS, TRAITS, type CoreTraitKey, type DevCurve, type League, type MakeupTraitKey, type Player, type TraitKey } from './types';
 
 const K = CONFIG.makeup;
 
@@ -26,16 +26,45 @@ export function ensureMakeup(l: League): boolean {
   return changed;
 }
 
+/** The six core hidden traits for a new player. */
+export function randomTraits(rng: Rng): Record<CoreTraitKey, number> {
+  const C = K.coreTraits;
+  const draw = (mean: number) => Math.round(clamp(rng.normal(mean, C.sd), C.range[0], C.range[1]));
+  return {
+    workEthic: draw(C.mean),
+    injuryProne: draw(C.injuryProne),
+    consistency: draw(C.mean),
+    clutch: draw(C.mean),
+    coachability: draw(C.mean),
+    character: draw(C.character),
+  };
+}
+
+/** The later makeup traits (engine/makeup.ts); drawn from their own substream. */
+export function randomMakeup(rng: Rng): Record<MakeupTraitKey, number> {
+  const out = {} as Record<MakeupTraitKey, number>;
+  for (const k of MAKEUP_TRAITS) out[k] = Math.round(clamp(rng.normal(K.traitMean[k], K.traitSd), 1, 99));
+  return out;
+}
+
+export function randomDevCurve(rng: Rng): DevCurve {
+  return {
+    peak: Math.round(clamp(rng.normal(0, K.peakSd), -K.peakMax, K.peakMax)),
+    growth: +clamp(rng.normal(1, K.growthSd), K.growthRange[0], K.growthRange[1]).toFixed(2),
+    decline: +clamp(rng.normal(1, K.declineSd), K.declineRange[0], K.declineRange[1]).toFixed(2),
+  };
+}
+
 const from50 = (v: number) => v - 50;
 
 /** Peak age for this player: his position's, moved by his curve. */
-export function peakAgeOf(p: Player): number {
-  return CONFIG.peakAge[p.pos] + p.dev.peak;
+export function peakAgeOf(sport: Sport, p: Player): number {
+  return sport.peakAge[p.pos] + p.dev.peak;
 }
 
 /** Late bloomers hang on a little longer; early bloomers leave a little sooner. */
-export function retireAgeOf(p: Player): number {
-  return CONFIG.retireAge[p.pos] + p.dev.peak * K.retireAgePerPeak;
+export function retireAgeOf(sport: Sport, p: Player): number {
+  return sport.retireAge[p.pos] + p.dev.peak * K.retireAgePerPeak;
 }
 
 /** Tough players come back sooner from multi-week injuries. */
@@ -92,10 +121,11 @@ export interface TeamLeaders {
 export function teamLeaders(l: League, teamId: number): TeamLeaders {
   const t = l.teams[teamId];
   if (!t) return { best: null, second: null };
+  const sp = sportOf(l);
   const top = (skip: Player | null) => {
     let leader: Player | null = null;
     for (const pos in t.depth)
-      for (const id of t.depth[pos as keyof typeof t.depth].slice(0, CONFIG.starters[pos as keyof typeof CONFIG.starters])) {
+      for (const id of t.depth[pos as keyof typeof t.depth].slice(0, sp.starters[pos as keyof typeof sp.starters])) {
         const v = l.players[id];
         if (v && v.id !== skip?.id && (!leader || v.traits.leadership > leader.traits.leadership)) leader = v;
       }
@@ -132,7 +162,7 @@ export function perceivedDev(l: League, teamId: number, p: Player): DevRead | nu
   const peak = p.dev.peak + K.devSd.peak * blur * hashNormal(l.seed, teamId, p.id, 'dev-peak');
   const growth = p.dev.growth + K.devSd.growth * blur * hashNormal(l.seed, teamId, p.id, 'dev-growth');
   const decline = p.dev.decline + K.devSd.decline * blur * hashNormal(l.seed, teamId, p.id, 'dev-decline');
-  const mid = CONFIG.peakAge[p.pos] + peak;
+  const mid = sportOf(l).peakAge[p.pos] + peak;
   const half = Math.max(1, Math.round(blur));
   const notes: DevRead['notes'] = [];
   const R = K.devRead;

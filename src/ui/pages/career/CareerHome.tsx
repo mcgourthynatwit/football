@@ -9,7 +9,7 @@ import { CONFIG } from '../../../engine/config/balance';
 import { perceivedAttr } from '../../../engine/perception';
 import { letterGrade } from '../../../engine/ratings';
 import { computeStandings, recordStr } from '../../../engine/season/standings';
-import { readQuality } from '../../../engine/sim/moments';
+import { readQuality } from '../../../sports/football/match/moments';
 import type { League } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
 import { Grade, TeamSwatch } from '../../components/bits';
@@ -18,6 +18,7 @@ import { Icon } from '../../icons';
 import { DepthTable, roomNote } from './CareerDepth';
 import { FitBadge } from '../../components/Staff';
 import { archetypeEst, gradeTone, money, ovrEst, potEst, teamName, viewer } from '../../view';
+import { football } from '../../../sports/football';
 
 const K = CONFIG.career;
 const GROUPS: [ActivityGroup, string][] = [
@@ -35,7 +36,7 @@ export function depthStatus(l: League): { text: string; tone: 'good' | 'warn' | 
   if (p.injury && p.injury.weeks > 0) return { text: `Injured: ${p.injury.desc}, ~${p.injury.weeks} wk`, tone: 'bad' };
   if (p.suspension > 0) return { text: `Suspended ${p.suspension} game${p.suspension === 1 ? '' : 's'}`, tone: 'bad' };
   const i = l.teams[tid]!.depth[p.pos].indexOf(p.id);
-  if (i >= 0 && i < CONFIG.starters[p.pos]) return { text: 'Starter', tone: 'good' };
+  if (i >= 0 && i < football.starters[p.pos]) return { text: 'Starter', tone: 'good' };
   return { text: `${p.pos}${i + 1} on the depth chart`, tone: 'warn' };
 }
 

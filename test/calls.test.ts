@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
 import { testLeague } from './fixtures';
-import { buildSimTeam } from '../src/engine/sim/build';
-import { DEF_CALLS, OFF_CALLS } from '../src/engine/sim/calls';
-import { GameSim } from '../src/engine/sim/game';
-import { winProb } from '../src/engine/sim/wp';
+import { buildSimTeam } from '../src/sports/football/match/build';
+import { DEF_CALLS, OFF_CALLS } from '../src/sports/football/match/calls';
+import { GameSim } from '../src/sports/football/match/game';
+import { winProb } from '../src/sports/football/match/wp';
 
 const lg = testLeague('calls');
 

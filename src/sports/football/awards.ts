@@ -1,5 +1,5 @@
-import type { League, Player, StatLine } from '../types';
-import { computeStandings } from './standings';
+import type { League, Player, StatLine } from '../../engine/types';
+import { computeStandings } from '../../engine/season/standings';
 
 export function offenseScore(s: StatLine): number {
   return s.py / 25 + s.ptd * 4 - s.pint * 2.5 + s.ry / 10 + s.rtd * 6 + s.recy / 10 + s.rectd * 6 - s.fum * 2;

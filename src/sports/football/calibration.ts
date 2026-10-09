@@ -1,10 +1,10 @@
 // Headless calibration: sim many games and compare to real-league statistical bands.
-import { trueStrength } from '../ai/depth';
-import { Rng } from '../core/rng';
-import { generateLeague } from '../gen/league';
-import type { League } from '../types';
-import { buildSimTeam, gameWeather } from './build';
-import { GameSim } from './game';
+import { trueStrength } from '../../engine/ai/depth';
+import { Rng } from '../../engine/core/rng';
+import { generateLeague } from '../../engine/gen/league';
+import type { League } from '../../engine/types';
+import { buildSimTeam, gameWeather } from './match/build';
+import { GameSim } from './match/game';
 
 export interface Band {
   key: string;

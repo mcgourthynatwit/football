@@ -7,11 +7,11 @@ import { testLeague } from '../../../test/fixtures';
 import { moodReport } from '../morale';
 import { progressPlayer } from '../offseason/progression';
 import { posOverall } from '../ratings';
-import { buildSimTeam } from '../sim/build';
-import { GameSim } from '../sim/game';
+import { buildSimTeam } from '../../sports/football/match/build';
+import { GameSim } from '../../sports/football/match/game';
 import { NO_USER, STAFF_ROLES, type League, type Player } from '../types';
 import { advanceStaffYear, ensureStaff, generateStaff } from './carousel';
-import { COACH_ARCHETYPES, DEF_SCHEMES, OFF_SCHEMES, schemeFit } from './defs';
+import { COACH_ARCHETYPES, DEF_SCHEMES, OFF_SCHEMES, schemeFit } from '../../sports/football/staff-defs';
 import {
   applyFire,
   applyHire,
@@ -28,6 +28,7 @@ import {
   staffPool,
   staffRankings,
 } from './staff';
+import { football } from '../../sports/football';
 
 const fresh = (seed: string) => testLeague(seed, 'T', { priorSeason: false });
 
@@ -98,7 +99,7 @@ describe('coaching staff generation', () => {
   it('every scheme has fits, and every fit names a real player archetype', () => {
     const ids = new Set<string>();
     const l = fresh('staff-arch');
-    for (const p of Object.values(l.players)) ids.add(`${p.pos}:${archetypeOf(p.ratings, p.pos).id}`);
+    for (const p of Object.values(l.players)) ids.add(`${p.pos}:${archetypeOf(football, p.ratings, p.pos).id}`);
     for (const s of [...OFF_SCHEMES, ...DEF_SCHEMES]) {
       expect(Object.keys(s.fits).length).toBeGreaterThan(0);
       for (const [pos, list] of Object.entries({ ...s.fits })) for (const a of list ?? []) expect(ids.has(`${pos}:${a}`), `${s.id} ${pos}:${a}`).toBe(true);
@@ -189,7 +190,7 @@ describe('coaching and development', () => {
       let sum = 0;
       for (const p of youngsters(l)) {
         const c = structuredClone(p) as Player;
-        sum += progressPlayer(c, new Rng('dev').fork(p.id), 10, { edge, fit });
+        sum += progressPlayer(football, c, new Rng('dev').fork(p.id), 10, { edge, fit });
       }
       return sum / youngsters(l).length;
     };
@@ -217,7 +218,7 @@ describe('coaching and development', () => {
     setUserTeam(l, 0);
     const oc = staffOf(l, 0, 'oc')!;
     const qb = l.players[l.teams[0]!.depth.QB[0]!]!;
-    const arch = archetypeOf(qb.ratings, 'QB').id;
+    const arch = archetypeOf(football, qb.ratings, 'QB').id;
     const scheme = OFF_SCHEMES.find((s) => s.misfits.QB?.includes(arch));
     if (!scheme) return; // well-rounded QBs fit nowhere badly
     oc.scheme = scheme.id;
@@ -268,8 +269,8 @@ describe('the coaching carousel', () => {
 
   it('regenerating staff leaves player ratings alone', () => {
     const l = fresh('staff-regen');
-    const ovr = Object.values(l.players).map((p) => posOverall(p.ratings, p.pos));
+    const ovr = Object.values(l.players).map((p) => posOverall(football, p.ratings, p.pos));
     generateStaff(l);
-    expect(Object.values(l.players).map((p) => posOverall(p.ratings, p.pos))).toEqual(ovr);
+    expect(Object.values(l.players).map((p) => posOverall(football, p.ratings, p.pos))).toEqual(ovr);
   });
 });

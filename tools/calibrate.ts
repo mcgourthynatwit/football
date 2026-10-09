@@ -1,4 +1,5 @@
-import { formatCalibration, runCalibration } from '../src/engine/sim/calibration';
+import '../src/sports';
+import { formatCalibration, runCalibration } from '../src/sports/football/calibration';
 
 const args = process.argv.slice(2);
 const gi = args.indexOf('--games');

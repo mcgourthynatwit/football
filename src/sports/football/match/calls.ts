@@ -1,6 +1,6 @@
 // Key-down play calls: the offense/defense call vocabulary, the matchup lookup, and the
 // one-line explanations shown after a called play. Tunables live in CONFIG.sim.calls.
-import { CONFIG } from '../config/balance';
+import { CONFIG } from '../../../engine/config/balance';
 
 export const OFF_CALLS = ['insideRun', 'outsideRun', 'quick', 'medium', 'deep', 'screen', 'playAction'] as const;
 export const DEF_CALLS = ['blitz', 'man', 'twoDeep', 'stackBox', 'spy'] as const;

@@ -4,12 +4,13 @@ import { invalidateCaches } from './core/cache';
 import { Rng } from './core/rng';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
-import { generateDraftClass } from './gen/players';
+import { generateDraftClass } from '../sports/football/gen';
 import { consensusBoard } from './offseason/draft';
 import { MEDIA } from './perception';
 import { projectedRound, projectionTier, scoutingNotes, tierFor } from './prospect-report';
-import { athleticScore } from './combine';
+import { athleticScore } from '../sports/football/combine';
 import { posOverall } from './ratings';
+import { football } from '../sports/football';
 
 describe('projection tiers', () => {
   it('are ordered best-first and cap specialists', () => {
@@ -38,7 +39,7 @@ describe('projection tiers', () => {
     for (let c = 0; c < classes; c++) {
       for (const p of Object.values(lg.players)) if (p.status === 'prospect') delete lg.players[p.id];
       invalidateCaches();
-      for (const p of generateDraftClass(new Rng(`tiers-${c}`), 1_000_000 + c * 1000)) lg.players[p.id] = p;
+      for (const p of generateDraftClass(football, new Rng(`tiers-${c}`), 1_000_000 + c * 1000)) lg.players[p.id] = p;
       consensusBoard(lg).forEach((p, i) => {
         const t = projectionTier(lg, MEDIA, p);
         byTier.set(t.id, [...(byTier.get(t.id) ?? []), p.potential]);
@@ -81,8 +82,8 @@ describe('projection tiers', () => {
     const lg = testLeague('lifetime', 'x', { priorSeason: false });
     let phenom = null;
     for (let c = 0; c < 400 && !phenom; c++) {
-      const cls = generateDraftClass(new Rng(`life-${c}`), 2_000_000 + c * 1000);
-      if (cls[0]!.potential >= CONFIG.gen.phenomPot && cls[0]!.age === 21 && posOverall(cls[0]!.ratings, cls[0]!.pos) >= CONFIG.gen.phenomOvr[0]) {
+      const cls = generateDraftClass(football, new Rng(`life-${c}`), 2_000_000 + c * 1000);
+      if (cls[0]!.potential >= CONFIG.gen.phenomPot && cls[0]!.age === 21 && posOverall(football, cls[0]!.ratings, cls[0]!.pos) >= CONFIG.gen.phenomOvr[0]) {
         phenom = cls;
         for (const p of cls) lg.players[p.id] = p;
       }

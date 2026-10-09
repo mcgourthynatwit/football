@@ -9,6 +9,7 @@ import { NO_USER, type League } from '../types';
 import { ACTIVITIES, activityBlock, applyActivity, applyTraining } from './activities';
 import { acceptOffer, advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie, simCareer, startCareer } from './career';
 import { adjustCeiling, careerPlayer } from './state';
+import { football } from '../../sports/football';
 
 const K = CONFIG.career;
 
@@ -54,7 +55,7 @@ describe('player career', () => {
     const star = createRookie(base, { first: 'Sam', last: 'Rivers', pos: 'RB', archetype: 'power', stock: 'lifetime' });
     expect(star.draft?.pick).toBe(1);
     expect(star.potential).toBe(99);
-    expect(posOverall(star.ratings, 'RB')).toBeGreaterThanOrEqual(K.stock.lifetime.ovr[0] - 2);
+    expect(posOverall(football, star.ratings, 'RB')).toBeGreaterThanOrEqual(K.stock.lifetime.ovr[0] - 2);
     expect(star.ratings.spd).toBeGreaterThan(day2.ratings.spd);
     expect(star.forty).toBeLessThan(day2.forty);
     expect(base.career!.fame).toBe(K.rookieStartFame.lifetime);
@@ -99,7 +100,7 @@ describe('player career', () => {
     let total = first;
     for (let i = 0; i < 20; i++) total += applyTraining(l, p, ['spd']);
     expect(total).toBeCloseTo(K.train.seasonCap, 6);
-    p.potential = posOverall(p.ratings, p.pos) - K.train.ceilingOverPot; // at the ceiling
+    p.potential = posOverall(football, p.ratings, p.pos) - K.train.ceilingOverPot; // at the ceiling
     expect(applyTraining(l, p, ['agi'])).toBe(0);
   });
 
@@ -165,7 +166,7 @@ describe('player career', () => {
     expect(adjustCeiling(l, 100)).toBeCloseTo(K.ceiling.lifetimeCap - K.ceiling.program, 6);
     expect(adjustCeiling(l, 1)).toBe(0); // cap reached
     expect(adjustCeiling(l, K.ceiling.incident)).toBeLessThan(0); // wasting it still counts
-    p.age = CONFIG.peakAge[p.pos];
+    p.age = football.peakAge[p.pos];
     const before = p.potential;
     expect(adjustCeiling(l, 2)).toBe(0);
     expect(p.potential).toBe(before);

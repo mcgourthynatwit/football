@@ -1,7 +1,8 @@
 import { CONFIG } from '../config/balance';
 import { rosterChanged } from '../contracts';
 import { clamp, sigmoid, type Rng } from '../core/rng';
-import { keyAttrs, PHYSICAL, posOverall } from '../ratings';
+import { keyAttrs, posOverall } from '../ratings';
+import type { Sport } from '../sport';
 import { competeDev, peakAgeOf, retireAgeOf } from '../makeup';
 import type { League, Player } from '../types';
 
@@ -15,9 +16,9 @@ export interface DevCoaching {
 }
 
 /** Annual development along his hidden curve (peak age, growth, decline). `mentor` is extra growth rate from a veteran leader. Returns the change in overall. */
-export function progressPlayer(p: Player, rng: Rng, gamesPlayed: number, coaching: DevCoaching = { edge: 0, fit: 0 }, mentor = 0): number {
-  const before = posOverall(p.ratings, p.pos);
-  const peak = peakAgeOf(p);
+export function progressPlayer(sport: Sport, p: Player, rng: Rng, gamesPlayed: number, coaching: DevCoaching = { edge: 0, fit: 0 }, mentor = 0): number {
+  const before = posOverall(sport, p.ratings, p.pos);
+  const peak = peakAgeOf(sport, p);
   let delta: number;
   let declining = false;
   if (p.age < peak) {
@@ -43,22 +44,22 @@ export function progressPlayer(p: Player, rng: Rng, gamesPlayed: number, coachin
       SD.fitVet * coaching.fit +
       competeDev(p);
   }
-  for (const a of keyAttrs(p.pos)) {
-    const mult = declining && PHYSICAL.includes(a) ? D.physicalDeclineMult : 1;
+  for (const a of keyAttrs(sport, p.pos)) {
+    const mult = declining && sport.physical.includes(a) ? D.physicalDeclineMult : 1;
     p.ratings[a] = clamp(p.ratings[a] + delta * mult + rng.normal(0, D.attrNoise), D.ratingMin, D.ratingMax);
   }
-  if (declining) for (const a of PHYSICAL) if (!keyAttrs(p.pos).includes(a)) p.ratings[a] = clamp(p.ratings[a] + delta, D.ratingMin, D.ratingMax);
-  const after = posOverall(p.ratings, p.pos);
+  if (declining) for (const a of sport.physical) if (!keyAttrs(sport, p.pos).includes(a)) p.ratings[a] = clamp(p.ratings[a] + delta, D.ratingMin, D.ratingMax);
+  const after = posOverall(sport, p.ratings, p.pos);
   if (p.age + 1 >= peak) p.potential = after;
   else p.potential = clamp(p.potential + rng.normal(0, D.potentialNoise), after, D.ratingMax);
   return after - before;
 }
 
-export function retirementChance(p: Player): number {
+export function retirementChance(sport: Sport, p: Player): number {
   const R = CONFIG.retire;
   if (p.age >= R.forcedAge) return 1;
-  const ovr = posOverall(p.ratings, p.pos);
-  let x = (p.age - retireAgeOf(p)) * R.ageK + (R.ovrPivot - ovr) / R.ovrPer + R.base;
+  const ovr = posOverall(sport, p.ratings, p.pos);
+  let x = (p.age - retireAgeOf(sport, p)) * R.ageK + (R.ovrPivot - ovr) / R.ovrPer + R.base;
   if (p.status === 'fa') x += R.faBump;
   if (p.injury && p.injury.weeks >= R.injuryWeeks && p.age >= R.injuryAge) x += R.injuryBump;
   return sigmoid(x);

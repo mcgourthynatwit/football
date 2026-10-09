@@ -3,7 +3,8 @@
 import { CONFIG } from '../config/balance';
 import { capHit, teamPlayers } from '../contracts';
 import { perceivedOverall, perceivedPotential, type Estimate } from '../perception';
-import { POSITIONS, type League, type Player, type Pos } from '../types';
+import type { League, Player, Pos } from '../types';
+import { isSpecialist, sportOf } from '../sport';
 
 export type Tier = 'strength' | 'solid' | 'weak' | 'critical';
 
@@ -29,10 +30,10 @@ const REPLACEMENT = 48; // what an empty starting slot plays like
 /** Expected overall next season from the viewer's estimates and typical aging (no randomness). */
 export function projectedNext(l: League, viewer: number, p: Player): number {
   const est = perceivedOverall(l, viewer, p).mean;
-  const peak = CONFIG.peakAge[p.pos];
+  const peak = sportOf(l).peakAge[p.pos];
   const D = CONFIG.dev;
   if (p.age < peak) return est + Math.max(0, perceivedPotential(l, viewer, p).mean - est) * D.growthRate;
-  if (p.age <= peak + 2) return est - 0.3;
+  if (p.age <= peak + D.plateauYears) return est + D.plateauDrift;
   return est - (D.declineBase + D.declinePerYear * (p.age - peak - 2));
 }
 
@@ -60,14 +61,16 @@ export function teamOutlook(l: League, teamId: number, viewer = teamId): PosOutl
     const m = byTeamPos.get(p.teamId)!;
     m.set(p.pos, [...(m.get(p.pos) ?? []), p]);
   }
+  const sp = sportOf(l);
+  const O = CONFIG.outlook;
   const leagueAvg = (tid: number, pos: Pos) => {
-    const n = CONFIG.starters[pos];
+    const n = sp.starters[pos];
     return avgEstimate(bestN(l, viewer, byTeamPos.get(tid)!.get(pos) ?? [], n).map((x) => x.e), n).mean;
   };
 
   const mine = teamPlayers(l, teamId);
-  return POSITIONS.map((pos) => {
-    const n = CONFIG.starters[pos];
+  return sp.positions.map((pos) => {
+    const n = sp.starters[pos];
     const group = mine.filter((p) => p.pos === pos);
     const ranked = bestN(l, viewer, group, group.length);
     const starters = ranked.slice(0, n);
@@ -92,15 +95,15 @@ export function teamOutlook(l: League, teamId: number, viewer = teamId): PosOutl
     const nextGrade = nextVals.reduce((s, v) => s + v, 0) / n;
     const delta = nextGrade - starterGrade.mean;
 
-    const tier: Tier = rank <= 8 ? 'strength' : rank <= 20 ? 'solid' : rank <= 27 ? 'weak' : 'critical';
+    const tier: Tier = rank <= O.tiers.strength ? 'strength' : rank <= O.tiers.solid ? 'solid' : rank <= O.tiers.weak ? 'weak' : 'critical';
     const risks: string[] = [];
     if (expiring) risks.push(`${expiring} starter${expiring > 1 ? 's' : ''} expiring`);
-    if (starters.length && avgAge >= CONFIG.peakAge[pos] + 2) risks.push(`Aging (avg ${avgAge.toFixed(1)})`);
-    if (delta <= -3) risks.push(`Projected drop of ${Math.round(-delta)}`);
-    const want = CONFIG.rosterTemplate[pos];
+    if (starters.length && avgAge >= sp.peakAge[pos] + CONFIG.dev.plateauYears) risks.push(`Aging (avg ${avgAge.toFixed(1)})`);
+    if (delta <= -O.dropAlert) risks.push(`Projected drop of ${Math.round(-delta)}`);
+    const want = sp.rosterTemplate[pos];
     if (group.length < n) risks.push(`Missing starter${n - group.length > 1 ? 's' : ''}`);
     else if (group.length < want - 1) risks.push(`Thin depth (${group.length}/${want})`);
-    if (group.length >= n && pos !== 'K' && pos !== 'P' && (!backup || backup.e.mean < starterGrade.mean - 14)) risks.push('No reliable backup');
+    if (group.length >= n && !isSpecialist(sp, pos) && (!backup || backup.e.mean < starterGrade.mean - O.backupGap)) risks.push('No reliable backup');
 
     return {
       pos,
@@ -122,11 +125,13 @@ export function teamOutlook(l: League, teamId: number, viewer = teamId): PosOutl
 }
 
 /** Positions ranked by need (worst league rank, weighted by how much the position matters). */
-export function biggestNeeds(o: PosOutlook[], horizon: 'now' | 'next', k = 3): PosOutlook[] {
-  const weight: Record<Pos, number> = { QB: 1.6, RB: 0.7, WR: 1, TE: 0.8, OT: 1, IOL: 0.85, EDGE: 1.1, DT: 0.9, LB: 0.75, CB: 1, S: 0.8, K: 0.3, P: 0.25 };
-  const score = (x: PosOutlook) => (horizon === 'now' ? (x.rank / 32) * weight[x.pos] : (-x.delta / 10 + x.rank / 32 + x.expiring * 0.25) * weight[x.pos]);
+export function biggestNeeds(l: League, o: PosOutlook[], horizon: 'now' | 'next', k = 3): PosOutlook[] {
+  const weight = sportOf(l).needWeight;
+  const n = l.teams.length;
+  const O = CONFIG.outlook;
+  const score = (x: PosOutlook) => (horizon === 'now' ? (x.rank / n) * weight[x.pos] : (-x.delta / O.nextDeltaPer + x.rank / n + x.expiring * O.nextExpiring) * weight[x.pos]);
   return [...o]
-    .filter((x) => (horizon === 'now' ? x.rank > 12 : x.delta < -1 || x.expiring > 0))
+    .filter((x) => (horizon === 'now' ? x.rank > O.needRank : x.delta < O.nextDelta || x.expiring > 0))
     .sort((a, b) => score(b) - score(a))
     .slice(0, k);
 }

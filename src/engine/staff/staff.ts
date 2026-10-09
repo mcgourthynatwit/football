@@ -8,9 +8,10 @@ import { clamp, hashNormal } from '../core/rng';
 import { facilityDevEdge, facilityFaAppeal } from '../owner/hooks';
 import { scoutPayroll } from '../scouts';
 import { letterGrade } from '../ratings';
-import { POSITIONS, STAFF_ROLES, type League, type Player, type Pos, type Staffer, type StaffRole } from '../types';
-import { coachArchetype, POS_COACH, roleGroup, schemeById, schemeFit, sideOf, type Fit, type Scheme, type Side } from './defs';
+import { STAFF_ROLES, type League, type Player, type Pos, type Staffer, type StaffRole } from '../types';
+import { coachArchetype, POS_COACH, roleGroup, schemeById, schemeFit, sideOf, type Fit, type Scheme, type Side } from '../../sports/football/staff-defs';
 import { addNews } from '../news';
+import { sportOf, type Sport } from '../sport';
 
 const S = CONFIG.staff;
 const READ = CONFIG.perception.readRange;
@@ -77,8 +78,6 @@ export function coachRating(l: League, s: Staffer, as: StaffRole = s.role): numb
   return Math.round(reputation(l, s, as));
 }
 
-/** Weights of each chair in a staff's overall (sums to 1). */
-
 function staffScore(l: League, teamId: number): number {
   let sum = 0;
   for (const r of STAFF_ROLES) {
@@ -137,11 +136,11 @@ export function schemeFor(l: League, teamId: number | null, pos: Pos): Scheme | 
 
 /** Truth fit of a player in a team's scheme (engine use; the UI reads fits through perceived archetypes). */
 export function playerFit(l: League, p: Player, teamId: number | null = p.teamId): Fit {
-  return fitInScheme(p, schemeFor(l, teamId, p.pos));
+  return fitInScheme(sportOf(l), p, schemeFor(l, teamId, p.pos));
 }
 
-export function fitInScheme(p: Player, scheme: Scheme | null): Fit {
-  return scheme ? schemeFit(scheme, p.pos, archetypeOf(p.ratings, p.pos).id) : 0;
+export function fitInScheme(sport: Sport, p: Player, scheme: Scheme | null): Fit {
+  return scheme ? schemeFit(scheme, p.pos, archetypeOf(sport, p.ratings, p.pos).id) : 0;
 }
 
 type Effects = NonNullable<(typeof S.effects)[string]>;
@@ -174,6 +173,7 @@ registerCache('staff-norms', () => (normsCache = new WeakMap()));
 function leagueNorms(l: League): Norms {
   const hit = normsCache.get(l);
   if (hit) return hit;
+  const sp = sportOf(l);
   const sum: SimCoaching = { pass: 0, run: 0, protect: 0, passD: 0, runD: 0, rush: 0, discipline: 0 };
   const fit: Partial<Record<Pos, number>> = {};
   const nFit: Partial<Record<Pos, number>> = {};
@@ -181,19 +181,19 @@ function leagueNorms(l: League): Norms {
     const c = rawCoaching(l, t.id);
     for (const k of Object.keys(sum) as (keyof SimCoaching)[]) sum[k] += c[k] / l.teams.length;
     const schemes = teamSchemes(l, t.id);
-    for (const pos of POSITIONS) {
+    for (const pos of sp.positions) {
       const side = sideOf(pos);
       if (!side) continue;
       const scheme = side === 'off' ? schemes.off : schemes.def;
-      for (const id of t.depth[pos].slice(0, CONFIG.starters[pos])) {
+      for (const id of t.depth[pos].slice(0, sp.starters[pos])) {
         const p = l.players[id];
         if (!p) continue;
-        fit[pos] = (fit[pos] ?? 0) + rawFitBonus(fitInScheme(p, scheme));
+        fit[pos] = (fit[pos] ?? 0) + rawFitBonus(fitInScheme(sp, p, scheme));
         nFit[pos] = (nFit[pos] ?? 0) + 1;
       }
     }
   }
-  for (const pos of POSITIONS) if (nFit[pos]) fit[pos] = fit[pos]! / nFit[pos]!;
+  for (const pos of sp.positions) if (nFit[pos]) fit[pos] = fit[pos]! / nFit[pos]!;
   const norms: Norms = { coaching: sum, fit };
   normsCache.set(l, norms);
   return norms;

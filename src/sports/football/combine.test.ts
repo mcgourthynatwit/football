@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { athleticScore, DRILLS, drillPercentile, drillValue } from './combine';
-import { testLeague } from '../../test/fixtures';
+import { testLeague } from '../../../test/fixtures';
 
 describe('combine', () => {
   const lg = testLeague('combine', 'x', { priorSeason: false });

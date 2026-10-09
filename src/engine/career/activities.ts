@@ -9,6 +9,7 @@ import { minSalary, posOverall } from '../ratings';
 import type { Attr, League, Player } from '../types';
 import { trainingMult } from '../staff/staff';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
+import { sportOf } from '../sport';
 
 const K = CONFIG.career;
 const T = K.train;
@@ -44,7 +45,8 @@ const WEIGHTS: Record<string, Attr[]> = { QB: ['str', 'thp'], RB: ['str', 'btk']
  */
 export function applyTraining(l: League, p: Player, attrs: readonly Attr[], scale = 1): number {
   const c = l.career!;
-  const room = Math.max(0, p.potential + T.ceilingOverPot - posOverall(p.ratings, p.pos));
+  const sp = sportOf(l);
+  const room = Math.max(0, p.potential + T.ceilingOverPot - posOverall(sp, p.ratings, p.pos));
   const coaching = l.staff ? trainingMult(l, p) : 1;
   const base = T.rate * Math.pow(room / 10, T.roomExp) * scale * coaching * (c.owned.includes('gym') ? T.gymMult : 1);
   let total = 0;
@@ -57,7 +59,7 @@ export function applyTraining(l: League, p: Player, attrs: readonly Attr[], scal
     c.trend[a] = (c.trend[a] ?? 0) + g;
     total += g;
   }
-  p.potential = Math.max(p.potential, posOverall(p.ratings, p.pos));
+  p.potential = Math.max(p.potential, posOverall(sp, p.ratings, p.pos));
   return attrs.length ? total / attrs.length : 0;
 }
 
@@ -196,7 +198,7 @@ export const ACTIVITIES: Activity[] = [
     blocked: (l, p) =>
       l.phase === 'regular' || l.phase === 'playoffs'
         ? 'Offseason only'
-        : p.age + 1 >= CONFIG.peakAge[p.pos]
+        : p.age + 1 >= sportOf(l).peakAge[p.pos]
           ? 'Past the age it helps'
           : l.career!.programYear === offseasonYear(l)
             ? 'Done this offseason'

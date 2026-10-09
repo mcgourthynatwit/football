@@ -1,5 +1,5 @@
 // Combine results: exact, public measurables with where each ranks at the player's position.
-import { athleticScore, DRILLS, drillPercentile, drillValue, type DrillKey } from '../../engine/combine';
+import { athleticScore, DRILLS, drillPercentile, drillValue, type DrillKey } from '../../sports/football/combine';
 import type { League, Player } from '../../engine/types';
 import { cx } from './ui';
 

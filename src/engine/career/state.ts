@@ -5,6 +5,7 @@ import { clamp } from '../core/rng';
 import { applyMoraleChange } from '../morale';
 import { posOverall } from '../ratings';
 import type { Career, CareerLogEntry, League, Player } from '../types';
+import { sportOf } from '../sport';
 
 const K = CONFIG.career;
 
@@ -45,11 +46,11 @@ export function careerLog(l: League, text: string, icon: string, tone?: CareerLo
 export function adjustCeiling(l: League, delta: number): number {
   const c = l.career;
   const p = careerPlayer(l);
-  if (!c || !p || p.age + 1 >= CONFIG.peakAge[p.pos]) return 0;
+  if (!c || !p || p.age + 1 >= sportOf(l).peakAge[p.pos]) return 0;
   const C = K.ceiling;
   const d = delta > 0 ? Math.min(delta, Math.max(0, C.lifetimeCap - (c.ceilingGain ?? 0))) : delta;
   const before = p.potential;
-  p.potential = clamp(p.potential + d, posOverall(p.ratings, p.pos), 99);
+  p.potential = clamp(p.potential + d, posOverall(sportOf(l), p.ratings, p.pos), CONFIG.dev.ratingMax);
   const applied = p.potential - before;
   if (applied > 0) c.ceilingGain = (c.ceilingGain ?? 0) + applied;
   return applied;

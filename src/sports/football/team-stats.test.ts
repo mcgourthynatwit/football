@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { setUserTeam } from '../gen/league';
+import { setUserTeam } from '../../engine/gen/league';
 import { testLeague } from '../../../test/fixtures';
-import { advance, simWeek } from './flow';
-import { computeStandings } from './standings';
+import { advance, simWeek } from '../../engine/season/flow';
+import { computeStandings } from '../../engine/season/standings';
 import { teamGames, teamPlayerLines, teamTotals } from './team-stats';
 
 describe('team stats', () => {

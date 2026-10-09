@@ -12,13 +12,14 @@ import { faAppeal } from '../staff/staff';
 import { careerDepthBonus, isCareerPlayer } from '../career/hooks';
 import { addNews } from '../news';
 import { fmtM } from '../format';
+import { isSpecialist, sportOf } from '../sport';
 
 export function askingAav(league: League, p: Player): number {
   const e = perceivedOverall(league, MEDIA, p).mean;
   const M = CONFIG.market;
   const pot = p.age <= M.askUpsideMaxAge ? perceivedPotential(league, MEDIA, p).mean : e;
   const eff = e + Math.max(0, pot - e) * M.askUpside;
-  let v = marketValue(eff, p.pos, p.age, p.experience);
+  let v = marketValue(sportOf(league), eff, p.pos, p.age, p.experience);
   if (p.morale < M.unhappyAskMorale) v *= M.unhappyAskMult;
   return Math.max(minSalary(p.experience), Math.round(v / M.askRound) * M.askRound);
 }
@@ -61,7 +62,7 @@ function roleScore(league: League, team: Team, p: Player): number {
     .filter((x) => x.pos === p.pos && x.id !== p.id)
     .map((x) => perceivedOverall(league, team.id, x).mean)
     .sort((a, b) => b - a);
-  const slots = CONFIG.starters[p.pos];
+  const slots = sportOf(league).starters[p.pos];
   const better = others.filter((o) => o > mine).length;
   const R = CONFIG.fa.role;
   return better < slots ? R.starter : better < slots + 1 ? R.next : R.depth;
@@ -87,14 +88,15 @@ export function reservation(day: number): number {
 
 function positionNeed(league: League, team: Team, pos: Pos): number {
   const players = teamPlayers(league, team.id).filter((p) => p.pos === pos);
-  const want = CONFIG.rosterTemplate[pos];
+  const sp = sportOf(league);
+  const want = sp.rosterTemplate[pos];
   const countNeed = Math.max(0, want - players.length);
   const starterQuality = players
     .map((p) => perceivedOverall(league, team.id, p).mean)
     .sort((a, b) => b - a)
-    .slice(0, CONFIG.starters[pos]);
+    .slice(0, sp.starters[pos]);
   const N = CONFIG.needs.fa;
-  const weakest = starterQuality.length < CONFIG.starters[pos] ? N.emptySlot : starterQuality[starterQuality.length - 1]!;
+  const weakest = starterQuality.length < sp.starters[pos] ? N.emptySlot : starterQuality[starterQuality.length - 1]!;
   return countNeed * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
@@ -176,9 +178,10 @@ export function resolveOffers(league: League, day: number): string[] {
 
 /** Fill thin rosters with minimum-salary free agents. */
 export function aiFillRoster(league: League, team: Team, target: number) {
+  const sp = sportOf(league);
   const fas = Object.values(league.players)
     .filter((p) => p.status === 'fa')
-    .sort((a, b) => posOverall(b.ratings, b.pos) - posOverall(a.ratings, a.pos));
+    .sort((a, b) => posOverall(sp, b.ratings, b.pos) - posOverall(sp, a.ratings, a.pos));
   let n = teamPlayers(league, team.id).length;
   const counts = new Map<Pos, number>();
   for (const p of teamPlayers(league, team.id)) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
@@ -187,8 +190,8 @@ export function aiFillRoster(league: League, team: Team, target: number) {
     for (const p of fas) {
       if (n >= target) break;
       if (p.status !== 'fa') continue;
-      if (pass === 0 && (counts.get(p.pos) ?? 0) >= CONFIG.rosterTemplate[p.pos]) continue;
-      if (pass === 1 && (p.pos === 'K' || p.pos === 'P') && (counts.get(p.pos) ?? 0) >= 1) continue;
+      if (pass === 0 && (counts.get(p.pos) ?? 0) >= sp.rosterTemplate[p.pos]) continue;
+      if (pass === 1 && isSpecialist(sp, p.pos) && (counts.get(p.pos) ?? 0) >= 1) continue;
       const aav = minSalary(p.experience);
       if (capSpace(league, team) < aav) break;
       signPlayer(league, p, team.id, aav, 1);
@@ -207,6 +210,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
   const counts = new Map<Pos, number>();
   for (const p of roster) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
   const R = CONFIG.aiRoster;
+  const sp = sportOf(league);
   const scored = roster
     .map((p) => {
       const e = perceivedOverall(league, team.id, p).mean;
@@ -219,7 +223,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
   for (const { p } of scored) {
     if (n <= max) break;
     const c = counts.get(p.pos) ?? 0;
-    const minKeep = Math.max(1, CONFIG.starters[p.pos] + (p.pos === 'K' || p.pos === 'P' ? 0 : R.keepExtra));
+    const minKeep = Math.max(1, sp.starters[p.pos] + (isSpecialist(sp, p.pos) ? 0 : R.keepExtra));
     if (c <= minKeep) continue;
     counts.set(p.pos, c - 1);
     const t = league.teams[p.teamId!]!;
@@ -258,7 +262,7 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
   for (const { p } of cands) {
     if (capSpace(league, team) >= reserve) break;
     const c = counts.get(p.pos) ?? 0;
-    if (c <= CONFIG.starters[p.pos]) continue;
+    if (c <= sportOf(league).starters[p.pos]) continue;
     counts.set(p.pos, c - 1);
     team.deadCap += p.contract!.proration * p.contract!.yearsLeft;
     p.teamId = null;

@@ -4,7 +4,7 @@
 // carousel, and he follows the user to a new job.
 import { CONFIG } from '../config/balance';
 import type { League, Staffer } from '../types';
-import { COACH_ARCHETYPES, coachArchetype, DEF_SCHEMES, OFF_SCHEMES, schemeById } from './defs';
+import { COACH_ARCHETYPES, coachArchetype, DEF_SCHEMES, OFF_SCHEMES, schemeById } from '../../sports/football/staff-defs';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
 import { addNews } from '../news';
 

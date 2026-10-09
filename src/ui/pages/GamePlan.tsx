@@ -1,13 +1,13 @@
 import { Lightbulb, RotateCcw } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
-import { aiPlan, defaultPlan } from '../../engine/ai/depth';
+import { aiPlan, defaultPlan } from '../../sports/football/plan';
 import { CONFIG } from '../../engine/config/balance';
 import { nextUserGame } from '../../engine/season/flow';
 import type { GamePlan, League, Team } from '../../engine/types';
 import { useLeague, useStore } from '../../store/store';
 import { Grade, PlayerLink, Pos } from '../components/bits';
 import { Badge, Button, Card, cx, PageHeader, Segmented, Switch } from '../components/ui';
-import { ROLE_SHORT, schemeById } from '../../engine/staff/defs';
+import { ROLE_SHORT, schemeById } from '../../sports/football/staff-defs';
 import { staffOf } from '../../engine/staff/staff';
 import { CoachGrade, CoachName, SchemeLabel } from '../components/Staff';
 import { ovrEst, pname, teamName } from '../view';

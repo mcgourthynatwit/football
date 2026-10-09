@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/core/rng';
 import { testLeague } from './fixtures';
-import { makeSchedule } from '../src/engine/season/schedule';
+import { makeSchedule } from '../src/sports/football/schedule';
 
 describe('schedule', () => {
   for (const seed of ['a', 'b', 'c']) {

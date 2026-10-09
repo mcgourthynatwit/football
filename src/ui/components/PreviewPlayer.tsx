@@ -3,11 +3,13 @@
 import { MEDIA, perceivedAttr, traitSignals } from '../../engine/perception';
 import { perceivedArchetype, projectionTier, scoutingNotes } from '../../engine/prospect-report';
 import { keyAttrs } from '../../engine/ratings';
-import { ATTR_LABELS, type League, type Player } from '../../engine/types';
+import { type League, type Player } from '../../engine/types';
 import { ovrEstAs, pname, POS_NAMES, potEstAs, teamName } from '../view';
 import { Grade, RangeBar, TeamSwatch, TierBadge } from './bits';
 import { Measurables } from './Combine';
 import { cx, Modal } from './ui';
+import { ATTR_LABELS } from '../../sports/football/keys';
+import { football } from '../../sports/football';
 
 export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player; as: number; onClose: () => void }) {
   const team = p.teamId !== null ? l.teams[p.teamId] : null;
@@ -85,7 +87,7 @@ export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player
         <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
           <div>
             <div className="flex flex-col gap-2.5">
-              {keyAttrs(p.pos).map((a) => (
+              {keyAttrs(football, p.pos).map((a) => (
                 <RangeBar key={a} label={ATTR_LABELS[a]} e={perceivedAttr(l, as, p, a)} />
               ))}
             </div>

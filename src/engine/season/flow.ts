@@ -1,5 +1,5 @@
 // The season/offseason state machine. Each advance() call moves the league one step.
-import { aiPlan, autoDepth, fixDepth, perceivedStrength } from '../ai/depth';
+import { autoDepth, fixDepth, perceivedStrength } from '../ai/depth';
 import { isCareerPlayer } from '../career/hooks';
 import { applyAiTrades, applyInjurySignings } from '../ai/moves';
 import { refreshTradeBlocks } from '../ai/tradeBlock';
@@ -8,7 +8,6 @@ import { invalidateCaches } from '../core/cache';
 import { Rng } from '../core/rng';
 import { activeRosterCount, capSpace, rosterChanged, teamPlayers } from '../contracts';
 import { adjust, autoResolveEvents, generateEvents } from '../events/events';
-import { generateDraftClass } from '../gen/players';
 import { finishDraft, runDraftUntilUser, setupDraft, draftDone } from '../offseason/draft';
 import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
 import { injuryWeeksFor, mentorGrowth } from '../makeup';
@@ -23,12 +22,13 @@ import { applyScoutYear, applyStaffClubScouts } from '../scouts';
 import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, isOwnerMode, openOwnerProjects, openOwnerYear } from '../owner/owner';
 import { clearPerceptionCache, MEDIA, perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
+import { sportOf } from '../sport';
 import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
-import { buildSimTeam, gameWeather } from '../sim/build';
-import { emptyLine, GameSim } from '../sim/game';
+import { buildSimTeam, gameWeather } from '../../sports/football/match/build';
+import { emptyLine, GameSim } from '../../sports/football/match/game';
 import { NO_USER, type Game, type League, type Player, type StatLine } from '../types';
-import { computeAwards } from './awards';
-import { makeSchedule } from './schedule';
+import { computeAwards } from '../../sports/football/awards';
+import { makeSchedule } from '../../sports/football/schedule';
 import { computeStandings, pct, playoffSeeds, rankTeams, recordStr } from './standings';
 import { addNews } from '../news';
 
@@ -192,7 +192,7 @@ function endWeek(l: League) {
       if (t.id === l.userTeamId) continue;
       if (activeRosterCount(l, t.id) < L.rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (L.rosterMax - activeRosterCount(l, t.id)));
       autoDepth(l, t);
-      if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = aiPlan(l, t);
+      if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
     }
     if (hasUser(l)) fixDepth(l, l.teams[l.userTeamId]!);
     advanceMorale(l);
@@ -438,6 +438,7 @@ export function stayOnJob(l: League) {
 /** seasonEnd → resign: retirements, development, contracts roll over. */
 function newLeagueYear(l: League) {
   const rng = rngFor(l, 'offseason', l.season);
+  const sp = sportOf(l);
   const prevSeason = l.season;
   // Retirements
   for (const id in l.players) {
@@ -445,8 +446,8 @@ function newLeagueYear(l: League) {
     if (p.status !== 'active' && p.status !== 'fa') continue;
     // The career player retires when the user says so (§13.2), or at the forced age.
     if (isCareerPlayer(l, p) && p.age < CONFIG.retire.forcedAge) continue;
-    if (rng.fork('ret', p.id).chance(retirementChance(p))) {
-      const notable = p.teamId === l.userTeamId || posOverall(p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
+    if (rng.fork('ret', p.id).chance(retirementChance(sp, p))) {
+      const notable = p.teamId === l.userTeamId || posOverall(sp, p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
       if (notable) news(l, `${p.pos} ${p.first} ${p.last} retires after ${p.experience} seasons.`, 'transaction', 'retire');
       retire(l, p);
     }
@@ -463,7 +464,7 @@ function newLeagueYear(l: League) {
     const gp = p.stats[prevSeason]?.gp ?? 0;
     // Extra growth rate: a veteran mentor, plus the club's training center (§14.3a).
     const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' ? facilityGrowth(l, p.teamId) : 0);
-    progressPlayer(p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
+    progressPlayer(sp, p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
     p.age++;
     if (p.status === 'active') {
       p.experience++;
@@ -579,7 +580,8 @@ export function preparePreseason(l: League) {
   }
   l.picks = l.picks.filter((p) => p.season > l.season - 1 || p.overall !== undefined).filter((p) => p.season >= l.season);
   // Next year's class so we can scout all season
-  const cls = generateDraftClass(rng.fork('class'), l.nextPlayerId, l.settings.draftStrength ?? 0);
+  const sp = sportOf(l);
+  const cls = sp.gen.draftClass(sp, rng.fork('class'), l.nextPlayerId, l.settings.draftStrength ?? 0);
   for (const p of cls) l.players[p.id] = p;
   rosterChanged(l);
   l.nextPlayerId += cls.length;
@@ -590,7 +592,7 @@ export function preparePreseason(l: League) {
     if (t.id === l.userTeamId) fixDepth(l, t);
     else {
       autoDepth(l, t);
-      t.plan = aiPlan(l, t);
+      t.plan = sportOf(l).plans.ai(l, t);
     }
   }
   updateTeamModes(l);
@@ -646,7 +648,7 @@ export function rosterLimitProblem(l: League): string | null {
 export function applyCutDown(l: League, t: League['teams'][number]) {
   aiTrimRoster(l, t, L.rosterMax);
   const cuts = aiCapCleanup(l, t);
-  if (cuts.some((p) => posOverall(p.ratings, p.pos) >= OFF.notableCutOvr))
+  if (cuts.some((p) => posOverall(sportOf(l), p.ratings, p.pos) >= OFF.notableCutOvr))
     news(
       l,
       `The ${t.name} release ${cuts
@@ -658,7 +660,7 @@ export function applyCutDown(l: League, t: League['teams'][number]) {
     );
   aiFillRoster(l, t, L.rosterMax);
   autoDepth(l, t);
-  t.plan = aiPlan(l, t);
+  t.plan = sportOf(l).plans.ai(l, t);
 }
 
 function beginRegularSeason(l: League): AdvanceResult {
@@ -679,7 +681,7 @@ function beginRegularSeason(l: League): AdvanceResult {
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'fa' || isCareerPlayer(l, p)) continue;
-    const ovr = posOverall(p.ratings, p.pos);
+    const ovr = posOverall(sportOf(l), p.ratings, p.pos);
     const R = OFF.faRetire;
     const chance = (p.age >= R.vetAge ? R.vetChance : R.baseChance) + (ovr < R.poorOvr ? R.poorChance : ovr < R.weakOvr ? R.weakChance : 0);
     if (rng.fork(p.id).chance(chance)) retire(l, p);

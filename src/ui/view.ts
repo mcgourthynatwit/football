@@ -5,12 +5,13 @@ import { moodLabel, moodReport, type MoodReport } from '../engine/morale';
 import { perceivedArchetype, projectionTier, scoutingNotes, type Note, type Tier } from '../engine/prospect-report';
 import type { Archetype } from '../engine/archetypes';
 import { perceivedDev, personas, type DevRead, type Persona } from '../engine/makeup';
-import { positionFits, suggestedMove, type PositionFit } from '../engine/position-change';
+import { positionFits, suggestedMove, type PositionFit } from '../sports/football/position-change';
 import { letterGrade, playerGradeOf } from '../engine/ratings';
-import { NO_USER, POSITIONS, type League, type Player, type Pos, type Team } from '../engine/types';
-import { CONFIG } from '../engine/config/balance';
-import { schemeFit, sideOf, type Fit, type Scheme } from '../engine/staff/defs';
+import { NO_USER, type League, type Player, type Pos, type Team } from '../engine/types';
+import { schemeFit, sideOf, type Fit, type Scheme } from '../sports/football/staff-defs';
 import { schemeFor } from '../engine/staff/staff';
+import { POSITIONS } from '../sports/football/keys';
+import { football } from '../sports/football';
 
 export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((p, i) => [p, i])) as Record<Pos, number>;
 
@@ -173,7 +174,7 @@ export function rosterFitEst(l: League, tid: number, scheme: Scheme | null, by: 
   if (!scheme || !t) return out;
   for (const pos of POSITIONS) {
     if (sideOf(pos) !== scheme.side) continue;
-    for (const id of t.depth[pos].slice(0, CONFIG.starters[pos])) {
+    for (const id of t.depth[pos].slice(0, football.starters[pos])) {
       const p = l.players[id];
       if (!p) continue;
       const f = schemeFit(scheme, pos, perceivedArchetype(l, by, p).id);

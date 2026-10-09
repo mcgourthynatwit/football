@@ -7,8 +7,8 @@
 import { CONFIG } from './config/balance';
 import { clamp, hashNormal, Rng } from './core/rng';
 import { randomName } from './gen/names';
-import { PHYSICAL } from './ratings';
 import type { Attr, League, Player, Pos, Scout, ScoutBias, ScoutGroup } from './types';
+import { sportOf, type Sport } from './sport';
 
 const S = CONFIG.scouts;
 
@@ -94,13 +94,13 @@ export function weightedLooks(l: League, p: Player): number {
 }
 
 /** Rating points a scout's bias moves his read of one attribute (or 'pot' for the ceiling). */
-export function biasShift(s: Scout, p: Player, attr: Attr | 'pot'): number {
+export function biasShift(sport: Sport, s: Scout, p: Player, attr: Attr | 'pot'): number {
   if (!s.bias) return 0;
   switch (s.bias) {
     case 'athletes':
-      return attr !== 'pot' && PHYSICAL.includes(attr) ? S.bias * (p.measured ? S.measuredBiasMult : 1) : 0;
+      return attr !== 'pot' && sport.physical.includes(attr) ? S.bias * (p.measured ? S.measuredBiasMult : 1) : 0;
     case 'polish':
-      return attr !== 'pot' && !PHYSICAL.includes(attr) ? S.bias : 0;
+      return attr !== 'pot' && !sport.physical.includes(attr) ? S.bias : 0;
     case 'upside':
       return attr === 'pot' ? S.bias * 1.5 : 0;
     case 'smallSchool':
@@ -113,13 +113,14 @@ export function biasShift(s: Scout, p: Player, attr: Attr | 'pot'): number {
 /** Our combined read's bias on a prospect: each scout's bias, weighted by his share of the looks. */
 export function userBiasShift(l: League, p: Player, attr: Attr | 'pot'): number {
   if (!p.looks || p.status !== 'prospect') return 0;
+  const sp = sportOf(l);
   let n = 0;
   let shift = 0;
   for (const id in p.looks) {
     const k = p.looks[id]!;
     n += k;
     const s = scoutById(l, Number(id));
-    if (s) shift += k * biasShift(s, p, attr);
+    if (s) shift += k * biasShift(sp, s, p, attr);
   }
   return n ? shift / Math.max(n, p.userScout) : 0;
 }

@@ -12,6 +12,7 @@ import type { League, Player } from './types';
 import { facilitiesMorale } from './owner/hooks';
 import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLeaders } from './makeup';
 import { fmtM } from './format';
+import { sportOf } from './sport';
 
 const M = CONFIG.morale;
 
@@ -74,7 +75,7 @@ function teamWinRate(l: League, teamId: number): { pct: number; games: number } 
 function roleDriver(l: League, p: Player): MoodDriver | null {
   const team = l.teams[p.teamId!]!;
   const depth = team.depth[p.pos];
-  const slots = CONFIG.starters[p.pos];
+  const slots = sportOf(l).starters[p.pos];
   const idx = depth.indexOf(p.id);
   const scale = M.prefScale * p.prefs.role;
   if (idx >= 0 && idx < slots) {

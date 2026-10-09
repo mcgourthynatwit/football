@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarPlus, ClipboardList, UserMinus, UserPlus } from 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CONFIG } from '../../engine/config/balance';
-import { ASSISTANT_ROLES, coachArchetype, POS_COACH, ROLE_LABEL, ROLE_SHORT, schemeById, schemeFit, sideOf } from '../../engine/staff/defs';
+import { ASSISTANT_ROLES, coachArchetype, POS_COACH, ROLE_LABEL, ROLE_SHORT, schemeById, schemeFit, sideOf } from '../../sports/football/staff-defs';
 import {
   applyExtend,
   applyFire,
@@ -30,6 +30,7 @@ import { Badge, Button, Card, Empty, IconButton, Modal, PageHeader, Segmented, S
 import { archetypeEst, money, pname, rosterFitEst, teamName } from '../view';
 import { TeamSwatch } from '../components/bits';
 import { TeamShell } from './TeamPages';
+import { football } from '../../sports/football';
 
 const yrs = (n: number) => `${n} yr`;
 
@@ -330,7 +331,7 @@ function starterFits(l: League, tid: number): { p: Player; fit: number }[] {
     const side = sideOf(pos);
     const scheme = side === 'off' ? schemes.off : side === 'def' ? schemes.def : null;
     if (!scheme) continue;
-    for (const id of t.depth[pos].slice(0, CONFIG.starters[pos])) {
+    for (const id of t.depth[pos].slice(0, football.starters[pos])) {
       const p = l.players[id];
       if (p) out.push({ p, fit: schemeFit(scheme, pos, archetypeEst(l, p).id) });
     }

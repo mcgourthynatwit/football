@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { athleticScore } from '../src/engine/combine';
+import { athleticScore } from '../src/sports/football/combine';
 import { invalidateCaches, registeredCaches } from '../src/engine/core/cache';
 import { releasePlayer, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
@@ -9,7 +9,7 @@ import { testLeague } from './fixtures';
 import { signPlayer } from '../src/engine/offseason/market';
 import { computeStandings } from '../src/engine/season/standings';
 import { perceivedStrengthRank } from '../src/engine/trade/trade';
-import { winProb } from '../src/engine/sim/wp';
+import { winProb } from '../src/sports/football/match/wp';
 import { simCoaching } from '../src/engine/staff/staff';
 import { useStore } from '../src/store/store';
 

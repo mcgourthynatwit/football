@@ -5,10 +5,12 @@ import { hashUniform } from '../core/rng';
 import { capHit, capSpace, teamPlayers } from '../contracts';
 import { perceivedOverall } from '../perception';
 import type { League, Player, Pos } from '../types';
+import { isSpecialist, sportOf } from '../sport';
 
 const B = CONFIG.tradeBlock;
 
 export function refreshTradeBlocks(l: League) {
+  const sp = sportOf(l);
   for (const team of l.teams) {
     if (team.id === l.userTeamId) continue;
     const roster = teamPlayers(l, team.id);
@@ -20,7 +22,7 @@ export function refreshTradeBlocks(l: League) {
     const byPos = new Map<Pos, Player[]>();
     for (const p of roster) byPos.set(p.pos, [...(byPos.get(p.pos) ?? []), p]);
     for (const arr of byPos.values()) arr.sort((a, b) => est.get(b.id)! - est.get(a.id)!);
-    const isStarter = (p: Player) => byPos.get(p.pos)!.indexOf(p) < CONFIG.starters[p.pos];
+    const isStarter = (p: Player) => byPos.get(p.pos)!.indexOf(p) < sp.starters[p.pos];
     const space = capSpace(l, team);
     const cands: { p: Player; score: number; reason: string }[] = [];
     for (const p of roster) {
@@ -30,7 +32,7 @@ export function refreshTradeBlocks(l: League) {
       if (p.morale < CONFIG.morale.thresholds.wantsOut) cands.push({ p, score: B.requestScore + jitter, reason: 'Requested a trade' });
       if (team.mode === 'rebuild' && p.age >= B.rebuildVetAge && e >= B.rebuildVetOvr)
         cands.push({ p, score: e - B.scoreBase + (p.age - B.rebuildVetAge) * B.rebuildVetPerYear + jitter, reason: 'Veteran on a rebuilding team' });
-      if (team.mode !== 'rebuild' && !isStarter(p) && e >= B.surplusOvr && byPos.get(p.pos)!.length > CONFIG.rosterTemplate[p.pos] - 1)
+      if (team.mode !== 'rebuild' && !isStarter(p) && e >= B.surplusOvr && byPos.get(p.pos)!.length > sp.rosterTemplate[p.pos] - 1)
         cands.push({ p, score: e - B.scoreBase + jitter, reason: 'Surplus depth' });
       if (space < B.capSpace && hit >= B.capHit && (e - B.capReplacement) / (hit / 1000) < B.capEfficiency) cands.push({ p, score: B.capScore + hit / B.capPer + jitter, reason: 'Cap relief' });
       if (team.mode === 'balanced' && p.age >= B.expiringAge && !isStarter(p) && (p.contract?.yearsLeft ?? 0) <= 1 && e >= B.expiringOvr)
@@ -41,8 +43,8 @@ export function refreshTradeBlocks(l: League) {
     for (const c of cands) {
       if (n >= B.maxByMode[team.mode]) break;
       if (c.p.onBlock) continue;
-      if ((c.p.pos === 'K' || c.p.pos === 'P') && c.reason !== 'Requested a trade') continue;
-      if (c.p.pos === 'QB' && isStarter(c.p) && team.mode !== 'rebuild') continue;
+      if (isSpecialist(sp, c.p.pos) && c.reason !== 'Requested a trade') continue;
+      if (sp.protectedStarters.includes(c.p.pos) && isStarter(c.p) && team.mode !== 'rebuild') continue;
       c.p.onBlock = true;
       c.p.blockReason = c.reason;
       n++;

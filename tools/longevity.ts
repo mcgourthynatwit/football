@@ -1,12 +1,14 @@
 // Sim many full seasons headless and watch for drift in talent, ages, rosters and cap.
+import '../src/sports';
 import { starters } from '../src/engine/ai/depth';
 import { payroll, teamPlayers } from '../src/engine/contracts';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { FACILITY_IDS, facilityLevel } from '../src/engine/owner/hooks';
 import { posOverall } from '../src/engine/ratings';
 import { advance } from '../src/engine/season/flow';
-import { POSITIONS } from '../src/engine/types';
 import type { League } from '../src/engine/types';
+import { POSITIONS } from '../src/sports/football/keys';
+import { football } from '../src/sports/football';
 
 const args = process.argv.slice(2);
 const n = Number(args[args.indexOf('--seasons') + 1] || 10);
@@ -30,11 +32,11 @@ export function snapshot(l: League) {
     for (const p of r) {
       ageSum += p.age;
       ageN++;
-      if (posOverall(p.ratings, p.pos) >= 90) stars++;
+      if (posOverall(football, p.ratings, p.pos) >= 90) stars++;
     }
     for (const pos of POSITIONS)
-      for (const id of starters(t, pos)) {
-        sOvr += posOverall(l.players[id]!.ratings, pos);
+      for (const id of starters(football, t, pos)) {
+        sOvr += posOverall(football, l.players[id]!.ratings, pos);
         sN++;
       }
   }

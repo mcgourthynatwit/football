@@ -5,11 +5,12 @@ import { Rng } from './core/rng';
 import { teamPlayers } from './contracts';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
-import { createPlayer } from './gen/players';
+import { createPlayer } from '../sports/football/gen';
 import { ensureMakeup, injuryWeeksFor, mentorGrowth, perceivedDev, personas } from './makeup';
 import { progressPlayer } from './offseason/progression';
 import { playerGrade } from './ratings';
 import { MAKEUP_TRAITS, type League, type Player } from './types';
+import { football } from '../sports/football';
 
 function league(seed: string, prior = false): League {
   invalidateCaches();
@@ -61,24 +62,24 @@ describe('makeup and development curves', () => {
   it('bend development: fast growers grow more, early decliners fall faster', () => {
     const avg = (fn: (p: Player, i: number) => number, n = 300) => {
       let s = 0;
-      for (let i = 0; i < n; i++) s += fn(createPlayer(new Rng('dev').fork(i), i, 'WR', 62, 22, { potential: 85 }), i);
+      for (let i = 0; i < n; i++) s += fn(createPlayer(football, new Rng('dev').fork(i), i, 'WR', 62, 22, { potential: 85 }), i);
       return s / n;
     };
-    const grow = (g: number) => avg((p, i) => ((p.dev = { peak: 0, growth: g, decline: 1 }), progressPlayer(p, new Rng('g').fork(i), 16)));
+    const grow = (g: number) => avg((p, i) => ((p.dev = { peak: 0, growth: g, decline: 1 }), progressPlayer(football, p, new Rng('g').fork(i), 16)));
     expect(grow(1.4)).toBeGreaterThan(grow(0.7) + 1);
     const age = (d: number) =>
       avg((p, i) => {
         p.age = 32;
         p.dev = { peak: 0, growth: 1, decline: d };
-        return progressPlayer(p, new Rng('d').fork(i), 16);
+        return progressPlayer(football, p, new Rng('d').fork(i), 16);
       });
     expect(age(1.5)).toBeLessThan(age(0.6) - 1);
     // A late bloomer is still growing at an age his position has usually peaked.
     const late = avg((p, i) => {
-      p.age = CONFIG.peakAge.WR;
+      p.age = football.peakAge.WR;
       p.potential = 88;
       p.dev = { peak: 2, growth: 1, decline: 1 };
-      return progressPlayer(p, new Rng('l').fork(i), 16);
+      return progressPlayer(football, p, new Rng('l').fork(i), 16);
     });
     expect(late).toBeGreaterThan(1);
   });

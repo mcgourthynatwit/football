@@ -9,10 +9,11 @@ import { askingAav, signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { minSalary } from '../ratings';
 import { evaluateTrade, executeTrade, incomingValue, rosterLimit, rosterSize, tradeWindowOpen, whatWouldItTake, type Asset } from '../trade/trade';
-import { POSITIONS, type League, type Player, type Pos, type Team, type TradedAsset } from '../types';
+import type { League, Player, Pos, Team, TradedAsset } from '../types';
 import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
+import { sportOf } from '../sport';
 
 const M = CONFIG.aiMoves;
 
@@ -24,7 +25,8 @@ const teamLabel = (t: Team) => `${t.city} ${t.name}`;
 function weakestHealthyStarters(l: League, teamId: number, roster: Player[]): Map<Pos, number> {
   const byPos = new Map<Pos, number[]>();
   for (const p of roster) if (!outLong(p)) (byPos.get(p.pos) ?? byPos.set(p.pos, []).get(p.pos)!).push(perceivedOverall(l, teamId, p).mean);
-  return new Map(POSITIONS.map((pos) => [pos, (byPos.get(pos) ?? []).sort((a, b) => b - a)[CONFIG.starters[pos] - 1] ?? 0]));
+  const sp = sportOf(l);
+  return new Map(sp.positions.map((pos) => [pos, (byPos.get(pos) ?? []).sort((a, b) => b - a)[sp.starters[pos] - 1] ?? 0]));
 }
 
 function assetText(a: TradedAsset): string {
@@ -58,7 +60,8 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
       const { p } = rng.pick(targets);
       const seller = p.teamId;
       const want: Asset = { kind: 'player', id: p.id };
-      const keep = new Set(POSITIONS.flatMap((pos) => starters(buyer, pos)));
+      const sp = sportOf(l);
+      const keep = new Set(sp.positions.flatMap((pos) => starters(sp, buyer, pos)));
       // A full roster has to send a body back: the backup the seller likes best.
       const full = rosterSize(l, buyer.id) >= rosterLimit(l);
       const throwIn = full
@@ -91,8 +94,9 @@ function surplusBackups(l: League, team: Team): Player[] {
   const roster = teamPlayers(l, team.id);
   const counts = new Map<Pos, number>();
   for (const p of roster) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
-  const firstTeam = new Set(POSITIONS.flatMap((pos) => starters(team, pos)));
-  return roster.filter((p) => !outLong(p) && !firstTeam.has(p.id) && (counts.get(p.pos) ?? 0) > CONFIG.rosterTemplate[p.pos]);
+  const sp = sportOf(l);
+  const firstTeam = new Set(sp.positions.flatMap((pos) => starters(sp, team, pos)));
+  return roster.filter((p) => !outLong(p) && !firstTeam.has(p.id) && (counts.get(p.pos) ?? 0) > sp.rosterTemplate[p.pos]);
 }
 
 /** Release the team's least valuable spare backup (with little dead money) to open a roster spot. */
@@ -113,6 +117,7 @@ function openRosterSpot(l: League, team: Team): boolean {
  */
 export function applyInjurySignings(l: League): string[] {
   const out: string[] = [];
+  const sp = sportOf(l);
   const fas = Object.values(l.players).filter((p) => p.status === 'fa');
   for (const team of l.teams) {
     if (!isAi(l, team.id)) continue;
@@ -120,12 +125,12 @@ export function applyInjurySignings(l: League): string[] {
     if (!roster.some(outLong)) continue; // the common case: nobody out long
     let active = roster.filter((p) => !onIr(p)).length;
     let changed = false;
-    for (const pos of POSITIONS) {
+    for (const pos of sp.positions) {
       const lineup = roster
         .filter((p) => p.pos === pos)
         .sort((a, b) => perceivedOverall(l, team.id, b).mean - perceivedOverall(l, team.id, a).mean || a.id - b.id)
-        .slice(0, CONFIG.starters[pos]);
-      if (lineup.length >= CONFIG.starters[pos] && !lineup.some(outLong)) continue;
+        .slice(0, sp.starters[pos]);
+      if (lineup.length >= sp.starters[pos] && !lineup.some(outLong)) continue;
       const bar =
         weakestHealthyStarters(
           l,

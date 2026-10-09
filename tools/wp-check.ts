@@ -1,10 +1,11 @@
 // Reliability of live win probability: predicted vs actual win rate by bucket over simulated games.
 // Usage: npx tsx tools/wp-check.ts [games=2000]   (LATE=600 keeps only the last 600 secs of regulation)
+import '../src/sports';
 import { Rng } from '../src/engine/core/rng';
 import { generateLeague } from '../src/engine/gen/league';
-import { buildSimTeam } from '../src/engine/sim/build';
-import { GameSim } from '../src/engine/sim/game';
-import { trueLine } from '../src/engine/sim/line';
+import { buildSimTeam } from '../src/sports/football/match/build';
+import { GameSim } from '../src/sports/football/match/game';
+import { trueLine } from '../src/sports/football/match/line';
 
 const games = Number(process.argv[2] ?? 2000);
 const bins = [0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98, 0.995, 1.0001];

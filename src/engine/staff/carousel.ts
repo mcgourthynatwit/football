@@ -4,8 +4,20 @@ import { careerLog } from '../career/state';
 import { CONFIG } from '../config/balance';
 import { clamp, Rng } from '../core/rng';
 import { randomName } from '../gen/names';
-import { NO_USER, POSITIONS, STAFF_ROLES, type League, type Staffer, type StaffRole, type Team } from '../types';
-import { ASSISTANT_ARCH, COACH_ARCHETYPES, coachArchetype, DEF_SCHEMES, OFF_SCHEMES, POS_COACH, ROLE_LABEL, roleGroup, schemeById, sideOf, type CoachTier } from './defs';
+import { NO_USER, STAFF_ROLES, type League, type Staffer, type StaffRole, type Team } from '../types';
+import {
+  ASSISTANT_ARCH,
+  COACH_ARCHETYPES,
+  coachArchetype,
+  DEF_SCHEMES,
+  OFF_SCHEMES,
+  POS_COACH,
+  ROLE_LABEL,
+  roleGroup,
+  schemeById,
+  sideOf,
+  type CoachTier,
+} from '../../sports/football/staff-defs';
 import {
   applyFire,
   applyHire,
@@ -25,6 +37,7 @@ import {
 } from './staff';
 import { userCoachSalary } from './user-coach';
 import { addNews } from '../news';
+import { sportOf } from '../sport';
 
 const S = CONFIG.staff;
 const C = S.carousel;
@@ -309,14 +322,15 @@ function hireBestFit(l: League, t: Team, role: StaffRole, rng: Rng) {
 export function schemeRosterFit(l: League, t: Team, schemeId: string | undefined): number {
   const scheme = schemeById(schemeId);
   if (!scheme) return 0;
+  const sp = sportOf(l);
   let sum = 0;
   let n = 0;
-  for (const pos of POSITIONS) {
+  for (const pos of sp.positions) {
     if (sideOf(pos) !== scheme.side) continue;
-    for (const id of t.depth[pos].slice(0, CONFIG.starters[pos])) {
+    for (const id of t.depth[pos].slice(0, sp.starters[pos])) {
       const p = l.players[id];
       if (!p) continue;
-      sum += fitInScheme(p, scheme);
+      sum += fitInScheme(sp, p, scheme);
       n++;
     }
   }

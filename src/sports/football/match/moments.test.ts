@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '../core/rng';
-import { testLeague } from '../../../test/fixtures';
-import type { League, MomentKind, Pos } from '../types';
+import { Rng } from '../../../engine/core/rng';
+import { testLeague } from '../../../../test/fixtures';
+import type { League, MomentKind, Pos } from '../../../engine/types';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import type { MomentLevel } from './moments';

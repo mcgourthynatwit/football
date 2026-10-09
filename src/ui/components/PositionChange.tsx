@@ -1,11 +1,11 @@
 import { ArrowRightLeft } from 'lucide-react';
-import { CONFIG } from '../../engine/config/balance';
-import { applyPositionChange, type PositionFit } from '../../engine/position-change';
+import { applyPositionChange, type PositionFit } from '../../sports/football/position-change';
 import type { League, Player } from '../../engine/types';
 import { useStore } from '../../store/store';
 import { positionFitsFor, POS_NAMES, suggestedMoveFor } from '../view';
 import { Grade } from './bits';
 import { Badge, Button, cx, Empty, Hover, Modal } from './ui';
+import { football } from '../../sports/football';
 
 function fitNotes(p: Player, f: PositionFit): string[] {
   const out: string[] = [];
@@ -50,7 +50,7 @@ export function PositionOptions({ l, p, onMoved }: { l: League; p: Player; onMov
                 {f.gain.toFixed(1)}
               </td>
               <td className="text-muted">{f.arch.name}</td>
-              <td className={cx('tabular', f.depthSlot <= CONFIG.starters[f.to] ? 'text-fg' : 'text-muted')}>
+              <td className={cx('tabular', f.depthSlot <= football.starters[f.to] ? 'text-fg' : 'text-muted')}>
                 {f.to}
                 {f.depthSlot}
               </td>

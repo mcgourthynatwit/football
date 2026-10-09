@@ -1,25 +1,25 @@
 // Player career mode (§13): starting a career (a created rookie or a takeover), the weekly and
 // offseason bookkeeping wrapped around the season flow, and the user's own games with moments.
 import { autoDepth } from '../ai/depth';
-import { ARCHETYPES } from '../archetypes';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
 import { makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { autoResolveEvents } from '../events/events';
-import { createPlayer, makeDrills, makeMeasurables, makeRatings } from '../gen/players';
+import { createPlayer, makeDrills, makeMeasurables, makeRatings } from '../../sports/football/gen';
 import { signPlayer } from '../offseason/market';
 import { retire } from '../offseason/progression';
 import { MEDIA, perceivedOverall } from '../perception';
-import { letterGrade, minSalary, PHYSICAL, posOverall, rookieSalary } from '../ratings';
+import { letterGrade, minSalary, posOverall, rookieSalary } from '../ratings';
 import { advance, aiWantsToResign, applyGame, createSim, type AdvanceResult } from '../season/flow';
-import type { GameSim } from '../sim/game';
-import { readQuality } from '../sim/moments';
+import type { GameSim } from '../../sports/football/match/game';
+import { readQuality } from '../../sports/football/match/moments';
 import { NO_USER, type Game, type League, type Phase, type Player, type StatLine } from '../types';
 import { nextOpponent, upkeep } from './activities';
 import { contractTalks, generateCareerEvent } from './events';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from './state';
 import { fmtMoney } from '../format';
+import { sportOf } from '../sport';
 
 const K = CONFIG.career;
 const M = CONFIG.market;
@@ -64,10 +64,11 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   const id = l.nextPlayerId++;
   const target = rng.float(st.ovr[0], st.ovr[1]);
   const pot = rng.float(st.pot[0], st.pot[1]);
-  const p = createPlayer(rng, id, spec.pos, target, K.rookieAge, { potential: pot, experience: 0, status: 'active' });
-  const arch = ARCHETYPES[spec.pos].find((a) => a.id === spec.archetype);
-  if (arch) p.ratings = makeRatings(rng.fork('ratings'), spec.pos, target, arch);
-  if (st.athletic) for (const k of PHYSICAL) p.ratings[k] = clamp(p.ratings[k] + st.athletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
+  const sp = sportOf(l);
+  const p = createPlayer(sp, rng, id, spec.pos, target, K.rookieAge, { potential: pot, experience: 0, status: 'active' });
+  const arch = sp.archetypes[spec.pos].find((a) => a.id === spec.archetype);
+  if (arch) p.ratings = makeRatings(sp, rng.fork('ratings'), spec.pos, target, arch);
+  if (st.athletic) for (const k of sp.physical) p.ratings[k] = clamp(p.ratings[k] + st.athletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
   if (arch || st.athletic) {
     const m = makeMeasurables(rng.fork('measurables'), spec.pos, p.ratings);
     Object.assign(p, m);
@@ -75,14 +76,14 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   }
   p.first = spec.first.trim() || p.first;
   p.last = spec.last.trim() || p.last;
-  p.potential = Math.max(pot, posOverall(p.ratings, p.pos));
+  p.potential = Math.max(pot, posOverall(sp, p.ratings, p.pos));
   p.measured = true;
   const weakest = (tid: number) => {
     const mine = teamPlayers(l, tid)
       .filter((x) => x.pos === spec.pos)
       .map((x) => perceivedOverall(l, tid, x).mean)
       .sort((a, b) => b - a);
-    return mine[CONFIG.starters[spec.pos] - 1] ?? K.needEmptySlot;
+    return mine[sp.starters[spec.pos] - 1] ?? K.needEmptySlot;
   };
   const team = rng.weighted(
     l.teams,

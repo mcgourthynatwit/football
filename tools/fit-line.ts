@@ -1,14 +1,16 @@
 // Fit the pregame line (CONFIG.sim.line) by least squares on simulated games: final margin and total against
 // per-position starter strength (true ratings plus the scheme-fit bonus the sim applies) and coaching.
 // Usage: npx tsx tools/fit-line.ts [games=30000]   Prints the constants to paste into balance.ts.
+import '../src/sports';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
 import { generateLeague } from '../src/engine/gen/league';
-import { buildSimTeam } from '../src/engine/sim/build';
-import { GameSim } from '../src/engine/sim/game';
-import { posStrengths, trueRate } from '../src/engine/sim/line';
+import { buildSimTeam } from '../src/sports/football/match/build';
+import { GameSim } from '../src/sports/football/match/game';
+import { posStrengths, trueRate } from '../src/sports/football/match/line';
 import { coachingIndex } from '../src/engine/staff/staff';
-import { POSITIONS, type League } from '../src/engine/types';
+import { type League } from '../src/engine/types';
+import { POSITIONS } from '../src/sports/football/keys';
 
 const games = Number(process.argv[2] ?? 30000);
 const seeds = ['fl-a', 'fl-b', 'fl-c', 'fl-d', 'fl-e', 'fl-f'];

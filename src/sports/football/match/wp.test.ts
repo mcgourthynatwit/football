@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '../core/rng';
-import { CONFIG } from '../config/balance';
-import { testLeague } from '../../../test/fixtures';
+import { Rng } from '../../../engine/core/rng';
+import { CONFIG } from '../../../engine/config/balance';
+import { testLeague } from '../../../../test/fixtures';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import { trueLine } from './line';

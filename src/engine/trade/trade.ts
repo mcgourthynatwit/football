@@ -6,9 +6,10 @@ import { capHit, capSpace, deadMoneyIfReleased, onIr, teamPlayers, transferPlaye
 import { perceivedOverall, perceivedPotential } from '../perception';
 import { computeStandings, pct } from '../season/standings';
 import { marketValue } from '../ratings';
-import type { DraftPick, League, Player, TradedAsset } from '../types';
+import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
+import { sportOf } from '../sport';
 
 const rankCache = new Map<string, number[]>();
 registerCache('trade-rank', () => rankCache.clear());
@@ -82,7 +83,7 @@ export function playerValue(league: League, valuer: number, p: Player, incoming:
   const pot = perceivedPotential(league, valuer, p).mean - (incoming ? CONFIG.perception.lcbZ * est.sd : 0);
   const youth = p.age <= T.youthMaxAge ? (team.mode === 'rebuild' ? T.youth.rebuild : T.youth.other) : 0;
   const eff = ovr + Math.max(0, pot - ovr) * youth;
-  let v = Math.pow(Math.max(0, eff - T.replacement), T.exp) * T.posValue[p.pos];
+  let v = Math.pow(Math.max(0, eff - T.replacement), T.exp) * sportOf(league).tradeValue[p.pos];
   const age = T.ageMult.find(([min]) => p.age >= min);
   if (age) v *= team.mode === 'contend' ? age[1] : age[2];
   if (team.mode === 'rebuild' && p.age >= T.rebuildVetAge) v *= T.rebuildVet;
@@ -91,7 +92,7 @@ export function playerValue(league: League, valuer: number, p: Player, incoming:
   if (p.contract) {
     const yrs = Math.min(T.surplusYears, p.contract.yearsLeft);
     const hit = incoming ? p.contract.salary - (p.contract.baseCut ?? 0) : capHit(p.contract);
-    v += (marketValue(eff, p.pos, p.age) - hit) * yrs * T.contractK;
+    v += (marketValue(sportOf(league), eff, p.pos, p.age) - hit) * yrs * T.contractK;
     // Salary the old team keeps is one season of cap relief, valued like any other surplus.
     if (incoming) v += retained * T.contractK;
   }
@@ -107,7 +108,7 @@ export function wouldStart(league: League, teamId: number, p: Player): boolean {
     .filter((x) => x.pos === p.pos && x.id !== p.id)
     .map((x) => perceivedOverall(league, teamId, x).mean)
     .sort((a, b) => b - a);
-  const weakestStarter = mates[CONFIG.starters[p.pos] - 1];
+  const weakestStarter = mates[sportOf(league).starters[p.pos] - 1];
   return weakestStarter === undefined || perceivedOverall(league, teamId, p).mean >= weakestStarter - T.startMargin;
 }
 
@@ -238,11 +239,13 @@ export function evaluateTrade(league: League, aiTeam: number, otherTeam: number,
   if (rosterSize(league, otherTeam) - net > max && net < 0) return rule(`That would put you over the ${max}-man roster limit.`);
   if (capSpace(league, league.teams[aiTeam]!) + capDelta(league, aiGives, aiGets) < 0) return rule("They can't fit the incoming salary under the cap.");
   if (capSpace(league, league.teams[otherTeam]!) + capDelta(league, aiGets, aiGives) < 0) return rule("You can't fit the incoming salary under the cap.");
-  // Don't gut the QB room.
-  const qbs = teamPlayers(league, aiTeam).filter((p) => p.pos === 'QB').length;
-  const qbOut = aiGives.filter((a) => a.kind === 'player' && league.players[a.id]!.pos === 'QB').length;
-  const qbIn = aiGets.filter((a) => a.kind === 'player' && league.players[a.id]!.pos === 'QB').length;
-  if (qbs - qbOut + qbIn < 2) return rule("They won't leave themselves without a backup QB.");
+  // Don't gut a room the sport says needs depth (football: two quarterbacks).
+  for (const [pos, min] of Object.entries(sportOf(league).minOnRoster) as [Pos, number][]) {
+    const have = teamPlayers(league, aiTeam).filter((p) => p.pos === pos).length;
+    const out = aiGives.filter((a) => a.kind === 'player' && league.players[a.id]!.pos === pos).length;
+    const inn = aiGets.filter((a) => a.kind === 'player' && league.players[a.id]!.pos === pos).length;
+    if (have - out + inn < min) return rule(`They won't leave themselves without a backup ${pos}.`);
+  }
 
   if (valueIn < needed) {
     const gap = needed - valueIn;

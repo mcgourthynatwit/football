@@ -1,9 +1,10 @@
-import { aiPlan } from '../src/engine/ai/depth';
+import '../src/sports';
+import { aiPlan } from '../src/sports/football/plan';
 import { generateLeague } from '../src/engine/gen/league';
-import { runCalibration } from '../src/engine/sim/calibration';
+import { runCalibration } from '../src/sports/football/calibration';
 import { Rng } from '../src/engine/core/rng';
-import { buildSimTeam } from '../src/engine/sim/build';
-import { GameSim } from '../src/engine/sim/game';
+import { buildSimTeam } from '../src/sports/football/match/build';
+import { GameSim } from '../src/sports/football/match/game';
 import { staffOf } from '../src/engine/staff/staff';
 import type { League } from '../src/engine/types';
 

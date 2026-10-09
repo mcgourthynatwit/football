@@ -1,3 +1,4 @@
+import '../src/sports';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { advance } from '../src/engine/season/flow';
 const tg = Date.now();

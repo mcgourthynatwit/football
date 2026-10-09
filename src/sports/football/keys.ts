@@ -1,0 +1,60 @@
+// Football's positions and its universal attribute vector (PLAN §2.2), registered as the sport's key types.
+export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P'] as const;
+export type FootballPos = (typeof POSITIONS)[number];
+
+export const ATTRS = [
+  'spd',
+  'str',
+  'agi',
+  'awr',
+  'thp',
+  'sac',
+  'mac',
+  'dac',
+  'elu',
+  'btk',
+  'bsc',
+  'cth',
+  'rte',
+  'pbk',
+  'rbk',
+  'prs',
+  'rds',
+  'tkl',
+  'mcv',
+  'zcv',
+  'kpw',
+  'kac',
+] as const;
+export type FootballAttr = (typeof ATTRS)[number];
+
+export const ATTR_LABELS: Record<FootballAttr, string> = {
+  spd: 'Speed',
+  str: 'Strength',
+  agi: 'Agility',
+  awr: 'Awareness',
+  thp: 'Throw Power',
+  sac: 'Short Accuracy',
+  mac: 'Mid Accuracy',
+  dac: 'Deep Accuracy',
+  elu: 'Elusiveness',
+  btk: 'Break Tackle',
+  bsc: 'Ball Security',
+  cth: 'Catching',
+  rte: 'Route Running',
+  pbk: 'Pass Block',
+  rbk: 'Run Block',
+  prs: 'Pass Rush',
+  rds: 'Run Defense',
+  tkl: 'Tackling',
+  mcv: 'Man Coverage',
+  zcv: 'Zone Coverage',
+  kpw: 'Kick Power',
+  kac: 'Kick Accuracy',
+};
+
+declare module '../../engine/sport' {
+  interface SportKeys {
+    football: { pos: FootballPos; attr: FootballAttr };
+  }
+}

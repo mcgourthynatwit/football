@@ -1,8 +1,8 @@
 // Combine results as public facts: per-drill percentiles against everyone measured at the position,
 // and a 0-10 athletic score (the mean athletic-drill percentile). Reads only measured values, never ratings.
-import { CONFIG } from './config/balance';
-import { registerCache } from './core/cache';
-import type { League, Player, Pos } from './types';
+import { CONFIG } from '../../engine/config/balance';
+import { registerCache } from '../../engine/core/cache';
+import type { League, Player, Pos } from '../../engine/types';
 
 export type DrillKey = 'forty' | 'tenSplit' | 'vertical' | 'broad' | 'bench' | 'cone' | 'shuttle' | 'arm' | 'hand';
 

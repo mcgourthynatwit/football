@@ -1,12 +1,15 @@
-import { careerForm } from '../career/hooks';
-import { CONFIG } from '../config/balance';
-import { clamp, type Rng } from '../core/rng';
-import { teamPlayers } from '../contracts';
-import { posOverall } from '../ratings';
-import { fitInScheme, fitRatingBonus, simCoaching, teamSchemes } from '../staff/staff';
-import { sideOf, type Scheme } from '../staff/defs';
-import { ATTRS, POSITIONS, type League, type Player, type Pos, type Ratings, type Team, type Weather } from '../types';
+import { careerForm } from '../../../engine/career/hooks';
+import { CONFIG } from '../../../engine/config/balance';
+import { clamp, type Rng } from '../../../engine/core/rng';
+import { teamPlayers } from '../../../engine/contracts';
+import { posOverall } from '../../../engine/ratings';
+import { fitInScheme, fitRatingBonus, simCoaching, teamSchemes } from '../../../engine/staff/staff';
+import { sideOf, type Scheme } from '../staff-defs';
+import type { League, Player, Pos, Ratings, Team, Weather } from '../../../engine/types';
 import type { SimPlayer, SimTeam } from './game';
+import { sportOf } from '../../../engine/sport';
+import { ATTRS, POSITIONS } from '../keys';
+import { STARTERS } from '../rules';
 
 const NEED: Record<Pos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
 
@@ -21,7 +24,7 @@ function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: S
   let form = rng.normal(0, sd);
   if (playoff) form += (p.traits.clutch - 50) * CONFIG.sim.clutchPlayoffScale;
   if (league.career) form += careerForm(league, p);
-  if (league.staff) form += fitRatingBonus(league, fitInScheme(p, schemeOn(schemes, p.pos)), p.pos);
+  if (league.staff) form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
   const r: Ratings = { ...p.ratings };
   for (const a of ATTRS) r[a] = clamp(r[a] + form, 1, 110);
   return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: p.pos, r, t: p.traits };
@@ -43,14 +46,14 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
       return p && p.teamId === team.id && available(p);
     });
     g[pos] = ids.map((id) => toSim(league, league.players[id]!, rng, opts.playoff, schemes));
-    ids.slice(0, CONFIG.starters[pos]).forEach((id) => used.add(id));
+    ids.slice(0, STARTERS[pos]).forEach((id) => used.add(id));
   }
   // Fill thin positions with the best available teammates from elsewhere.
   for (const pos of POSITIONS) {
     if (g[pos].length >= NEED[pos]) continue;
     const extras = roster
       .filter((p) => !used.has(p.id) && p.pos !== pos)
-      .map((p) => ({ p, ovr: posOverall(p.ratings, pos) }))
+      .map((p) => ({ p, ovr: posOverall(sportOf(league), p.ratings, pos) }))
       .sort((a, b) => b.ovr - a.ovr)
       .map((x) => x.p);
     for (const p of extras) {

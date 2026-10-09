@@ -11,7 +11,7 @@ import { ownerGoalFor } from '../../engine/season/flow';
 import { perceivedArchetype } from '../../engine/prospect-report';
 import { powerRankings, type PowerRow } from '../../engine/season/power';
 import { acquisition, capSummary, departures, type AcquiredHow, type CapSummary } from '../../engine/season/recap';
-import { POSITIONS, type League, type Player, type Pos, type Team } from '../../engine/types';
+import { type League, type Player, type Pos, type Team } from '../../engine/types';
 import { Grade, TeamSwatch } from '../components/bits';
 import { ordinal, RankBar, TIER } from '../components/Needs';
 import { PreviewPlayerModal } from '../components/PreviewPlayer';
@@ -20,6 +20,7 @@ import { Badge, Button, Card, cx, Empty, KV, Select, SortTh, Tabs, useSort } fro
 import { staffRankings } from '../../engine/staff/staff';
 import { CoachRankings, SchemeFitCard, StaffTable } from './Staff';
 import { money, ovrEstAs, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEstAs, teamName } from '../view';
+import { POSITIONS } from '../../sports/football/keys';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 

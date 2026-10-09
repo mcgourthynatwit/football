@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/core/rng';
 import { testLeague } from './fixtures';
-import { buildSimTeam } from '../src/engine/sim/build';
-import { runCalibration } from '../src/engine/sim/calibration';
-import { GameSim } from '../src/engine/sim/game';
-import { ATTRS } from '../src/engine/types';
+import { buildSimTeam } from '../src/sports/football/match/build';
+import { runCalibration } from '../src/sports/football/calibration';
+import { GameSim } from '../src/sports/football/match/game';
+import { ATTRS } from '../src/sports/football/keys';
 
 function play(seed: string) {
   const lg = testLeague('det');

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { teamGames, teamPlayerLines, teamTotals, type GameScope, type TeamGame, type TeamPlayerLine, type TeamTotals } from '../../engine/season/team-stats';
+import { teamGames, teamPlayerLines, teamTotals, type GameScope, type TeamGame, type TeamPlayerLine, type TeamTotals } from '../../sports/football/team-stats';
 import type { TeamBox } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { Pos, TeamChip } from '../components/bits';

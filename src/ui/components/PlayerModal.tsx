@@ -10,7 +10,7 @@ import { projectedRound } from '../../engine/prospect-report';
 import { infoLevel, perceivedAttr, traitSignals } from '../../engine/perception';
 import { keyAttrs, tagValue } from '../../engine/ratings';
 import { tradeInterest, tradeWindowOpen } from '../../engine/trade/trade';
-import { ATTR_LABELS, type League, type Player, type StatLine } from '../../engine/types';
+import { type League, type Player, type StatLine } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { applyMoraleChange } from '../../engine/morale';
 import { archetypeEst, consensusTier, devRead, gradeInfo, money, mood, notesOn, ourTier, ovrEst, personasOf, potEst, POS_NAMES, teamName, viewer } from '../view';
@@ -23,6 +23,9 @@ import { RosterFit } from './Needs';
 import { FitBadge } from './Staff';
 import { ScoutActions, ScoutReports } from './ScoutReports';
 import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
+import { sportOf } from '../../engine/sport';
+import { ATTR_LABELS } from '../../sports/football/keys';
+import { football } from '../../sports/football';
 
 export function PlayerModal() {
   const l = useLeague();
@@ -174,7 +177,7 @@ function ScoutingTab({ l, p, info }: { l: League; p: Player; info: number }) {
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
         <div>
           <div className="flex flex-col gap-2.5">
-            {keyAttrs(p.pos).map((a) => (
+            {keyAttrs(football, p.pos).map((a) => (
               <RangeBar key={a} label={ATTR_LABELS[a]} e={perceivedAttr(l, viewer(l), p, a)} />
             ))}
           </div>
@@ -417,13 +420,13 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
             size="sm"
             icon={<Tag size={13} />}
             onClick={() => {
-              const v = tagValue(p.pos);
+              const v = tagValue(sportOf(l), p.pos);
               if (capSpace(l, l.teams[l.userTeamId]!) < v) return notify('Not enough cap space for the tag.');
               act((lg) => signPlayer(lg, lg.players[p.id]!, lg.userTeamId, v, 1, { tag: true }));
               notify(`Franchise tag applied: ${money(v)} for one year.`);
             }}
           >
-            Franchise tag · {money(tagValue(p.pos))}
+            Franchise tag · {money(tagValue(sportOf(l), p.pos))}
           </Button>
         )}
         {c && c.yearsLeft >= 2 && !c.rookie && (

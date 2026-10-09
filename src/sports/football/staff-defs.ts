@@ -1,6 +1,6 @@
 // Coaching staff definitions: roles, coach archetypes (by rarity tier) and schemes with their player-archetype fits.
 // Magnitudes live in CONFIG.staff; this file is names, blurbs and structure.
-import type { Pos, StaffRole } from '../types';
+import type { Pos, StaffRole } from '../../engine/types';
 
 export type CoachTier = 'legendary' | 'elite' | 'pro';
 export type Side = 'off' | 'def';

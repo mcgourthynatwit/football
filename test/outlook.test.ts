@@ -3,7 +3,7 @@ import { biggestNeeds, teamOutlook } from '../src/engine/ai/outlook';
 import { teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
-import { POSITIONS } from '../src/engine/types';
+import { POSITIONS } from '../src/sports/football/keys';
 
 describe('team outlook', () => {
   it('covers every position with ranks inside the league', () => {
@@ -26,7 +26,7 @@ describe('team outlook', () => {
     expect(cb.expiring).toBe(3);
     expect(cb.delta).toBeLessThan(-5);
     expect(cb.risks.join(' ')).toMatch(/expiring/);
-    expect(biggestNeeds(teamOutlook(l, 3), 'next').map((x) => x.pos)).toContain('CB');
+    expect(biggestNeeds(l, teamOutlook(l, 3), 'next').map((x) => x.pos)).toContain('CB');
   });
 
   it('the best team at a position ranks first', () => {

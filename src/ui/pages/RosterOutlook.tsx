@@ -17,8 +17,8 @@ const GROUPS: [string, Pos[]][] = [
 export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: number; onPickPos: (p: Pos) => void }) {
   const outlook = useDerived(() => teamOutlook(l, teamId, viewer(l)), [teamId]);
   const byPos = new Map(outlook.map((o) => [o.pos, o]));
-  const needsNow = biggestNeeds(outlook, 'now');
-  const needsNext = biggestNeeds(outlook, 'next');
+  const needsNow = biggestNeeds(l, outlook, 'now');
+  const needsNext = biggestNeeds(l, outlook, 'next');
 
   return (
     <div className="flex flex-col gap-4">

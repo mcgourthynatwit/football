@@ -1,7 +1,7 @@
 // Player-career moments (§13.3): the pure pieces — how well the player reads the field, how a read is
 // shown, how long he has to decide, and how a choice is graded against the truth. GameSim owns the flow.
-import { CONFIG } from '../config/balance';
-import { clamp, type Rng } from '../core/rng';
+import { CONFIG } from '../../../engine/config/balance';
+import { clamp, type Rng } from '../../../engine/core/rng';
 
 const M = CONFIG.moments;
 

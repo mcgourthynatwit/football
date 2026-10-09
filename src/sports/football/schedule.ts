@@ -1,8 +1,8 @@
 // 17-game schedule using the real rotation formula, then week assignment with byes
 // via per-week perfect matchings (randomized backtracking with restarts).
-import { CONFIG } from '../config/balance';
-import type { Rng } from '../core/rng';
-import type { Game, League } from '../types';
+import { CONFIG } from '../../engine/config/balance';
+import type { Rng } from '../../engine/core/rng';
+import type { Game, League } from '../../engine/types';
 
 type Pair = [number, number]; // [home, away]
 

@@ -2,6 +2,7 @@
 // and each offseason phase, coach mode with the user's games simmed headless. Record results in PLAN §16.7.
 //
 //   npx tsx tools/bench.ts [--runs 3] [--seed bench]
+import '../src/sports';
 import { autoResolveEvents } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { advance, applyCutDown, rosterLimitProblem } from '../src/engine/season/flow';

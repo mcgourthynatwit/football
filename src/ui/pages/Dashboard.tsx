@@ -12,7 +12,7 @@ import { Grade, PlayerLink, Pos, TeamChip } from '../components/bits';
 import { Badge, Button, Card, cx, Empty, Segmented } from '../components/ui';
 import { Icon } from '../icons';
 import { useGo } from '../crumbs';
-import { coachArchetype, ROLE_SHORT } from '../../engine/staff/defs';
+import { coachArchetype, ROLE_SHORT } from '../../sports/football/staff-defs';
 import { staffName, staffOf, teamSchemes } from '../../engine/staff/staff';
 import { CoachGrade } from '../components/Staff';
 import { staffAlerts } from './Staff';

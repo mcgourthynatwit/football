@@ -2,10 +2,10 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, FastForward, Minus, Paus
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { applyGame, createSim, userGameThisWeek } from '../../engine/season/flow';
-import { OFF_CALLS, OFF_LABEL } from '../../engine/sim/calls';
-import type { Decision, DecisionOption, GameSim } from '../../engine/sim/game';
-import { liveLine, pregameLine, spreadFor, type Line } from '../../engine/sim/line';
-import { wpText } from '../../engine/sim/wp';
+import { OFF_CALLS, OFF_LABEL } from '../../sports/football/match/calls';
+import type { Decision, DecisionOption, GameSim } from '../../sports/football/match/game';
+import { liveLine, pregameLine, spreadFor, type Line } from '../../sports/football/match/line';
+import { wpText } from '../../sports/football/match/wp';
 import type { Game, GamePlan, Team } from '../../engine/types';
 import { useLeague, useStore } from '../../store/store';
 import { PlayerStats, TeamStats } from '../components/BoxScore';

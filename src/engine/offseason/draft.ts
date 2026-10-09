@@ -9,6 +9,7 @@ import { rookieSalary } from '../ratings';
 import { computeStandings, rankTeams } from '../season/standings';
 import type { DraftPick, League, Player, Pos } from '../types';
 import { addNews } from '../news';
+import { isSpecialist, sportOf } from '../sport';
 
 export function prospects(league: League): Player[] {
   return Object.values(league.players).filter((p) => p.status === 'prospect');
@@ -22,10 +23,8 @@ export function consensusBoard(league: League): Player[] {
     .map((x) => x.p);
 }
 
-const POS_DRAFT_VALUE: Record<Pos, number> = { QB: 4, RB: -2, WR: 1, TE: -1, OT: 2, IOL: -1, EDGE: 2.5, DT: 0.5, LB: -1.5, CB: 1, S: -1.5, K: -12, P: -13 };
-
 export function prospectValue(league: League, teamId: number, p: Player): number {
-  return projectionScore(league, teamId, p) + POS_DRAFT_VALUE[p.pos];
+  return projectionScore(league, teamId, p) + sportOf(league).draftValue[p.pos];
 }
 
 export function currentDraftSeason(league: League): number {
@@ -201,19 +200,21 @@ export function makePick(league: League, playerId: number): void {
 
 export function needBonus(league: League, teamId: number, pos: Pos): number {
   const players = teamPlayers(league, teamId).filter((p) => p.pos === pos);
-  const want = CONFIG.rosterTemplate[pos];
+  const sp = sportOf(league);
+  const want = sp.rosterTemplate[pos];
   const starters = players
     .map((p) => perceivedOverall(league, teamId, p).mean)
     .sort((a, b) => b - a)
-    .slice(0, CONFIG.starters[pos]);
+    .slice(0, sp.starters[pos]);
   const N = CONFIG.needs.draft;
-  const weakest = starters.length < CONFIG.starters[pos] ? N.emptySlot : starters[starters.length - 1]!;
+  const weakest = starters.length < sp.starters[pos] ? N.emptySlot : starters[starters.length - 1]!;
   return Math.max(0, want - players.length) * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
 export function aiSelect(league: League, teamId: number): Player {
   const pool = prospects(league);
   const d = league.draft!;
+  const sp = sportOf(league);
   let best = pool[0]!;
   let bestV = -Infinity;
   // Personality: some GMs chase need, others take the best player available.
@@ -227,7 +228,7 @@ export function aiSelect(league: League, teamId: number): Player {
       need.set(p.pos, nb);
     }
     let v = prospectValue(league, teamId, p) + nb * needWeight;
-    if ((p.pos === 'K' || p.pos === 'P') && d.index < CONFIG.draft.specialistUntilPick) v -= CONFIG.draft.specialistPenalty;
+    if (isSpecialist(sp, p.pos) && d.index < CONFIG.draft.specialistUntilPick) v -= CONFIG.draft.specialistPenalty;
     if (v > bestV) {
       bestV = v;
       best = p;

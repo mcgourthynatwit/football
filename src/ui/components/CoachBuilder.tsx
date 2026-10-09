@@ -2,7 +2,7 @@
 // systems he installs. Skills are the user's own choices, so they're shown as exact numbers.
 import { Minus, Plus } from 'lucide-react';
 import { CONFIG } from '../../engine/config/balance';
-import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, type CoachTier, type Scheme } from '../../engine/staff/defs';
+import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, type CoachTier, type Scheme } from '../../sports/football/staff-defs';
 import { SKILL_LABEL, SKILLS, type Skill } from '../../engine/staff/staff';
 import { archCost, buildLeft, skillRoom, USER_ARCHETYPES, type CoachBuild } from '../../engine/staff/user-coach';
 import { letterGrade } from '../../engine/ratings';

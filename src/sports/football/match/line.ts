@@ -1,16 +1,19 @@
 // Point spread and over/under. The pregame line is linear in each position's starter strength (rating plus the
 // scheme-fit bonus the sim applies) and coaching, fit on simulated games (tools/fit-line.ts); in-game, the spread
 // is GameSim.expectedMargin (lead + expected points of the possession + pregame edge scaled by time left).
-import { CONFIG } from '../config/balance';
-import { perceivedOverall } from '../perception';
-import { posOverall } from '../ratings';
-import { perceivedArchetype } from '../prospect-report';
-import { POSITIONS, type Game, type League, type Player, type Pos, type Team } from '../types';
-import { schemeFit } from '../staff/defs';
-import { coachingIndex, fitInScheme, fitRatingBonus, schemeFor } from '../staff/staff';
+import { CONFIG } from '../../../engine/config/balance';
+import { perceivedOverall } from '../../../engine/perception';
+import { posOverall } from '../../../engine/ratings';
+import { perceivedArchetype } from '../../../engine/prospect-report';
+import type { Game, League, Player, Pos, Team } from '../../../engine/types';
+import { schemeFit } from '../staff-defs';
+import { coachingIndex, fitInScheme, fitRatingBonus, schemeFor } from '../../../engine/staff/staff';
 import { available } from './build';
 import type { GameSim } from './game';
 import { expectedPoints } from './wp';
+import { sportOf } from '../../../engine/sport';
+import { POSITIONS } from '../keys';
+import { STARTERS } from '../rules';
 
 const LN = CONFIG.sim.line;
 
@@ -31,18 +34,19 @@ export function posStrengths(league: League, team: Team, rate: Rate): PosStrengt
       return p && p.teamId === team.id && available(p);
     });
     let s = 0;
-    for (let i = 0; i < CONFIG.starters[pos]; i++) {
+    for (let i = 0; i < STARTERS[pos]; i++) {
       const id = ids[i];
       s += id === undefined ? LN.replacementOvr : rate(league.players[id]!, pos);
     }
-    out[pos] = s / CONFIG.starters[pos];
+    out[pos] = s / STARTERS[pos];
   }
   return out;
 }
 
 /** True overall plus the scheme-fit rating bonus the sim gives him (calibration, tests and tools only). */
 export function trueRate(league: League): Rate {
-  return (p, pos) => posOverall(p.ratings, pos) + fitRatingBonus(league, fitInScheme(p, schemeFor(league, p.teamId, pos)), pos);
+  const sp = sportOf(league);
+  return (p, pos) => posOverall(sp, p.ratings, pos) + fitRatingBonus(league, fitInScheme(sp, p, schemeFor(league, p.teamId, pos)), pos);
 }
 
 /** `viewer`'s read: perceived overall plus the fit bonus for the style they believe he plays (never true ratings). */

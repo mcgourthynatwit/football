@@ -1,16 +1,16 @@
-import { aiPlan, autoDepth, defaultPlan, emptyDepth, fixDepth } from '../ai/depth';
+import { autoDepth, emptyDepth, fixDepth } from '../ai/depth';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
 import { makeContract, payroll, rosterChanged, teamPlayers } from '../contracts';
 import { marketValue, posOverall, rookieSalary } from '../ratings';
-import { NO_USER, POSITIONS, type League, type Player, type Pos, type Team } from '../types';
-import { createPlayer } from './players';
+import { NO_USER, type League, type Player, type Team } from '../types';
 import { settleMorale } from '../morale';
 import { advance, applyCutDown, preparePreseason, setOwnerGoal } from '../season/flow';
 import { leagueName, teamColors, teamIdentities } from './names';
 import { generateStaff } from '../staff/carousel';
 import { applyStaffClubScouts, ensureScouts } from '../scouts';
+import { isSpecialist, sportOf, type Sport } from '../sport';
 
 /** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
 export interface GenTuning {
@@ -34,6 +34,8 @@ export function defaultTuning(): GenTuning {
 }
 
 export interface GenerateOptions {
+  /** The registered sport's id (engine/sport.ts); the first registered when absent. */
+  sport?: string;
   /** Play one full AI-only season and offseason first so the league starts with real standings, a draft and free agency behind it. */
   priorSeason?: boolean;
   tuning?: Partial<GenTuning>;
@@ -48,8 +50,9 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   const rng = new Rng(seed);
   const G = CONFIG.gen;
   const tune: GenTuning = { ...defaultTuning(), ...opts.tuning };
+  const sp = sportOf({ sport: opts.sport });
   const ln = leagueName(rng.fork('name'));
-  const ids = teamIdentities(rng.fork('teams'), 32);
+  const ids = teamIdentities(rng.fork('teams'), CONFIG.league.teams);
   const teams: Team[] = ids.map((idn, i) => {
     const [c1, c2] = teamColors(rng.fork('color', i));
     const climate = rng.weighted(['warm', 'mild', 'cold'] as const, [1, 1.2, 1]);
@@ -64,8 +67,8 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       div: (Math.floor(i / 4) % 4) as 0 | 1 | 2 | 3,
       roof: rng.chance(climate === 'cold' ? 0.3 : 0.18) ? 'dome' : 'open',
       climate,
-      depth: emptyDepth(),
-      plan: defaultPlan(),
+      depth: emptyDepth(sp),
+      plan: sp.plans.initial(),
       deadCap: 0,
       mode: 'balanced',
       history: [],
@@ -75,6 +78,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   const league: League = {
     version: 1,
     id: `lg-${seed}`,
+    sport: sp.id,
     name: ln.name,
     champName: ln.champ,
     seed,
@@ -131,10 +135,10 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   for (const team of teams) {
     const trng = rng.fork('roster', team.id);
     const talent = trng.normal(0, tune.teamTalentSd);
-    for (const pos of POSITIONS) {
-      const n = CONFIG.rosterTemplate[pos];
+    for (const pos of sp.positions) {
+      const n = sp.rosterTemplate[pos];
       for (let k = 0; k < n; k++) {
-        const starter = k < CONFIG.starters[pos];
+        const starter = k < sp.starters[pos];
         let target = starter
           ? trng.normal(G.starterMean + tune.talentShift + talent, G.starterSd)
           : trng.normal(G.backupMean + tune.talentShift + talent * G.backupTalentShare, G.backupSd) - k;
@@ -142,10 +146,10 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
         target = clamp(target, G.ovrMin, G.ovrMax);
         const a = starter ? G.starterAge : G.backupAge;
         const age = clamp(Math.round(trng.normal(a.mean + tune.ageShift, a.sd)), a.min, a.max);
-        const p = createPlayer(trng, league.nextPlayerId++, pos, target, age, { teamId: team.id });
+        const p = sp.gen.createPlayer(sp, trng, league.nextPlayerId++, pos, target, age, { teamId: team.id });
         p.experience = clamp(age - 22 + trng.int(-1, 1), 0, 16);
         p.yearsWithTeam = clamp(trng.int(0, p.experience), 0, 8);
-        p.contract = initialContract(trng, p, league.season);
+        p.contract = initialContract(sp, trng, p, league.season);
         league.players[p.id] = p;
       }
     }
@@ -164,14 +168,14 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       }
     }
     autoDepth(league, team);
-    team.plan = aiPlan(league, team);
+    team.plan = sp.plans.ai(league, team);
   }
   // Free-agent pool
   const frng = rng.fork('fa');
   for (let i = 0; i < G.faPoolSize; i++) {
-    const pos = frng.pick(POSITIONS.filter((p) => p !== 'K' && p !== 'P')) as Pos;
+    const pos = frng.pick(sp.positions.filter((p) => !isSpecialist(sp, p)));
     const age = frng.int(G.faPoolAgeMin, G.faPoolAgeMax);
-    const p = createPlayer(frng, league.nextPlayerId++, pos, frng.normal(G.faPoolMean + tune.talentShift, G.faPoolSd), age, { status: 'fa' });
+    const p = sp.gen.createPlayer(sp, frng, league.nextPlayerId++, pos, frng.normal(G.faPoolMean + tune.talentShift, G.faPoolSd), age, { status: 'fa' });
     league.players[p.id] = p;
   }
   rosterChanged(league);
@@ -192,18 +196,21 @@ function playPriorSeason(l: League) {
   l.scoutPoints = 0;
 }
 
-function initialContract(rng: Rng, p: Player, season: number) {
-  const ovr = posOverall(p.ratings, p.pos);
-  if (p.experience <= 3 && p.age <= 25) {
-    const pick = clamp(Math.round(260 - (ovr - 45) * 5 + rng.normal(0, 30)), 1, 256);
+function initialContract(sp: Sport, rng: Rng, p: Player, season: number) {
+  const C = CONFIG.gen.initialContract;
+  const M = CONFIG.market;
+  const ovr = posOverall(sp, p.ratings, p.pos);
+  if (p.experience <= C.rookieMaxExp && p.age <= C.rookieMaxAge) {
+    const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), C.slotRange[0], C.slotRange[1]);
     const aav = rookieSalary(pick);
-    const c = makeContract(aav, 4 - p.experience, season - p.experience, { rookie: true, bonusShare: pick <= 64 ? 0.45 : 0.15 });
-    c.yearsLeft = Math.max(1, 4 - p.experience);
+    const early = pick <= M.rookieBonusShare.earlyRounds * CONFIG.league.teams;
+    const c = makeContract(aav, M.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
+    c.yearsLeft = Math.max(1, M.rookieYears - p.experience);
     return c;
   }
-  const aav = Math.round(marketValue(ovr, p.pos, p.age, p.experience) * rng.float(0.75, 1.2));
-  const years = rng.int(1, p.age >= 31 ? 2 : 5);
-  return makeContract(aav, years, season - rng.int(0, 2));
+  const aav = Math.round(marketValue(sp, ovr, p.pos, p.age, p.experience) * rng.float(C.vetAavNoise[0], C.vetAavNoise[1]));
+  const years = rng.int(1, p.age >= C.vetOldAge ? C.vetOldYears : C.vetYears);
+  return makeContract(aav, years, season - rng.int(0, C.vetSignedAgo));
 }
 
 export function setUserTeam(league: League, teamId: number) {

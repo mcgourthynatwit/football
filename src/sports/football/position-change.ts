@@ -2,15 +2,17 @@
 // same skills, reshapes the body toward the new spot's frame, charges a one-time learning cost in
 // awareness, and docks contact skills while he stays undersized there. Previews use the viewer's
 // perceived ratings plus those known adjustments, so they never reveal truth.
-import { classifyArchetype, type Archetype } from './archetypes';
-import { CONFIG } from './config/balance';
-import { clamp } from './core/rng';
-import { teamPlayers } from './contracts';
-import { BODY } from './gen/players';
-import { perceivedAttr, perceivedOverall, perceivedOverallWith, type Estimate } from './perception';
-import { posOverall } from './ratings';
-import type { Attr, League, Player, Pos } from './types';
-import { addNews } from './news';
+import { classifyArchetype, type Archetype } from '../../engine/archetypes';
+import { CONFIG } from '../../engine/config/balance';
+import { clamp } from '../../engine/core/rng';
+import { teamPlayers } from '../../engine/contracts';
+import { BODY } from './gen';
+import { perceivedAttr, perceivedOverall, perceivedOverallWith, type Estimate } from '../../engine/perception';
+import { posOverall } from '../../engine/ratings';
+import type { Attr, League, Player, Pos } from '../../engine/types';
+import { addNews } from '../../engine/news';
+import { sportOf } from '../../engine/sport';
+import { STARTERS } from './rules';
 
 const C = CONFIG.positionChange;
 /** Skills that suffer when a player is too light for where he lines up. */
@@ -60,7 +62,7 @@ export interface PositionFit {
 export function positionFit(l: League, teamId: number, p: Player, to: Pos): PositionFit {
   const conv = conversion(p, to);
   const est = perceivedOverallWith(l, teamId, p, to, conv.delta);
-  const arch = classifyArchetype(to, (a) => clamp(perceivedAttr(l, teamId, p, a).mean + (conv.delta[a] ?? 0), 1, 99));
+  const arch = classifyArchetype(sportOf(l), to, (a) => clamp(perceivedAttr(l, teamId, p, a).mean + (conv.delta[a] ?? 0), 1, 99));
   const mates = p.teamId === null ? [] : teamPlayers(l, p.teamId).filter((x) => x.pos === to && x.id !== p.id);
   const depthSlot = 1 + mates.filter((x) => perceivedOverall(l, teamId, x).mean > est.mean).length;
   return { to, est, gain: est.mean - perceivedOverall(l, teamId, p).mean, arch, depthSlot, conv };
@@ -78,7 +80,7 @@ export function suggestedMove(l: League, teamId: number, p: Player): PositionFit
   if (p.status !== 'active') return null;
   const best = positionFits(l, teamId, p)[0];
   if (!best) return null;
-  const starts = best.depthSlot <= CONFIG.starters[best.to];
+  const starts = best.depthSlot <= STARTERS[best.to];
   return best.gain >= C.fitHintAny || (best.gain >= C.fitHint && starts) ? best : null;
 }
 
@@ -88,11 +90,12 @@ export function applyPositionChange(l: League, p: Player, to: Pos): string | nul
   if (!allowedMoves(p.pos).includes(to)) return `${p.pos} to ${to} isn't a realistic move.`;
   const from = p.pos;
   const conv = conversion(p, to);
-  const before = posOverall(p.ratings, from);
+  const sp = sportOf(l);
+  const before = posOverall(sp, p.ratings, from);
   for (const k in conv.delta) p.ratings[k as Attr] = clamp(p.ratings[k as Attr] + (conv.delta[k as Attr] ?? 0), 15, 99);
   p.weight += conv.weightChange;
   p.posPenalty = conv.contactPenalty || undefined;
-  const after = posOverall(p.ratings, to);
+  const after = posOverall(sp, p.ratings, to);
   // Potential is a peak position overall, so it moves with the re-weighting.
   p.potential = clamp(p.potential + (after - before), after, 99);
   p.learned = [...new Set([...(p.learned ?? []), from])].filter((x) => x !== to);

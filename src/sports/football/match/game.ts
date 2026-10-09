@@ -1,12 +1,12 @@
 // Play-by-play game engine. Pure: takes two SimTeams + an Rng, no league access.
 // Stepped one play at a time so the UI can stream it and pause for coach moments.
-import { CONFIG } from '../config/balance';
-import { clamp, Rng, sigmoid } from '../core/rng';
-import { ATTRS } from '../types';
-import type { Attr, BoxScore, DecisionKind, DecisionRecord, LiveGame, DriveSummary, GamePlan, MomentKind, MomentRecord, Pos, Ratings, StatLine, TeamBox, Traits, Weather } from '../types';
+import { CONFIG } from '../../../engine/config/balance';
+import { clamp, Rng, sigmoid } from '../../../engine/core/rng';
+import { ATTRS } from '../keys';
+import type { Attr, BoxScore, DecisionKind, DecisionRecord, LiveGame, DriveSummary, GamePlan, MomentKind, MomentRecord, Pos, Ratings, StatLine, TeamBox, Traits, Weather } from '../../../engine/types';
 import { callEdge, callNote, DEF_CALLS, DEF_HINT, DEF_LABEL, isPassCall, OFF_CALLS, OFF_HINT, OFF_LABEL, type DefCall, type OffCall } from './calls';
 import { expectedPoints, winProb, winProbKickoff, winProbTry, wpText } from './wp';
-import type { SimCoaching } from '../staff/staff';
+import type { SimCoaching } from '../../../engine/staff/staff';
 import { argmax, edgeWord, gradeChoice, laneLabel, laneNoiseSd, logistic, lookAccuracy, lookConfidence, openLabel, openNoiseSd, riskLabel, timerSeconds, type Focus } from './moments';
 
 const S = CONFIG.sim;

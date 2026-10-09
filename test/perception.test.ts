@@ -3,6 +3,7 @@ import { posOverall } from '../src/engine/ratings';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { infoLevel, perceivedOverall, sdFromInfo } from '../src/engine/perception';
+import { football } from '../src/sports/football';
 
 describe('perception', () => {
   it('uncertainty shrinks with information', () => {
@@ -24,7 +25,7 @@ describe('perception', () => {
     let n = 0;
     for (const p of pros) {
       if (Math.abs(p.illusion) < 5) continue;
-      const truth = posOverall(p.ratings, p.pos);
+      const truth = posOverall(football, p.ratings, p.pos);
       const errs = [3, 9, 17, 25].map((t) => perceivedOverall(lg, t, p).mean - truth);
       n++;
       if (errs.every((e) => Math.sign(e) === Math.sign(p.illusion))) agree++;

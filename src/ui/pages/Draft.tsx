@@ -9,7 +9,7 @@ import { applyAutoScout, applyScout, autoScoutSettings, pickInRange, setAutoScou
 import { advance, autoScoutBeforeDraft } from '../../engine/season/flow';
 import { computeStandings, recordStr } from '../../engine/season/standings';
 import { rookieSalary } from '../../engine/ratings';
-import { athleticScore, DRILLS, drillValue, type DrillKey } from '../../engine/combine';
+import { athleticScore, DRILLS, drillValue, type DrillKey } from '../../sports/football/combine';
 import type { AutoScoutFocus, AutoScoutSettings, Player, Pos } from '../../engine/types';
 import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade, PlayerLink, TeamChip, TierBadge } from '../components/bits';

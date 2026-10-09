@@ -5,6 +5,7 @@ import { posOverall } from '../ratings';
 import { acquisition, departures, draftClass, finalStandings } from '../season/recap';
 import { NO_USER, type League } from '../types';
 import { defaultTuning, generateLeague, setUserTeam, type GenTuning } from './league';
+import { football } from '../../sports/football';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');
@@ -92,8 +93,8 @@ describe('generated prior season', () => {
 describe('generation tuning', () => {
   const starterOvrs = (lg: League) =>
     lg.teams.map((t) => {
-      const s = teamPlayers(lg, t.id).filter((p) => t.depth[p.pos]?.slice(0, CONFIG.starters[p.pos]).includes(p.id));
-      return s.reduce((a, p) => a + posOverall(p.ratings, p.pos), 0) / s.length;
+      const s = teamPlayers(lg, t.id).filter((p) => t.depth[p.pos]?.slice(0, football.starters[p.pos]).includes(p.id));
+      return s.reduce((a, p) => a + posOverall(football, p.ratings, p.pos), 0) / s.length;
     });
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const sd = (xs: number[]) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)));
