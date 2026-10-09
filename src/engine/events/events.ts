@@ -12,7 +12,7 @@ import { consensusBoard } from '../offseason/draft';
 import { computeStandings } from '../season/standings';
 import { rememberMorale } from '../morale';
 import { resolveCareerEvent } from '../career/events';
-import { isOwnerMode, OWNER_VOICE_EVENTS } from '../owner/hooks';
+import { allowsEvent } from '../modes/mode';
 import { roleGroup } from '../staff/model';
 import { applyFire, reputation, staffName, staffOf } from '../staff/staff';
 import { resolveOwnerEvent } from '../owner/events';
@@ -871,7 +871,7 @@ export function generateEvents(l: League, when: 'season' | 'offseason', count: n
   const rng = new Rng(`${l.seed}|events|${rngSeed}`);
   const recent = new Set(l.events.map((e) => e.defId));
   for (let i = 0; i < count; i++) {
-    const pool = DEFS.filter((d) => (d.when === 'any' || d.when === when) && !recent.has(d.id) && !(isOwnerMode(l) && OWNER_VOICE_EVENTS.has(d.id)));
+    const pool = DEFS.filter((d) => (d.when === 'any' || d.when === when) && !recent.has(d.id) && allowsEvent(l, d.id));
     const w = pool.map((d) => d.weight(l));
     if (w.every((x) => x <= 0)) return;
     const def = rng.weighted(pool, w);

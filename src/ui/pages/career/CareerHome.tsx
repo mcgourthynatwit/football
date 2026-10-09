@@ -3,7 +3,7 @@
 import { Play, ShoppingBag, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ACTIVITIES, activityBlock, activityDetail, applyActivity, applyPurchase, nextOpponent, purchaseBlock, PURCHASES, upkeep, type ActivityGroup } from '../../../engine/career/activities';
-import { acceptOffer, careerWeekGame, statSummary } from '../../../sports/football/career';
+import { statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { perceivedAttr } from '../../../engine/perception';
@@ -19,6 +19,7 @@ import { DepthTable, roomNote } from './CareerDepth';
 import { FitBadge } from '../../components/Staff';
 import { archetypeEst, gradeTone, money, ovrEst, potEst, teamName, viewer } from '../../view';
 import { football } from '../../../sports/football';
+import { acceptOffer, careerWeekGame } from '../../../engine/modes/career';
 
 const K = CONFIG.career;
 const GROUPS: [ActivityGroup, string][] = [

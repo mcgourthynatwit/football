@@ -8,7 +8,7 @@ import type { FaOffer, League, Player, Pos, Team } from '../types';
 import { computeStandings, pct } from '../season/standings';
 import { fixDepth } from '../ai/depth';
 import { faAppeal } from '../staff/staff';
-import { careerDepthBonus, isCareerPlayer } from '../career/hooks';
+import { depthBonus, isControlled } from '../modes/mode';
 import { addNews } from '../news';
 import { fmtM } from '../format';
 import { isSpecialist, sportOf } from '../sport';
@@ -159,7 +159,7 @@ export function resolveOffers(league: League, day: number): string[] {
   for (const [pid, offers] of byPlayer) {
     const p = league.players[pid];
     if (!p || p.status !== 'fa') continue;
-    if (isCareerPlayer(league, p)) continue; // the user picks among his own offers (§13.2)
+    if (isControlled(league, p)) continue; // the user picks among his own offers (§13.2)
     const valid = offers.filter((o) => capSpace(league, league.teams[o.teamId]!) >= o.aav);
     if (!valid.length) continue;
     const ranked = valid.map((o) => ({ o, u: offerUtility(league, p, o) })).sort((a, b) => b.u - a.u);
@@ -217,7 +217,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
       const e = perceivedOverall(league, team.id, p).mean;
       const pot = p.age <= R.trimPotMaxAge ? perceivedPotential(league, team.id, p).mean : e;
       const dead = p.contract ? p.contract.proration * p.contract.yearsLeft : 0;
-      return { p, v: e * R.trimNow + pot * R.trimPot + dead / R.trimDeadPer + careerDepthBonus(league, p) - (p.injury && p.injury.weeks > R.trimInjuryWeeks ? R.trimInjury : 0) };
+      return { p, v: e * R.trimNow + pot * R.trimPot + dead / R.trimDeadPer + depthBonus(league, p) - (p.injury && p.injury.weeks > R.trimInjuryWeeks ? R.trimInjury : 0) };
     })
     .sort((a, b) => a.v - b.v);
   let n = roster.length;

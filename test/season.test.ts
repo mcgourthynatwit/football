@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
-import { advance, jobOffers, stayOnJob, takeJob } from '../src/engine/season/flow';
+import { advance } from '../src/engine/season/flow';
 import { CONFIG } from '../src/engine/config/balance';
 import { activeRosterCount, rosterChanged, teamPlayers } from '../src/engine/roster';
 import { capSpace } from '../src/engine/cap';
+import { jobOffers } from '../src/engine/modes/coach';
+import { stayOnJob, takeJob } from '../src/engine/modes/mode';
 
 describe('season loop', () => {
   it('stayOnJob overrides a firing and keeps the same team', () => {

@@ -5,13 +5,14 @@ import { clamp, Rng } from '../core/rng';
 import { marketValue, posOverall, rookieSalary } from '../ratings';
 import { NO_USER, type League, type Player, type Team } from '../types';
 import { settleMorale } from '../morale';
-import { advance, applyCutDown, preparePreseason, setOwnerGoal } from '../season/flow';
+import { advance, applyCutDown, preparePreseason } from '../season/flow';
 import { leagueName, teamColors, teamIdentities } from './names';
 import { generateStaff } from '../staff/carousel';
 import { applyStaffClubScouts, ensureScouts } from '../scouts';
 import { isSpecialist, sportOf, type Sport } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract, payroll } from '../cap';
+import { setOwnerGoal } from '../modes/coach';
 
 /** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
 export interface GenTuning {

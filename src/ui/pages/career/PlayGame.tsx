@@ -3,7 +3,7 @@
 import { Eye, FastForward, Pause, Play, SkipForward, Timer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applyCareerGame, careerWeekGame, createCareerSim, statSummary } from '../../../sports/football/career';
+import { applyCareerGame, createCareerSim, statSummary } from '../../../sports/football/career';
 import { careerPlayer } from '../../../engine/career/state';
 import type { Decision, GameSim } from '../../../sports/football/match/game';
 import { wpText } from '../../../sports/football/match/wp';
@@ -13,6 +13,7 @@ import { FilmReview } from '../../components/FilmReview';
 import { Button, Card, cx, Segmented } from '../../components/ui';
 import { depthStatus } from './CareerHome';
 import type { MomentKind } from '../../../sports/football/types';
+import { careerWeekGame } from '../../../engine/modes/career';
 
 type Speed = 'slow' | 'normal' | 'fast' | 'skip';
 const DELAY: Record<Speed, number> = { slow: 1000, normal: 450, fast: 120, skip: 120 };

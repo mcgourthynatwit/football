@@ -1,4 +1,4 @@
-import { careerDepthBonus } from '../career/hooks';
+import { depthBonus } from '../modes/mode';
 import { perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
 import { sportOf, type Sport } from '../sport';
@@ -24,7 +24,7 @@ export function autoDepth(league: League, team: Team): void {
 }
 
 function depthScore(league: League, teamId: number, p: Player): number {
-  return perceivedOverall(league, teamId, p).mean + careerDepthBonus(league, p) - (p.injury && p.injury.weeks > 0 ? 100 : 0);
+  return perceivedOverall(league, teamId, p).mean + depthBonus(league, p) - (p.injury && p.injury.weeks > 0 ? 100 : 0);
 }
 
 /** Drop departed players and append new arrivals, keeping the user's ordering. */

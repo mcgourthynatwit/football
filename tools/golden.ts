@@ -12,16 +12,19 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyActivity, ACTIVITIES } from '../src/engine/career/activities';
-import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie } from '../src/sports/football/career';
+import { applyCareerGame, createCareerSim, createRookie } from '../src/sports/football/career';
 import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { startOwner } from '../src/engine/owner/owner';
-import { advance, applyCutDown, applyGame, jobOffers, rosterLimitProblem, takeJob, userGameThisWeek } from '../src/engine/season/flow';
+import { advance, applyCutDown, applyGame, rosterLimitProblem, userGameThisWeek } from '../src/engine/season/flow';
 import { createSim } from '../src/sports/football/match';
 import type { GameSim } from '../src/sports/football/match/game';
 import type { League } from '../src/engine/types';
 import { setRosterCheck } from '../src/engine/roster';
 import { intelOf } from '../src/engine/intel';
+import { jobOffers } from '../src/engine/modes/coach';
+import { takeJob } from '../src/engine/modes/mode';
+import { careerWeekGame } from '../src/engine/modes/career';
 
 export type Mode = 'coach' | 'owner' | 'career';
 export interface RunSpec {
@@ -147,7 +150,7 @@ function step(l: League, spec: RunSpec): void {
       playRecommended(sim);
       applyCareerGame(l, g, sim);
     }
-    const r = advanceCareer(l);
+    const r = advance(l);
     if (!r.ok) throw new Error(`career run stalled in ${l.phase}: ${r.message ?? ''}`);
     return;
   }

@@ -3,7 +3,7 @@
 import { CONFIG } from '../config/balance';
 import { registerCache } from '../core/cache';
 import { clamp, hashNormal, Rng } from '../core/rng';
-import { ownerOf } from '../owner/hooks';
+import { modeOf } from '../modes/mode';
 import type { FacilityId, League, Player } from '../types';
 import { marketOf } from './market';
 
@@ -28,9 +28,7 @@ export function facilityBaseline(l: League, teamId: number, id: FacilityId): num
 
 export function facilityLevel(l: League, teamId: number | null, id: FacilityId): number {
   if (teamId === null || teamId < 0) return F.neutral;
-  const o = ownerOf(l);
-  if (o && o.teamId === teamId) return o.facilities[id];
-  return facilityBaseline(l, teamId, id);
+  return modeOf(l).ownedFacility(l, teamId, id) ?? facilityBaseline(l, teamId, id);
 }
 
 const at = (arr: readonly number[], lvl: number) => arr[clamp(lvl, 0, arr.length - 1)]!;

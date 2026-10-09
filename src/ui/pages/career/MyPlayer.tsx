@@ -3,7 +3,7 @@
 import { ArrowUp, LogOut } from 'lucide-react';
 import type { MomentLevel } from '../../../sports/football/match/moments';
 import { PURCHASES } from '../../../engine/career/activities';
-import { retireCareer, statSummary } from '../../../sports/football/career';
+import { statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { MEDIA, perceivedAttr, perceivedOverall } from '../../../engine/perception';
@@ -18,6 +18,7 @@ import type { League, Player, StaffRole } from '../../../engine/types';
 import { ArchBadge, CoachGrade, CoachName, FitBadge } from '../../components/Staff';
 import { ATTR_LABELS } from '../../../sports/football/keys';
 import { football } from '../../../sports/football';
+import { retireCareer } from '../../../engine/modes/career';
 
 /** The coaches who shape your development and your role, and how your game fits their scheme (their read of your style). */
 function MyCoaches() {

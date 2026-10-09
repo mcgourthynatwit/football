@@ -1,33 +1,33 @@
-// The season/offseason state machine. Each advance() call moves the league one step.
+// The season calendar (PLAN §16.3, phase runner). Each advance() call moves the league one step: a week in season;
+// in the offseason a phase, a free-agency day or the draft. The work hangs off ordered ticks (season/ticks.ts): core's
+// handlers are the tables below, and the user's mode adds its own and wraps the step (modes/).
 import { autoDepth, fixDepth, perceivedStrength } from '../ai/depth';
-import { isCareerPlayer } from '../career/hooks';
 import { applyAiTrades, applyInjurySignings } from '../ai/moves';
 import { refreshTradeBlocks } from '../ai/tradeBlock';
+import { capModel, capSpace } from '../cap';
+import { applyFacilityMedical, facilityGrowth, facilityScoutPoints } from '../club/facilities';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { Rng } from '../core/rng';
-import { adjust, autoResolveEvents, generateEvents } from '../events/events';
-import { finishDraft, runDraftUntilUser, setupDraft, draftDone } from '../offseason/draft';
-import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
+import { autoResolveEvents, generateEvents } from '../events/events';
 import { injuryWeeksFor, mentorGrowth } from '../makeup';
-import { progressPlayer, retire, retirementChance } from '../offseason/progression';
-import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
-import { moveUserCoach } from '../staff/user-coach';
-import { devCoaching } from '../staff/staff';
+import { isControlled, modeOf } from '../modes/mode';
 import { advanceMorale } from '../morale';
-import { generateOwnerEvents } from '../owner/events';
-import { applyScoutYear, applyStaffClubScouts } from '../scouts';
-import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, isOwnerMode, openOwnerProjects, openOwnerYear } from '../owner/owner';
-import { clearPerceptionCache, MEDIA, perceivedOverall } from '../perception';
-import { posOverall } from '../ratings';
-import { sportOf, type MatchResult, type PostseasonResult, type Sport } from '../sport';
-import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
-import { NO_USER, type Game, type League, type Player, type SeasonHistory, type StatLine } from '../types';
-import { computeStandings, pct, rankTeams, recordStr } from './standings';
 import { addNews } from '../news';
-import { applyFacilityMedical, facilityGrowth, facilityScoutPoints } from '../club/facilities';
+import { draftDone, finishDraft, runDraftUntilUser, setupDraft } from '../offseason/draft';
+import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
+import { progressPlayer, retire, retirementChance } from '../offseason/progression';
+import { clearPerceptionCache, perceivedOverall } from '../perception';
+import { posOverall } from '../ratings';
 import { activeRosterCount, rosterChanged, teamPlayers } from '../roster';
-import { capModel, capSpace } from '../cap';
+import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
+import { applyScoutYear } from '../scouts';
+import { sportOf, type MatchResult, type Sport } from '../sport';
+import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
+import { devCoaching } from '../staff/staff';
+import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
+import { computeStandings, pct, rankTeams, recordStr } from './standings';
+import { runTick, type Tick, type TickHandler } from './ticks';
 
 const L = CONFIG.league;
 const OFF = CONFIG.offseason;
@@ -60,9 +60,12 @@ export function nextUserGame(l: League): Game | undefined {
   return l.games.filter((g) => isUserGame(l, g) && !g.played).sort((a, b) => a.week - b.week)[0];
 }
 
+// ---------- the match tick ----------
+
 const statKeys = new WeakMap<Sport, (keyof StatLine)[]>();
 const keysOf = (sp: Sport) => statKeys.get(sp) ?? statKeys.set(sp, Object.keys(sp.stats.empty()) as (keyof StatLine)[]).get(sp)!;
 
+/** Book a finished game: score, box, season stats, injuries; the user's mode takes it from there for his own games. */
 export function applyGame(l: League, g: Game, res: MatchResult) {
   const sp = sportOf(l);
   const keys = keysOf(sp);
@@ -94,44 +97,35 @@ export function applyGame(l: League, g: Game, res: MatchResult) {
   }
   delete l.weekBoosts[g.home];
   delete l.weekBoosts[g.away];
-  if (user) {
-    const us = g.home === l.userTeamId ? 0 : 1;
-    const my = g.score[us];
-    const their = g.score[us === 0 ? 1 : 0];
-    const opp = l.teams[us === 0 ? g.away : g.home]!;
-    const c = l.coach;
-    const O = CONFIG.owner;
-    if (my > their) {
-      c.careerW++;
-      adjust(l, { trust: O.winDelta * (g.playoffRound ? O.playoffWinMult : 1), fans: O.winFans, chem: O.winChem });
-    } else if (my < their) {
-      c.careerL++;
-      adjust(l, { trust: O.lossDelta, fans: -O.winFans, chem: -O.winChem });
-    } else {
-      c.careerT++;
-    }
-    const verb = my > their ? 'Beat' : my < their ? 'Lost to' : 'Tied';
-    news(
-      l,
-      `${g.playoffRound ? sp.season.roundName(l, g.playoffRound) + ': ' : `Week ${g.week}: `}${verb} the ${opp.city} ${opp.name} ${my}-${their}${g.ot ? ' (OT)' : ''}.`,
-      'game',
-      my > their ? 'win' : my < their ? 'loss' : 'tie',
-    );
-  }
+  if (user) modeOf(l).onUserGame(l, g);
 }
 
-/** Sim all unplayed games this week (the user's too unless already played). */
+/** A week's games by matchday, in schedule order. A daily sport sets `Game.day`; football plays one matchday a week. */
+function matchdays(games: Game[]): Game[][] {
+  const days = new Map<number, Game[]>();
+  for (const g of games) (days.get(g.day ?? 0) ?? days.set(g.day ?? 0, []).get(g.day ?? 0)!).push(g);
+  return [...days.entries()].sort((a, b) => a[0] - b[0]).map(([, gs]) => gs);
+}
+
+const MATCHDAY: readonly TickHandler[] = [];
+
+/** Sim all unplayed games this week (the user's too unless already played), then the week's management tick. */
 export function simWeek(l: League): void {
   if (l.phase !== 'regular' && l.phase !== 'playoffs') return;
   autoResolveEvents(l);
-  for (const g of currentWeekGames(l)) {
-    if (g.played) continue;
-    const sim = sportOf(l).match.create(l, g, { interactive: false, recordLog: isUserGame(l, g) });
-    sim.simToEnd();
-    applyGame(l, g, sim.result());
+  for (const day of matchdays(currentWeekGames(l))) {
+    for (const g of day) {
+      if (g.played) continue;
+      const sim = sportOf(l).match.create(l, g, { interactive: false, recordLog: isUserGame(l, g) });
+      sim.simToEnd();
+      applyGame(l, g, sim.result());
+    }
+    runTick(l, 'matchday', MATCHDAY);
   }
   endWeek(l);
 }
+
+// ---------- the management tick ----------
 
 function aiTrades(l: League, step: string | number) {
   for (const h of applyAiTrades(l, rngFor(l, 'ai-trades', l.season, step))) news(l, h, 'transaction', 'trade');
@@ -151,33 +145,54 @@ function tickInjuries(l: League) {
   }
 }
 
+/** Every AI front office, weekly: fill the roster, set the depth chart, and now and then a new game plan. */
+function aiRosters(l: League) {
+  for (const t of l.teams) {
+    if (t.id === l.userTeamId) continue;
+    if (activeRosterCount(l, t.id) < L.rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (L.rosterMax - activeRosterCount(l, t.id)));
+    autoDepth(l, t);
+    if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
+  }
+}
 
-function endWeek(l: League) {
-  tickInjuries(l);
-  applyFacilityMedical(l);
-  // Owner mode (§14): the week's books and business events, before the week advances.
-  applyOwnerWeek(l);
-  generateOwnerEvents(l);
-  const regular = l.phase === 'regular';
-  if (regular) {
-    if (hasUser(l)) {
+/** Every in-season week, regular season and postseason (owner mode adds the books at 30). */
+const WEEK: readonly TickHandler[] = [
+  { id: 'injuries', order: 10, run: (l) => tickInjuries(l) },
+  { id: 'medical', order: 20, run: (l) => applyFacilityMedical(l) },
+];
+
+/** Regular-season weeks only, before the week advances. */
+const REGULAR_WEEK: readonly TickHandler[] = [
+  {
+    id: 'scouting',
+    order: 10,
+    run(l) {
+      if (!hasUser(l)) return;
       l.scoutPoints = Math.max(0, l.scoutPoints + L.scoutPointsPerWeek + facilityScoutPoints(l));
       if (autoScoutSettings(l).enabled) applyAutoScout(l);
-    }
-    for (const h of applyInjurySignings(l)) news(l, h, 'transaction', 'sign');
-    for (const t of l.teams) {
-      if (t.id === l.userTeamId) continue;
-      if (activeRosterCount(l, t.id) < L.rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (L.rosterMax - activeRosterCount(l, t.id)));
-      autoDepth(l, t);
-      if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
-    }
-    if (hasUser(l)) fixDepth(l, l.teams[l.userTeamId]!);
-    advanceMorale(l);
-    if (l.week <= L.tradeDeadlineWeek) {
-      refreshTradeBlocks(l);
-      aiTrades(l, l.week);
-    }
-    if (l.week === L.tradeDeadlineWeek) news(l, 'The trade deadline has passed.', 'league', 'clock');
+    },
+  },
+  { id: 'injury-signings', order: 20, run: (l) => applyInjurySignings(l).forEach((h) => news(l, h, 'transaction', 'sign')) },
+  { id: 'ai-rosters', order: 30, run: (l) => aiRosters(l) },
+  { id: 'user-depth', order: 40, run: (l) => hasUser(l) && fixDepth(l, l.teams[l.userTeamId]!) },
+  { id: 'morale', order: 50, run: (l) => advanceMorale(l) },
+  {
+    id: 'trade-market',
+    order: 60,
+    run(l) {
+      if (l.week <= L.tradeDeadlineWeek) {
+        refreshTradeBlocks(l);
+        aiTrades(l, l.week);
+      }
+      if (l.week === L.tradeDeadlineWeek) news(l, 'The trade deadline has passed.', 'league', 'clock');
+    },
+  },
+];
+
+function endWeek(l: League) {
+  runTick(l, 'week', WEEK);
+  if (l.phase === 'regular') {
+    runTick(l, 'regularWeek', REGULAR_WEEK);
     l.week++;
     if (l.week > L.regularWeeks) {
       sportOf(l).season.startPostseason(l);
@@ -190,11 +205,14 @@ function endWeek(l: League) {
   if (sportOf(l).season.advancePostseason(l)) endSeason(l);
 }
 
+// ---------- season end ----------
+
 function winner(g: Game): number {
   return g.score![0] > g.score![1] ? g.home : g.away;
 }
 
-export function endSeason(l: League) {
+/** The season into the books: the final standings, every club's line, staff records, awards and the league's history. */
+function recordSeason(l: League) {
   const S = sportOf(l).season;
   const final = l.games.find((g) => g.playoffRound === S.postseasonRounds)!;
   const champ = winner(final);
@@ -229,122 +247,46 @@ export function endSeason(l: League) {
     .filter((g) => g.playoffRound && g.score)
     .map((g) => ({ round: g.playoffRound!, home: g.home, away: g.away, score: g.score!, ...(g.ot ? { ot: true } : {}) }));
   const us = st[l.userTeamId];
-  const res = us ? S.postseasonResult(l, l.userTeamId) : null;
-  const result = res?.label ?? '';
+  const result = us ? S.postseasonResult(l, l.userTeamId).label : '';
   l.history.push({ season: l.season, champion: champ, runnerUp: runner, ...awards, userTeam: l.userTeamId, userRecord: us ? recordStr(us) : '', userResult: result, playoffs });
   const ct = l.teams[champ]!;
   news(l, `The ${ct.city} ${ct.name} win the ${l.champName}!`, 'league', 'trophy');
-  if (!us) {
-    l.phase = 'seasonEnd';
-    l.events = [];
-    return;
-  }
+}
 
-  // Owner evaluation
-  const c = l.coach;
-  const O = CONFIG.owner;
-  const met = goalMet(l, res!, us.w);
-  const rounds = res!.depth + (res!.champion ? 1 : 0); // rounds reached, the title counting as one more
-  adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (res!.champion ? O.titleBonus : 0), fans: met ? O.goalFans : -O.goalFans });
-  if (res!.champion) {
-    c.titles++;
-    adjust(l, { fans: O.titleFans, chem: O.titleChem });
-  }
-  c.seasons++;
-  const owner = isOwnerMode(l);
-  news(
-    l,
-    `Season review: ${recordStr(us)}, ${result}. ${owner ? 'Fan expectation' : 'Owner goal'} (${c.goal.text}) ${met ? 'met' : 'missed'}.`,
-    'career',
-    met ? 'briefcase' : 'alert',
-  );
-  // In owner mode nobody can fire you; the bank or the league can force a sale (§14).
-  if (owner) l.phase = closeOwnerSeason(l, res!.champion) ? 'fired' : 'seasonEnd';
-  else l.phase = c.trust < O.fireThreshold ? 'fired' : 'seasonEnd';
-  if (l.phase === 'fired' && !owner) news(l, `You have been fired by the ${l.teams[l.userTeamId]!.name}.`, 'career', 'fired');
+const SEASON_END: readonly TickHandler[] = [{ id: 'records', order: 10, run: (l) => recordSeason(l) }];
+
+/** After the final: the books, then the user's season review (which can end in a firing). */
+export function endSeason(l: League) {
+  runTick(l, 'seasonEnd', SEASON_END);
+  const us = computeStandings(l)[l.userTeamId];
+  if (us) modeOf(l).reviewSeason(l, sportOf(l).season.postseasonResult(l, l.userTeamId), us.w, recordStr(us));
+  else l.phase = 'seasonEnd';
   l.events = [];
 }
 
-function goalMet(l: League, res: PostseasonResult, wins: number): boolean {
-  const g = l.coach.goal;
-  switch (g.kind) {
-    case 'wins':
-      return wins >= g.wins;
-    case 'playoffs':
-      return res.depth > 0;
-    case 'division': {
-      const t = l.teams[l.userTeamId]!;
-      const st = computeStandings(l);
-      const div = l.teams.filter((x) => x.conf === t.conf && x.div === t.div).map((x) => x.id);
-      return rankTeams(l, div, st)[0] === t.id;
-    }
-    case 'conf': // the semifinal round: a conference final
-      return res.depth >= sportOf(l).season.postseasonRounds - 1;
-    case 'title':
-      return res.champion;
-  }
-}
+// ---------- the new league year (seasonEnd → resign) ----------
 
-export function jobOffers(l: League): number[] {
-  const order = l.lastStandings ?? l.teams.map((t) => t.id);
-  return [...order]
-    .reverse()
-    .filter((id) => id !== l.userTeamId)
-    .slice(0, CONFIG.owner.jobOffers);
-}
-
-export function takeJob(l: League, teamId: number) {
-  moveUserCoach(l, l.userTeamId, teamId);
-  l.userTeamId = teamId;
-  if (l.scouts) applyStaffClubScouts(l, teamId);
-  if (l.mode === 'owner') buyFranchise(l, teamId);
-  const J = CONFIG.owner.newJob;
-  l.coach.trust = J.trust;
-  l.coach.fans = J.fans;
-  l.coach.chemistry = J.chem;
-  if (!l.coach.teamsCoached.includes(teamId)) l.coach.teamsCoached.push(teamId);
-  l.phase = 'seasonEnd';
-  news(
-    l,
-    l.mode === 'owner'
-      ? `You've bought the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}. Fresh start.`
-      : `You've been hired as head coach and GM of the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}. Fresh start.`,
-    'career',
-    'handshake',
-  );
-}
-
-/** Override a firing: keep the current team, with owner trust reset just above the fire line. */
-export function stayOnJob(l: League) {
-  if (l.mode === 'owner') {
-    if (bailOut(l)) return; // refused: not an insolvency sale
-    l.phase = 'seasonEnd';
-    news(l, `You kept the ${l.teams[l.userTeamId]!.city} ${l.teams[l.userTeamId]!.name} with your own money.`, 'career', 'handshake');
-    return;
-  }
-  l.coach.trust = CONFIG.owner.forceStayTrust;
-  l.phase = 'seasonEnd';
-  news(l, `You talked your way back into the job with the ${l.teams[l.userTeamId]!.city} ${l.teams[l.userTeamId]!.name}. The owner is watching closely.`, 'career', 'handshake');
-}
-
-/** seasonEnd → resign: retirements, development, contracts roll over. */
-function newLeagueYear(l: League) {
+function applyRetirements(l: League) {
   const rng = rngFor(l, 'offseason', l.season);
   const sp = sportOf(l);
-  const prevSeason = l.season;
-  // Retirements
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'active' && p.status !== 'fa') continue;
-    // The career player retires when the user says so (§13.2), or at the forced age.
-    if (isCareerPlayer(l, p) && p.age < CONFIG.retire.forcedAge) continue;
+    // A player the user controls retires when the user says so (§13.2), or at the forced age.
+    if (isControlled(l, p) && p.age < CONFIG.retire.forcedAge) continue;
     if (rng.fork('ret', p.id).chance(retirementChance(sp, p))) {
       const notable = p.teamId === l.userTeamId || posOverall(sp, p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
       if (notable) news(l, `${p.pos} ${p.first} ${p.last} retires after ${p.experience} seasons.`, 'transaction', 'retire');
       retire(l, p);
     }
   }
-  // Development & aging. Mentors are read before anyone ages, so the order players are visited doesn't matter.
+}
+
+/** Development and aging. Mentors are read before anyone ages, so the order players are visited doesn't matter. */
+function applyDevelopment(l: League) {
+  const rng = rngFor(l, 'offseason', l.season);
+  const sp = sportOf(l);
+  const prevSeason = l.season;
   const mentor = new Map<number, number>();
   for (const id in l.players) {
     const p = l.players[id]!;
@@ -373,17 +315,9 @@ function newLeagueYear(l: League) {
     }
   }
   clearPerceptionCache();
-  // The coaches who developed this group move on (or don't) only after the development pass.
-  advanceStaffYear(l);
-  capModel(l).rollover(l);
-  l.season++;
-  l.week = 0;
-  l.phase = 'resign';
-  l.games = [];
-  openOwnerYear(l);
-  for (const name of applyScoutYear(l)) if (hasUser(l)) news(l, `Scout ${name}'s contract ran out and he has left the club.`, 'transaction', 'search');
-  updateTeamModes(l);
-  // AI re-signings
+}
+
+function aiResignings(l: League) {
   for (const t of l.teams) {
     if (t.id === l.userTeamId) continue;
     aiCapCleanup(l, t);
@@ -391,21 +325,55 @@ function newLeagueYear(l: League) {
       .filter((p) => p.contract && p.contract.yearsLeft <= 0)
       .sort((a, b) => perceivedOverall(l, t.id, b).mean - perceivedOverall(l, t.id, a).mean);
     for (const p of expiring) {
-      if (isCareerPlayer(l, p)) continue; // contract talks are the user's call (§13.2)
+      if (isControlled(l, p)) continue; // contract talks are the user's call (§13.2)
       const ask = askingAav(l, p);
       if (aiWantsToResign(l, t, p) && capSpace(l, t) - ask > OFF.resignCapCushion) signPlayer(l, p, t.id, ask, askingYears(p));
     }
   }
-  refreshTradeBlocks(l);
-  aiTrades(l, 'resign');
-  if (hasUser(l)) generateEvents(l, 'offseason', CONFIG.events.offseasonCount, `${l.season}-off1`);
 }
+
+/** seasonEnd → resign, in order (owner mode opens the books at 55). */
+const NEW_YEAR: readonly TickHandler[] = [
+  { id: 'retirements', order: 10, run: (l) => applyRetirements(l) },
+  { id: 'development', order: 20, run: (l) => applyDevelopment(l) },
+  // The coaches who developed this group move on (or don't) only after the development pass.
+  { id: 'staff', order: 30, run: (l) => advanceStaffYear(l) },
+  { id: 'cap', order: 40, run: (l) => capModel(l).rollover(l) },
+  {
+    id: 'clock',
+    order: 50,
+    run(l) {
+      l.season++;
+      l.week = 0;
+      l.phase = 'resign';
+      l.games = [];
+    },
+  },
+  {
+    id: 'scouts',
+    order: 60,
+    run: (l) => applyScoutYear(l).forEach((name) => hasUser(l) && news(l, `Scout ${name}'s contract ran out and he has left the club.`, 'transaction', 'search')),
+  },
+  { id: 'team-modes', order: 70, run: (l) => updateTeamModes(l) },
+  { id: 'ai-resign', order: 80, run: (l) => aiResignings(l) },
+  {
+    id: 'trade-market',
+    order: 90,
+    run(l) {
+      refreshTradeBlocks(l);
+      aiTrades(l, 'resign');
+    },
+  },
+  { id: 'events', order: 100, run: (l) => hasUser(l) && generateEvents(l, 'offseason', CONFIG.events.offseasonCount, `${l.season}-off1`) },
+];
 
 /** Would an AI front office bring back its expiring player? */
 export function aiWantsToResign(l: League, t: League['teams'][number], p: Player): boolean {
   const e = perceivedOverall(l, t.id, p).mean;
   return e >= CONFIG.career.wantResignMinOvr && p.age <= OFF.resignMaxAge && (t.mode !== 'rebuild' || p.age <= OFF.rebuildResignMaxAge);
 }
+
+// ---------- free agency and the draft ----------
 
 function enterFreeAgency(l: League) {
   for (const id in l.players) {
@@ -451,13 +419,36 @@ export function updateTeamModes(l: League) {
   order.forEach((t, i) => (t.mode = i < OFF.teamModes.contend ? 'contend' : i >= OFF.teamModes.rebuildFrom ? 'rebuild' : 'balanced'));
 }
 
-export function preparePreseason(l: League) {
-  if (hasUser(l)) applyRecordScoutReads(l, l.season);
+/** The user skipped draft prep: let the staff spend what's left before it picks for them. */
+export function autoScoutBeforeDraft(l: League) {
+  if (!hasUser(l) || !autoScoutSettings(l).enabled) return;
+  const r = applyAutoScout(l);
+  if (r.points > 0)
+    news(l, `Your scouts spent ${r.points} points on ${r.prospects} prospects before the draft${r.interviews ? ` (${r.interviews} interviews)` : ''}.`, 'league', 'search');
+}
+
+export function postDraft(l: League) {
+  // AI teams sign a few undrafted rookies to camp.
+  for (const t of l.teams) {
+    if (t.id === l.userTeamId) continue;
+    aiFillRoster(l, t, Math.min(L.offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
+  }
+  preparePreseason(l);
+  aiTrades(l, 'preseason'); // not in preparePreseason: league generation runs that too, before any front office exists
+  if (hasUser(l)) generateEvents(l, 'offseason', 1, `${l.season}-camp`);
+}
+
+// ---------- preseason ----------
+
+function schedulePreseason(l: League) {
   const rng = rngFor(l, 'preseason', l.season);
   l.games = sportOf(l).season.schedule(l, rng.fork('schedule'));
   l.week = 0;
   l.phase = 'preseason';
-  // Picks three drafts out
+}
+
+/** Picks three drafts out, and used or expired ones dropped. */
+function rollPicks(l: League) {
   for (let s = l.season + 1; s <= l.season + OFF.pickYearsAhead; s++) {
     for (const t of l.teams) {
       for (let r = 1; r <= L.draftRounds; r++) {
@@ -467,15 +458,20 @@ export function preparePreseason(l: League) {
     }
   }
   l.picks = l.picks.filter((p) => p.season > l.season - 1 || p.overall !== undefined).filter((p) => p.season >= l.season);
-  // Next year's class so we can scout all season
+}
+
+/** Next year's class, so it can be scouted all season. */
+function generateNextClass(l: League) {
+  const rng = rngFor(l, 'preseason', l.season);
   const sp = sportOf(l);
   const cls = sp.gen.draftClass(sp, rng.fork('class'), l.nextPlayerId, l.settings.draftStrength ?? 0);
   for (const p of cls) l.players[p.id] = p;
   rosterChanged(l);
   l.nextPlayerId += cls.length;
   l.draftClassSeason = l.season + 1;
-  if (hasUser(l)) setOwnerGoal(l);
-  openOwnerProjects(l);
+}
+
+function preseasonDepth(l: League) {
   for (const t of l.teams) {
     if (t.id === l.userTeamId) fixDepth(l, t);
     else {
@@ -483,30 +479,6 @@ export function preparePreseason(l: League) {
       t.plan = sportOf(l).plans.ai(l, t);
     }
   }
-  updateTeamModes(l);
-  advanceMorale(l);
-  refreshTradeBlocks(l);
-  compactOldPlayers(l);
-}
-
-/** Owner goal from public expectations. */
-export function setOwnerGoal(l: League) {
-  l.coach.goal = ownerGoalFor(l, l.userTeamId);
-}
-
-/** The goal an owner would set for a new coach of `teamId`, from the media's preseason ranking. */
-export function ownerGoalFor(l: League, teamId: number): League['coach']['goal'] {
-  const ranks = [...l.teams].sort((a, b) => perceivedStrength(l, b, MEDIA) - perceivedStrength(l, a, MEDIA)).map((t) => t.id);
-  const r = ranks.indexOf(teamId);
-  const R = CONFIG.owner.goalRanks;
-  const W = CONFIG.owner.goalWins;
-  return r < R.conf
-    ? { text: 'Reach the conference championship', wins: 0, kind: 'conf' }
-    : r < R.playoffs
-      ? { text: 'Make the playoffs', wins: 0, kind: 'playoffs' }
-      : r < R.wins
-        ? { text: `Win at least ${W.high} games`, wins: W.high, kind: 'wins' }
-        : { text: `Win at least ${W.low} games`, wins: W.low, kind: 'wins' };
 }
 
 /** Retired players keep bio, stats and awards only. */
@@ -524,6 +496,33 @@ function compactOldPlayers(l: League) {
   rosterChanged(l);
 }
 
+/** Camp opens, in order (coach mode sets the owner's goal at 50, owner mode opens finished projects at 55). */
+const PRESEASON: readonly TickHandler[] = [
+  { id: 'scout-records', order: 10, run: (l) => hasUser(l) && applyRecordScoutReads(l, l.season) },
+  { id: 'schedule', order: 20, run: (l) => schedulePreseason(l) },
+  { id: 'picks', order: 30, run: (l) => rollPicks(l) },
+  { id: 'draft-class', order: 40, run: (l) => generateNextClass(l) },
+  { id: 'depth', order: 60, run: (l) => preseasonDepth(l) },
+  { id: 'team-modes', order: 70, run: (l) => updateTeamModes(l) },
+  { id: 'morale', order: 80, run: (l) => advanceMorale(l) },
+  { id: 'trade-blocks', order: 90, run: (l) => refreshTradeBlocks(l) },
+  { id: 'compact', order: 100, run: (l) => compactOldPlayers(l) },
+];
+
+/** Core's handlers for every tick (the mode's join them by order). */
+export const CORE_TICKS: Record<Tick, readonly TickHandler[]> = {
+  matchday: MATCHDAY,
+  week: WEEK,
+  regularWeek: REGULAR_WEEK,
+  newYear: NEW_YEAR,
+  preseason: PRESEASON,
+  seasonEnd: SEASON_END,
+};
+
+export function preparePreseason(l: League) {
+  runTick(l, 'preseason', PRESEASON);
+}
+
 export interface AdvanceResult {
   ok: boolean;
   message?: string;
@@ -531,7 +530,8 @@ export interface AdvanceResult {
 
 export function rosterLimitProblem(l: League): string | null {
   const n = activeRosterCount(l, l.userTeamId);
-  if (n > L.rosterMax) return `Your roster has ${n} active players. Cut down to ${L.rosterMax} before the season starts (injured players with ${L.irWeeks}+ weeks go on IR and don't count).`;
+  if (n > L.rosterMax)
+    return `Your roster has ${n} active players. Cut down to ${L.rosterMax} before the season starts (injured players with ${L.irWeeks}+ weeks go on IR and don't count).`;
   return null;
 }
 
@@ -571,7 +571,7 @@ function beginRegularSeason(l: League): AdvanceResult {
   const rng = rngFor(l, 'fa-retire', l.season);
   for (const id in l.players) {
     const p = l.players[id]!;
-    if (p.status !== 'fa' || isCareerPlayer(l, p)) continue;
+    if (p.status !== 'fa' || isControlled(l, p)) continue;
     const ovr = posOverall(sportOf(l), p.ratings, p.pos);
     const R = OFF.faRetire;
     const chance = (p.age >= R.vetAge ? R.vetChance : R.baseChance) + (ovr < R.poorOvr ? R.poorChance : ovr < R.weakOvr ? R.weakChance : 0);
@@ -581,75 +581,53 @@ function beginRegularSeason(l: League): AdvanceResult {
   l.week = 1;
   if (!userTeam) return { ok: true };
   if (!l.coach.teamsCoached.includes(l.userTeamId)) l.coach.teamsCoached.push(l.userTeamId);
-  news(
-    l,
-    `Week 1 is here. ${isOwnerMode(l) ? 'The fans expect you to' : "Owner's goal:"} ${isOwnerMode(l) ? l.coach.goal.text.charAt(0).toLowerCase() + l.coach.goal.text.slice(1) : l.coach.goal.text}.`,
-    'league',
-    'football',
-  );
+  news(l, modeOf(l).seasonOpener(l), 'league', 'football');
   generateEvents(l, 'season', 1, `${l.season}-w1`);
   return { ok: true };
 }
 
-/** One step forward. Regular season/playoffs: a week. Offseason: a phase (or FA day / draft chunk). */
-export function advance(l: League): AdvanceResult {
+// ---------- the phase runner ----------
+
+const OK: AdvanceResult = { ok: true };
+
+/** One step of each phase. */
+const STEPS: Record<Phase, (l: League) => AdvanceResult> = {
+  regular: (l) => (simWeek(l), OK),
+  playoffs: (l) => (simWeek(l), OK),
+  seasonEnd: (l) => (runTick(l, 'newYear', NEW_YEAR), OK),
+  fired: () => ({ ok: false, message: 'Pick a new job (or retire) first.' }),
+  resign(l) {
+    autoResolveEvents(l);
+    enterFreeAgency(l);
+    return OK;
+  },
+  freeAgency: (l) => (faNextDay(l), OK),
+  draft(l) {
+    if (!l.draft) setupDraft(l);
+    if (!draftDone(l)) {
+      autoScoutBeforeDraft(l);
+      runDraftUntilUser(l, true);
+    }
+    finishDraft(l);
+    postDraft(l);
+    return OK;
+  },
+  preseason: (l) => beginRegularSeason(l),
+};
+
+function step(l: League): AdvanceResult {
   invalidateCaches();
   try {
-    return advanceInner(l);
+    return { ...STEPS[l.phase](l) };
   } finally {
     invalidateCaches();
   }
 }
 
-function advanceInner(l: League): AdvanceResult {
-  switch (l.phase) {
-    case 'regular':
-    case 'playoffs':
-      simWeek(l);
-      return { ok: true };
-    case 'seasonEnd':
-      newLeagueYear(l);
-      return { ok: true };
-    case 'fired':
-      return { ok: false, message: 'Pick a new job (or retire) first.' };
-    case 'resign':
-      autoResolveEvents(l);
-      enterFreeAgency(l);
-      return { ok: true };
-    case 'freeAgency':
-      faNextDay(l);
-      return { ok: true };
-    case 'draft':
-      if (!l.draft) setupDraft(l);
-      if (!draftDone(l)) {
-        autoScoutBeforeDraft(l);
-        runDraftUntilUser(l, true);
-      }
-      finishDraft(l);
-      postDraft(l);
-      return { ok: true };
-    case 'preseason':
-      return beginRegularSeason(l);
-  }
-}
-
-/** The user skipped draft prep: let the staff spend what's left before it picks for them. */
-export function autoScoutBeforeDraft(l: League) {
-  if (!hasUser(l) || !autoScoutSettings(l).enabled) return;
-  const r = applyAutoScout(l);
-  if (r.points > 0)
-    news(l, `Your scouts spent ${r.points} points on ${r.prospects} prospects before the draft${r.interviews ? ` (${r.interviews} interviews)` : ''}.`, 'league', 'search');
-}
-
-export function postDraft(l: League) {
-  // AI teams sign a few undrafted rookies to camp.
-  for (const t of l.teams) {
-    if (t.id === l.userTeamId) continue;
-    aiFillRoster(l, t, Math.min(L.offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
-  }
-  preparePreseason(l);
-  aiTrades(l, 'preseason'); // not in preparePreseason: league generation runs that too, before any front office exists
-  if (hasUser(l)) generateEvents(l, 'offseason', 1, `${l.season}-camp`);
+/** One step forward. Regular season/playoffs: a week. Offseason: a phase (or FA day / draft chunk). */
+export function advance(l: League): AdvanceResult {
+  const m = modeOf(l);
+  return m.advance ? m.advance(l, () => step(l)) : step(l);
 }
 
 /** Sim forward to a target point, auto-resolving events. */
@@ -669,4 +647,3 @@ export function winPct(l: League, teamId: number): number {
   const s = computeStandings(l)[teamId]!;
   return pct(s.w, s.l, s.t);
 }
-

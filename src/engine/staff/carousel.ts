@@ -26,6 +26,7 @@ import {
 import { userCoachSalary } from './user-coach';
 import { addNews } from '../news';
 import { sportOf } from '../sport';
+import { controlledPlayerId } from '../modes/mode';
 
 const S = CONFIG.staff;
 const C = S.carousel;
@@ -158,7 +159,7 @@ export function advanceStaffYear(l: League) {
   const rng = new Rng(l.seed).fork('staff-year', l.season);
   const season = l.season;
   const user = l.userTeamId;
-  const before = careerStaffKey(l);
+  const before = controlledStaffKey(l);
   const st = ST(l);
   for (const t of l.teams) t.staffDead = 0;
 
@@ -218,7 +219,7 @@ export function advanceStaffYear(l: League) {
   topUpPool(l, rng.fork('pool'));
   fillAiVacancies(l, rng.fork('hire'));
   topUpPool(l, rng.fork('pool-after'));
-  if (l.career) logCareerStaffChanges(l, before);
+  if (controlledPlayerId(l) !== null) logControlledStaffChanges(l, before);
 }
 
 function recordOf(t: Team, season: number): string {
@@ -351,10 +352,11 @@ export function fillUserVacancies(l: League) {
   }
 }
 
-// ---------- player career (§13): tell the player when his coaches change ----------
+// ---------- the player the user controls (career, §13): tell him when his coaches change ----------
 
-function careerStaffKey(l: League): string {
-  const p = l.career ? l.players[l.career.playerId] : undefined;
+function controlledStaffKey(l: League): string {
+  const id = controlledPlayerId(l);
+  const p = id === null ? undefined : l.players[id];
   if (!p || p.teamId === null) return '';
   const st = ST(l);
   const side = st.sideOf[p.pos];
@@ -362,9 +364,9 @@ function careerStaffKey(l: League): string {
   return [staffOf(l, p.teamId, st.head)?.id, side ? staffOf(l, p.teamId, st.coordinator[side])?.id : '', pr ? staffOf(l, p.teamId, pr)?.id : ''].join('|');
 }
 
-function logCareerStaffChanges(l: League, before: string) {
-  const p = l.players[l.career!.playerId];
-  if (!p || p.teamId === null || careerStaffKey(l) === before) return;
+function logControlledStaffChanges(l: League, before: string) {
+  const p = l.players[controlledPlayerId(l)!];
+  if (!p || p.teamId === null || controlledStaffKey(l) === before) return;
   const [hcB, coB, pcB] = before.split('|');
   const st = ST(l);
   const coRole = st.coordinator[st.sideOf[p.pos] ?? st.sides[0]!];

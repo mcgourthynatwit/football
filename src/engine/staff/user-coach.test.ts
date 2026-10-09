@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
-import { takeJob } from '../season/flow';
 import { STAFF_ROLES } from '../../sports/football/keys';
 import { advanceStaffYear } from './carousel';
 import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
 import { applyExtend, applyFire, hireProblem, reputation, staffOf, staffPool, staffPayroll, teamSchemes } from './staff';
 import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, defaultBuild, userCoach, userCoachSalary, type CoachBuild } from './user-coach';
+import { takeJob } from '../modes/mode';
 
 const U = CONFIG.staff.userCoach;
 

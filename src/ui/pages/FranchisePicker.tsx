@@ -6,7 +6,6 @@ import { teamOutlook, type PosOutlook, type Tier } from '../../engine/ai/outlook
 import { CONFIG } from '../../engine/config/balance';
 import { MEDIA } from '../../engine/perception';
 import { franchiseValue, newOwner } from '../../engine/owner/owner';
-import { ownerGoalFor } from '../../engine/season/flow';
 import { perceivedArchetype } from '../../engine/prospect-report';
 import { powerRankings, type PowerRow } from '../../engine/season/power';
 import { acquisition, capSummary, departures, type AcquiredHow, type CapSummary } from '../../engine/season/recap';
@@ -23,6 +22,7 @@ import { POSITIONS } from '../../sports/football/keys';
 import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 import { teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
+import { ownerGoalFor } from '../../engine/modes/coach';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 

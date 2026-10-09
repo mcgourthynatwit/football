@@ -168,6 +168,12 @@ export interface Sport {
     speed: readonly Attr[];
     /** Film study and time with the coaches (football: awareness). */
     mind: readonly Attr[];
+    /** His game graded 0–100 from his box-score line, or null without enough volume. */
+    grade(p: Player, line: StatLine | undefined): number | null;
+    /** His line in a few words ("18/27, 241 yds, 2 TD, 0 INT"). */
+    summary(p: Player, line: StatLine | undefined): string;
+    /** Did he get on the field? */
+    played(line: StatLine): boolean;
   };
   /** Derived by defineSport: each position's weighted attributes, in weight-table order. */
   keyAttrs: Readonly<Record<Pos, readonly Attr[]>>;

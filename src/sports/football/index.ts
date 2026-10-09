@@ -30,6 +30,7 @@ import {
   STRENGTH_WEIGHT,
   TRADE_VALUE,
 } from './rules';
+import { gameGrade, playedIn, statSummary } from './career';
 
 export const football = defineSport({
   id: 'football',
@@ -69,6 +70,9 @@ export const football = defineSport({
     weights: { attrs: { QB: ['str', 'thp'], RB: ['str', 'btk'] }, detail: 'Strength, plus arm strength (QB) or tackle-breaking (RB).' },
     speed: ['spd', 'agi'],
     mind: ['awr'],
+    grade: gameGrade,
+    summary: statSummary,
+    played: playedIn,
   },
   gen: { createPlayer, draftClass: generateDraftClass },
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },

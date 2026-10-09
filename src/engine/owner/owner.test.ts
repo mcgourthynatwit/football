@@ -3,7 +3,7 @@ import { CONFIG } from '../config/balance';
 import { autoResolveEvents } from '../events/events';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
-import { advance, stayOnJob } from '../season/flow';
+import { advance } from '../season/flow';
 import { devCoaching, faAppeal } from '../staff/staff';
 import type { League } from '../types';
 import { progressPlayer } from '../offseason/progression';
@@ -31,6 +31,7 @@ import {
 import { football } from '../../sports/football';
 import { applyFacilityMedical, facilityBaseline, facilityGrowth, facilityLevel } from '../club/facilities';
 import { marketOf } from '../club/market';
+import { stayOnJob } from '../modes/mode';
 
 const O = CONFIG.ownerMode;
 

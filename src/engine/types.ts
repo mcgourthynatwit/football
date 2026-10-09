@@ -107,7 +107,8 @@ export interface Team {
 export interface Game {
   id: number;
   season: number;
-  week: number; // 1–18 regular; 19–22 playoffs
+  week: number; // regular-season weeks, then the postseason rounds
+  day?: number; // matchday within the week, for a sport that plays more than once a week (absent: one matchday)
   home: number;
   away: number;
   played: boolean;

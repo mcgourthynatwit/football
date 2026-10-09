@@ -1,4 +1,4 @@
-import { careerForm } from '../../../engine/career/hooks';
+import { gameForm } from '../../../engine/modes/mode';
 import { FB } from '../balance';
 import { clamp, type Rng } from '../../../engine/core/rng';
 import { posOverall } from '../../../engine/ratings';
@@ -26,7 +26,7 @@ function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: S
   const sd = FB.sim.formSdBase + FB.sim.formSdConsistency * (1 - p.traits.consistency / 100);
   let form = rng.normal(0, sd);
   if (playoff) form += (p.traits.clutch - 50) * FB.sim.clutchPlayoffScale;
-  if (league.career) form += careerForm(league, p);
+  form += gameForm(league, p); // the mode's game-day form (career: his health and happiness)
   if (league.staff) form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
   const r: Ratings = { ...p.ratings };
   for (const a of ATTRS) r[a] = clamp(r[a] + form, 1, 110);

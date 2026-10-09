@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { perceivedStrength } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
 import { MEDIA } from '../../engine/perception';
-import { jobOffers, stayOnJob, takeJob } from '../../engine/season/flow';
 import { powerRankings } from '../../engine/season/power';
 import { computeStandings, divisionOrder, recordStr } from '../../engine/season/standings';
 import type { Game, Player, StatLine } from '../../engine/types';
@@ -17,6 +16,8 @@ import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { money, pname, POS_ORDER, teamName } from '../view';
 import { teamPlayers } from '../../engine/roster';
 import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
+import { jobOffers } from '../../engine/modes/coach';
+import { stayOnJob, takeJob } from '../../engine/modes/mode';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
 

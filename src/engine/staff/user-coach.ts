@@ -8,6 +8,7 @@ import { addNews } from '../news';
 import { sportOf } from '../sport';
 import { coachArchetype, schemeById, schemesFor, type CoachArchetype, type StaffSpec } from './model';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
+import { modeOf } from '../modes/mode';
 
 const U = CONFIG.staff.userCoach;
 
@@ -19,7 +20,7 @@ export interface CoachBuild {
   lead: number;
 }
 
-export const isCoachMode = (l: League) => (l.mode ?? 'coach') === 'coach';
+export const isCoachMode = (l: League) => modeOf(l).id === 'coach';
 
 /** Every archetype is open to the user, whatever chairs it's drawn for at generation. */
 export const userArchetypes = (st: StaffSpec): readonly CoachArchetype[] => st.archetypes;

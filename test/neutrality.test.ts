@@ -58,3 +58,19 @@ it('core never names a sport: no sport imports, football positions, attributes, 
 it('the pending list only names files that exist and still need it', () => {
   for (const rel of Object.keys(PENDING)) expect(existsSync(join(ROOT, rel)), rel).toBe(true);
 });
+
+// Modes are plugins (PLAN §16.3): core systems ask modes/mode.ts's generic questions instead of checking which mode is on.
+const MODE_HOMES = ['src/engine/modes/', 'src/engine/owner/', 'src/engine/career/'];
+const MODE_CHECK = /isOwnerMode|ownerOf\(|isCareerPlayer|\.mode\s*(===|!==)\s*'(owner|player|coach)'|\b(l|league|lg)\.mode\s*\?\?|\b(l|league|lg)\.(career|owner)\b/;
+
+it('core systems never check the mode: they ask the mode plugin', () => {
+  const bad: string[] = [];
+  for (const f of CORE.flatMap(files)) {
+    const rel = relative(ROOT, f);
+    if (MODE_HOMES.some((h) => rel.startsWith(h))) continue;
+    stripComments(readFileSync(f, 'utf8'))
+      .split('\n')
+      .forEach((line, i) => MODE_CHECK.test(line) && bad.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`));
+  }
+  expect(bad).toEqual([]);
+});

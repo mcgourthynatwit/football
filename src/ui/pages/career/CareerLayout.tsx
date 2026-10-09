@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { advanceCareer, careerWeekGame, simCareer } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { computeStandings, recordStr } from '../../../engine/season/standings';
 import { useLeague, useStore } from '../../../store/store';
@@ -37,6 +36,8 @@ import { Button, cx, IconButton } from '../../components/ui';
 import { CrumbScope } from '../../crumbs';
 import { getThemePref, setThemePref } from '../../theme';
 import { money, phaseLabel } from '../../view';
+import { careerWeekGame, simCareer } from '../../../engine/modes/career';
+import { advance } from '../../../engine/season/flow';
 
 type NavItem = [string, typeof Home, string];
 
@@ -188,7 +189,7 @@ export function CareerAdvance() {
   if (c.retired) return null;
   const blocked = l.events.length > 0;
   const step = () => {
-    const r = act((lg) => advanceCareer(lg));
+    const r = act((lg) => advance(lg));
     if (r && !r.ok && r.message) notify(r.message);
   };
   if (l.live)

@@ -7,10 +7,12 @@ import { resolveOffers } from '../../engine/offseason/market';
 import { posOverall } from '../../engine/ratings';
 import { NO_USER, type League } from '../../engine/types';
 import { ACTIVITIES, activityBlock, applyActivity, applyTraining } from '../../engine/career/activities';
-import { acceptOffer, advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie, simCareer, startCareer } from './career';
+import { applyCareerGame, createCareerSim, createRookie } from './career';
 import { adjustCeiling, careerPlayer } from '../../engine/career/state';
 import { football } from '.';
 import { rosterChanged } from '../../engine/roster';
+import { acceptOffer, careerWeekGame, simCareer, startCareer } from '../../engine/modes/career';
+import { advance } from '../../engine/season/flow';
 
 const K = CONFIG.career;
 
@@ -34,7 +36,7 @@ function playWeek(l: League) {
     }
     applyCareerGame(l, g, sim);
   }
-  return advanceCareer(l);
+  return advance(l);
 }
 
 describe('player career', () => {
@@ -183,7 +185,7 @@ describe('player career', () => {
     const before = p.potential;
     for (let i = 0; i < 8 && l.phase !== 'seasonEnd'; i++) {
       while (l.events.length) resolveEvent(l, l.events[0]!.uid, l.events[0]!.choices.at(-1)!.id);
-      advanceCareer(l);
+      advance(l);
     }
     expect(l.phase).toBe('seasonEnd');
     expect(p.potential).toBeCloseTo(before + K.ceiling.elite, 6);
@@ -197,7 +199,7 @@ describe('player career', () => {
     p.age = 33; // well past the running back retirement age
     for (let i = 0; i < 60 && l.phase !== 'resign'; i++) {
       while (l.events.length) resolveEvent(l, l.events[0]!.uid, l.events[0]!.choices.at(-1)!.id);
-      advanceCareer(l);
+      advance(l);
     }
     expect(l.phase).toBe('resign');
     expect(p.status).not.toBe('retired');
