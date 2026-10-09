@@ -24,6 +24,10 @@ export const FB = {
     rookieYears: 4, // length of a rookie deal
     faPoolSize: 90, // unsigned veterans at generation
     initialSlotMax: 256, // latest draft slot a generated young player's rookie deal is priced at
+    farmMax: 0, // no farm system: practice squads aren't modeled
+    farmAgeMax: 0,
+    control: null, // rookie deals, then free agency
+    market: { revenueShare: 0, balancePicks: 0, scoutingEdge: 0, facilityMarketK: 3.5 }, // levers off: the hard cap equalizes payroll
     seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },
   sim: {
@@ -260,10 +264,21 @@ export const FB = {
       // Margin points per rating point of ONE starter at each position (sport.impact: also team strength's weights),
       // and total points per point of a position's combined starter average above avgOvr. Fit by tools/fit-line.ts
       // (60000 games, 6 leagues; margin RMSE 13.85); impact has a floor of 0.005, since the punter's sits in the noise.
-      impact: { QB: 0.581, RB: 0.1829, WR: 0.1717, TE: 0.12, OT: 0.0868, IOL: 0.0556, EDGE: 0.0646, DT: 0.052, LB: 0.0827, CB: 0.1224, S: 0.0643, K: 0.0259, P: 0.005 } satisfies Record<
-        FootballPos,
-        number
-      >,
+      impact: {
+        QB: 0.581,
+        RB: 0.1829,
+        WR: 0.1717,
+        TE: 0.12,
+        OT: 0.0868,
+        IOL: 0.0556,
+        EDGE: 0.0646,
+        DT: 0.052,
+        LB: 0.0827,
+        CB: 0.1224,
+        S: 0.0643,
+        K: 0.0259,
+        P: 0.005,
+      } satisfies Record<FootballPos, number>,
       totalK: {
         QB: 0.421,
         RB: 0.1,

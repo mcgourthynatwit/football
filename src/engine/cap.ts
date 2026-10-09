@@ -136,6 +136,9 @@ export const luxuryTax: CapModel = {
 /** A club's payroll budget under the luxury tax: its market's share of the tax line, more for a contender. */
 export function payrollBudget(l: League, team: Team): number {
   const T = CONFIG.luxuryTax;
-  const share = T.budget[0] + (T.budget[1] - T.budget[0]) * marketT(marketOf(l, team.id));
+  const at = (market: number) => T.budget[0] + (T.budget[1] - T.budget[0]) * marketT(market);
+  let share = at(marketOf(l, team.id));
+  const median = at(1);
+  if (share < median) share += rulesOf(l).market.revenueShare * (median - share); // revenue sharing (§16.10)
   return Math.round(l.cap * share * T.mode[team.mode]);
 }

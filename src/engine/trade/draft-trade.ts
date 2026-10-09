@@ -18,10 +18,10 @@ export interface PickDeal {
 const asPick = (pk: DraftPick): Asset => ({ kind: 'pick', id: pk.id });
 const slot = (pk: DraftPick) => pk.overall ?? pk.round * 1000;
 
-/** A team's unspent picks, this draft first in order, then future years. */
+/** A team's unspent tradeable picks (not competitive-balance ones), this draft first in order, then future years. */
 export function livePicks(league: League, teamId: TeamId): DraftPick[] {
   const from = currentDraftSeason(league);
-  return league.picks.filter((pk) => pk.owner === teamId && pk.season >= from && !pickUsed(league, pk)).sort((a, b) => a.season - b.season || slot(a) - slot(b));
+  return league.picks.filter((pk) => pk.owner === teamId && pk.season >= from && !pk.balance && !pickUsed(league, pk)).sort((a, b) => a.season - b.season || slot(a) - slot(b));
 }
 
 /** Picks still to be made in the draft under way, in order. */

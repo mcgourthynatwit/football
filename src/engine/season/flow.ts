@@ -14,11 +14,12 @@ import { injuryWeeksFor, mentorGrowth } from '../makeup';
 import { coachOf, isControlled, modeOf } from '../modes/mode';
 import { advanceMorale } from '../morale';
 import { addNews } from '../news';
+import { fmtMoney } from '../format';
 import { draftDone, finishDraft, runDraftUntilUser, setupDraft } from '../offseason/draft';
-import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
+import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiPromoteFarm, aiTrimFarm, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
 import { progressPlayer, retirementChance } from '../offseason/progression';
 import { clearPerceptionCache, perceivedOverall } from '../perception';
-import { posOverall } from '../ratings';
+import { minSalary, posOverall } from '../ratings';
 import { activeRosterCount, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
@@ -156,7 +157,9 @@ function tickInjuries(l: League) {
 function aiRosters(l: League) {
   for (const t of l.teams) {
     if (t.id === l.userTeamId) continue;
-    if (activeRosterCount(l, t.id) < rulesOf(l).rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (rulesOf(l).rosterMax - activeRosterCount(l, t.id)));
+    const active = activeRosterCount(l, t.id);
+    if (active < rulesOf(l).rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (rulesOf(l).rosterMax - active));
+    else if (active > rulesOf(l).rosterMax && rulesOf(l).farmMax > 0) aiTrimRoster(l, t, teamPlayers(l, t.id).length - (active - rulesOf(l).rosterMax)); // back from the injured list: someone goes down
     autoDepth(l, t);
     if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
   }
@@ -278,7 +281,7 @@ function applyRetirements(l: League) {
   const sp = sportOf(l);
   for (const id in l.players) {
     const p = l.players[id]!;
-    if (p.status !== 'active' && p.status !== 'fa') continue;
+    if (p.status !== 'active' && p.status !== 'farm' && p.status !== 'fa') continue;
     // A player the user controls retires when the user says so (§13.2), or at the forced age.
     if (isControlled(l, p) && p.age < CONFIG.retire.forcedAge) continue;
     if (rng.fork('ret', p.id).chance(retirementChance(sp, p))) {
@@ -301,10 +304,10 @@ function applyDevelopment(l: League) {
   }
   for (const id in l.players) {
     const p = l.players[id]!;
-    if (p.status !== 'active' && p.status !== 'fa') continue;
+    if (p.status !== 'active' && p.status !== 'farm' && p.status !== 'fa') continue;
     const gp = p.stats[prevSeason]?.gp ?? 0;
     // Extra growth rate: a veteran mentor, plus the club's training center (§14.3a).
-    const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' ? facilityGrowth(l, p.teamId) : 0);
+    const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' || p.status === 'farm' ? facilityGrowth(l, p.teamId) : 0);
     progressPlayer(sp, p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
     p.age++;
     if (p.status === 'active') {
@@ -316,12 +319,33 @@ function applyDevelopment(l: League) {
       if (p.injury.weeks <= 0) p.injury = null;
     }
     p.suspension = Math.max(0, p.suspension - OFF.suspensionServed);
-    if (p.contract) {
+    // A farm player's deal doesn't run: control is measured in seasons on the active roster.
+    if (p.contract && p.status !== 'farm') {
       p.contract.yearsLeft--;
       p.contract.baseCut = 0;
     }
   }
   clearPerceptionCache();
+}
+
+/** Club control (rules.control): an expiring player short of free-agent service is renewed for one year at a
+ * near-minimum or arbitration salary, or non-tendered into free agency when he isn't worth it to an AI club. */
+function applyClubControl(l: League) {
+  const c = rulesOf(l).control;
+  if (!c) return;
+  for (const t of l.teams)
+    for (const p of teamPlayers(l, t.id)) {
+      if (!p.contract || p.contract.yearsLeft > 0 || p.experience >= c.years) continue;
+      const k = p.experience - c.arbFrom;
+      const salary = k < 0 ? minSalary(l, p.experience) : Math.max(minSalary(l, p.experience), Math.round(askingAav(l, p) * c.arbShare[Math.min(k, c.arbShare.length - 1)]!));
+      const user = t.id === l.userTeamId;
+      if (!user && k >= 0 && perceivedOverall(l, t.id, p).mean < CONFIG.replacement.value) {
+        releasePlayer(l, p);
+        continue;
+      }
+      signPlayer(l, p, t.id, salary, 1);
+      if (user) news(l, `${p.pos} ${p.first} ${p.last} is renewed ${k < 0 ? 'before arbitration' : 'through arbitration'} at ${fmtMoney(salary)}.`, 'transaction', 'sign');
+    }
 }
 
 function aiResignings(l: League) {
@@ -362,6 +386,7 @@ const NEW_YEAR: readonly TickHandler[] = [
     run: (l) => applyScoutYear(l).forEach((name) => hasUser(l) && news(l, `Scout ${name}'s contract ran out and he has left the club.`, 'transaction', 'search')),
   },
   { id: 'team-modes', order: 70, run: (l) => updateTeamModes(l) },
+  { id: 'club-control', order: 75, run: (l) => applyClubControl(l) },
   { id: 'ai-resign', order: 80, run: (l) => aiResignings(l) },
   {
     id: 'trade-market',
@@ -540,7 +565,9 @@ export function rosterLimitProblem(l: League): string | null {
 
 /** An AI front office's final cuts: down to the roster max, under the cap, holes filled. */
 export function applyCutDown(l: League, t: League['teams'][number]) {
+  if (rulesOf(l).farmMax > 0) aiPromoteFarm(l, t);
   aiTrimRoster(l, t, rulesOf(l).rosterMax);
+  aiTrimFarm(l, t);
   const cuts = aiCapCleanup(l, t);
   if (cuts.some((p) => posOverall(sportOf(l), p.ratings, p.pos) >= OFF.notableCutOvr))
     news(
@@ -567,6 +594,9 @@ function beginRegularSeason(l: League): AdvanceResult {
       aiFillRoster(l, userTeam, rulesOf(l).rosterMin);
       news(l, `Your roster was below ${rulesOf(l).rosterMin}; the front office signed minimum-salary depth.`, 'transaction', 'clipboard');
     }
+    const dropped = aiTrimFarm(l, userTeam);
+    if (dropped.length)
+      news(l, `Your farm was over its limit of ${rulesOf(l).farmMax}; ${dropped.map((p) => `${p.pos} ${p.last}`).join(', ')} released.`, 'transaction', 'scissors');
     fixDepth(l, userTeam);
     fillUserVacancies(l);
   }
@@ -584,7 +614,7 @@ function beginRegularSeason(l: League): AdvanceResult {
   l.week = 1;
   if (!userTeam) return { ok: true };
   if (!coachOf(l).teamsCoached.includes(l.userTeamId)) coachOf(l).teamsCoached.push(l.userTeamId);
-  news(l, modeOf(l).seasonOpener(l), 'league', 'football');
+  news(l, modeOf(l).seasonOpener(l), 'league', 'ball');
   generateEvents(l, 'season', 1, `${l.season}-w1`);
   return { ok: true };
 }

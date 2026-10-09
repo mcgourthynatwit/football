@@ -58,6 +58,19 @@ export interface LeagueRules {
   rookieYears: number; // length of a rookie deal
   faPoolSize: number; // unsigned veterans at generation
   initialSlotMax: number; // latest draft slot a generated young player's rookie deal is priced at
+  farmMax: number; // players a club keeps in its farm system off the active roster (0: the sport has no farm)
+  farmAgeMax: number; // oldest a player may be sent down (stands in for option years)
+  /** Club control by service time (seasons on an active roster): an expiring player with fewer than `years` is the
+   * club's to renew for one year (near the minimum before `arbFrom`, then `arbShare[k]` × his market value in
+   * arbitration year k) or to let go. Null: every expiring contract goes to free agency. */
+  control: { years: number; arbFrom: number; arbShare: readonly number[] } | null;
+  /** Competitive-balance levers for small markets (PLAN §16.10). Each is 0 when off. */
+  market: {
+    revenueShare: number; // share of the gap to the median club's payroll budget that revenue sharing closes for those below it
+    balancePicks: number; // the smallest markets each get an extra pick after rounds 1 and 2
+    scoutingEdge: number; // scouting-department levels per market point below the median
+    facilityMarketK: number; // facility levels per market point (big markets build more)
+  };
 }
 
 /** What core needs from a running match: play it out, then read the result. */

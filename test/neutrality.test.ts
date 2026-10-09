@@ -30,6 +30,7 @@ const RULES: [RegExp, string][] = [
   [new RegExp(`\\.(${BB_ATTR})\\b(?!\\()`), 'baseball attribute access'],
   [new RegExp(`['"](${BB_ROLE})['"]`), 'baseball staff role literal'],
   [/['"`][^'"`]*\b(inning|home run|strikeout|bullpen|pitcher|shortstop|MLB|World Series)\b/i, 'baseball vocabulary'],
+  [/['"](football|baseball|basketball|soccer)['"]/, 'sport name literal'],
 ];
 
 function files(dir: string): string[] {

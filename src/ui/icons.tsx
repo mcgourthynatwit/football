@@ -99,7 +99,7 @@ const MAP: Record<string, LucideIcon> = {
   sign: PenLine,
   scissors: Scissors,
   clipboard: BookOpen,
-  football: CircleDot,
+  ball: CircleDot,
   'heart-crack': HeartCrack,
   trade: Repeat2,
   heart: HandHeart,

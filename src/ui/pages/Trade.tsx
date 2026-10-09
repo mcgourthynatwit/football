@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { blockedPlayers } from '../../engine/ai/tradeBlock';
 import { CONFIG } from '../../engine/config/balance';
-import { currentDraftSeason, pickUsed } from '../../engine/offseason/draft';
+import { livePicks } from '../../engine/trade/draft-trade';
 import {
   BLOCK_DISCOUNT,
   evaluateTrade,
@@ -718,9 +718,7 @@ function AssetList({
     ['pos', 'name'],
   );
   const th = { sort, onSort };
-  const kv = new Map(
-    l.picks.filter((pk) => pk.owner === teamId && pk.season >= currentDraftSeason(l) && !pickUsed(l, pk)).map((pk) => [pk.id, valueOf({ kind: 'pick', id: pk.id })] as const),
-  );
+  const kv = new Map(livePicks(l, teamId).map((pk) => [pk.id, valueOf({ kind: 'pick', id: pk.id })] as const));
   // Picks have no grade or contract, so they only follow the value column; otherwise chronological.
   const picks = l.picks
     .filter((pk) => kv.has(pk.id))

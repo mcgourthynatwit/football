@@ -12,7 +12,8 @@ import { addNews } from '../news';
 import { isSpecialist, rulesOf, sportOf } from '../sport';
 import { rosterChanged } from '../roster';
 import { makeContract } from '../cap';
-import type { PlayerId, TeamId } from '../ids';
+import { asPickId, type PlayerId, type TeamId } from '../ids';
+import { marketOf } from '../club/market';
 
 export function prospects(league: League): Player[] {
   return Object.values(league.players).filter((p) => p.status === 'prospect');
@@ -38,11 +39,26 @@ export function currentDraftSeason(league: League): number {
 export function assignDraftOrder(league: League, season: number) {
   const ranking = league.lastStandings ?? league.teams.map((t) => t.id);
   const order = [...ranking].reverse();
+  // Competitive-balance picks (§16.10): the smallest markets pick again after rounds 1 and 2, in record order.
+  const n = rulesOf(league).market.balancePicks;
+  const small = new Set(
+    [...league.teams]
+      .sort((a, b) => marketOf(league, a.id) - marketOf(league, b.id) || a.id - b.id)
+      .slice(0, n)
+      .map((t) => t.id),
+  );
   let overall = 1;
   for (let round = 1; round <= rulesOf(league).draftRounds; round++) {
     for (const teamId of order) {
-      const pick = league.picks.find((pk) => pk.season === season && pk.round === round && pk.originalTeam === teamId);
+      const pick = league.picks.find((pk) => pk.season === season && pk.round === round && pk.originalTeam === teamId && !pk.balance);
       if (pick) pick.overall = overall++;
+    }
+    if (round > 2) continue;
+    for (const teamId of order) {
+      if (!small.has(teamId)) continue;
+      let pick = league.picks.find((pk) => pk.season === season && pk.round === round && pk.originalTeam === teamId && pk.balance);
+      if (!pick) league.picks.push((pick = { id: asPickId(league.nextPickId++), season, round, originalTeam: teamId, owner: teamId, balance: true }));
+      pick.overall = overall++;
     }
   }
 }
@@ -183,7 +199,7 @@ export function makePick(league: League, playerId: PlayerId): void {
   const pick = currentPick(league)!;
   const p = league.players[playerId]!;
   const overall = pick.overall ?? d.index + 1;
-  p.status = 'active';
+  p.status = rulesOf(league).farmMax > 0 ? 'farm' : 'active'; // a sport with a farm starts its draftees there
   p.teamId = pick.owner;
   rosterChanged(league);
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };
@@ -193,7 +209,7 @@ export function makePick(league: League, playerId: PlayerId): void {
   p.yearsWithTeam = 0;
   p.experience = 0;
   const team = league.teams[pick.owner]!;
-  team.depth[p.pos].push(p.id);
+  if (p.status === 'active') team.depth[p.pos].push(p.id);
   d.log.push({ pickId: pick.id, playerId, teamId: pick.owner, overall });
   // Trade history shows who a traded pick became.
   for (const t of league.trades) for (const side of t.sent) for (const a of side) if (a.kind === 'pick' && a.id === pick.id) Object.assign(a, { overall, playerId });

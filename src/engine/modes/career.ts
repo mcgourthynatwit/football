@@ -36,7 +36,7 @@ export function startCareer(l: League, playerId: PlayerId, fame?: number): void 
   l.events = [];
   invalidateCaches();
   if (p.teamId !== null) autoDepth(l, l.teams[p.teamId]!);
-  careerLog(l, p.teamId !== null ? `Your career begins with the ${teamName(l, p.teamId)}.` : 'Your career begins as a free agent.', 'football', 'good');
+  careerLog(l, p.teamId !== null ? `Your career begins with the ${teamName(l, p.teamId)}.` : 'Your career begins as a free agent.', 'ball', 'good');
 }
 
 /** Starting fame for a takeover: the media's read, experience and trophies. */

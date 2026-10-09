@@ -9,11 +9,16 @@ import type { PlayerId, TeamId } from './ids';
 // whenever a player changes team or status (`rosterChanged`) or the league changes outside the engine
 // (`invalidateCaches`, which every store action and `advance` call). Before this, every lookup scanned every player
 let rosterIndex = new WeakMap<League, Map<number, Player[]>>();
-registerCache('rosters', () => (rosterIndex = new WeakMap()));
+let farmIndex = new WeakMap<League, Map<number, Player[]>>();
+registerCache('rosters', () => {
+  rosterIndex = new WeakMap();
+  farmIndex = new WeakMap();
+});
 
 /** Call after changing any player's `teamId` or `status`, or adding or removing players. */
 export function rosterChanged(league: League): void {
   rosterIndex.delete(league);
+  farmIndex.delete(league);
 }
 
 let checkRosters = false;
@@ -47,6 +52,43 @@ export function teamPlayers(league: League, teamId: TeamId): Player[] {
     if (scan.length !== out.length || scan.some((p, i) => p !== out[i])) throw new Error(`stale roster index for team ${teamId}: a mutation skipped rosterChanged()`);
   }
   return out;
+}
+
+/** A club's farm system: players it controls off the active roster (sports with `rules.farmMax` > 0). */
+export function farmPlayers(league: League, teamId: TeamId): Player[] {
+  let byTeam = farmIndex.get(league);
+  if (!byTeam) {
+    byTeam = new Map();
+    for (const id in league.players) {
+      const p = league.players[id]!;
+      if (p.teamId !== null && p.status === 'farm') (byTeam.get(p.teamId) ?? byTeam.set(p.teamId, []).get(p.teamId)!).push(p);
+    }
+    farmIndex.set(league, byTeam);
+  }
+  return byTeam.get(teamId)?.slice() ?? [];
+}
+
+/** Can his club option him to the farm? Young enough, and the farm has room. */
+export function canSendDown(league: League, p: Player): boolean {
+  const r = rulesOf(league);
+  return p.status === 'active' && p.teamId !== null && p.age <= r.farmAgeMax && farmPlayers(league, p.teamId).length < r.farmMax;
+}
+
+/** Option a player to the farm: off the active roster and its payroll, still under his club's control. */
+export function sendDown(league: League, p: Player): void {
+  const team = league.teams[p.teamId!]!;
+  p.status = 'farm';
+  rosterChanged(league);
+  removeFromDepth(team, p.id);
+  delete team.block[p.id];
+}
+
+/** Call a farm player up to the active roster. */
+export function callUp(league: League, p: Player): void {
+  const team = league.teams[p.teamId!]!;
+  p.status = 'active';
+  rosterChanged(league);
+  if (!team.depth[p.pos].includes(p.id)) team.depth[p.pos].push(p.id);
 }
 
 /** Release a player (a cut, or a deal that ran out): the cap model says what stays on this league year's books. */

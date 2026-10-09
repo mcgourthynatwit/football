@@ -66,7 +66,7 @@ interface PlayerBase {
   prefs: { money: number; winning: number; role: number };
   illusion: number; // hidden league-wide misread (overall points) that fades with pro film
   teamId: TeamId | null;
-  status: 'active' | 'fa' | 'prospect' | 'retired';
+  status: 'active' | 'farm' | 'fa' | 'prospect' | 'retired'; // farm: in a club's farm system (teamId set), off the active roster
   contract: Contract | null;
   injury: Injury | null;
   suspension: number;
@@ -142,6 +142,7 @@ export interface DraftPick {
   originalTeam: TeamId;
   owner: TeamId;
   overall?: number;
+  balance?: true; // a competitive-balance pick (§16.10): awarded at the draft, never traded
 }
 
 /** An asset as it stood when traded. Snapshotted because retired players get pruned and used picks dropped. */

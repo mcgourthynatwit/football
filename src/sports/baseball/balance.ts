@@ -25,6 +25,11 @@ export const BB = {
     rookieYears: 3, // pre-arbitration years on a first contract
     faPoolSize: 80, // unsigned veterans at generation
     initialSlotMax: 300, // latest draft slot a generated young player's first deal is priced at
+    farmMax: 24, // the farm: drafted and optioned players off the 26 (one tier stands in for the minors)
+    farmAgeMax: 26, // oldest a player may be optioned down
+    control: { years: 6, arbFrom: 3, arbShare: [0.4, 0.6, 0.8] }, // six years of control, arbitration from year three
+    // Small-market levers (§16.10): payroll already carries the market, so facilities don't scale with it.
+    market: { revenueShare: 0.75, balancePicks: 8, scoutingEdge: 8, facilityMarketK: 0 },
   },
 
   gen: {
@@ -51,9 +56,9 @@ export const BB = {
     lefty: { bat: 0.22, batIfThrowsL: 0.8, throw: 0.27, switch: 0.08 }, // share batting left (right-handed throwers; left-handed ones), throwing left, switch-hitting
     // Prospect classes: relative counts by position, quality curve and age.
     classMix: { C: 22, '1B': 14, '2B': 18, '3B': 18, SS: 30, LF: 14, CF: 26, RF: 18, DH: 4, SP: 110, RP: 60 } as Record<string, number>,
-    classTop: 76, // the first prospect's target ceiling...
-    classSpan: 34, // ...falling this far by the last...
-    classCurve: 0.7, // ...along this curve
+    classTop: 86, // the first prospect's target ceiling...
+    classSpan: 50, // ...falling this far by the last...
+    classCurve: 0.85, // ...along this curve
     classNoise: 4,
     classAges: [18, 19, 20, 21, 22] as readonly number[],
     classAgeWeights: [3, 1, 2, 5, 3] as readonly number[],

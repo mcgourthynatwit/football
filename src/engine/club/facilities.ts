@@ -6,6 +6,7 @@ import { clamp, hashNormal, Rng } from '../core/rng';
 import { modeOf } from '../modes/mode';
 import type { FacilityId, League, Player } from '../types';
 import { marketOf } from './market';
+import { rulesOf } from '../sport';
 import type { TeamId } from '../ids';
 
 const F = CONFIG.facilities;
@@ -21,7 +22,10 @@ export function facilityBaseline(l: League, teamId: TeamId, id: FacilityId): num
   const key = `${l.seed}|${teamId}|${id}`;
   let v = baselineCache.get(key);
   if (v === undefined) {
-    const x = F.neutral + hashNormal(l.seed, 'facility', teamId, id) * F.baseSd + F.marketK * (marketOf(l, teamId) - 1);
+    // Big markets build more (rules.market.facilityMarketK); a small market's scouting department gets the edge.
+    const R = rulesOf(l).market;
+    const m = marketOf(l, teamId) - 1;
+    const x = F.neutral + hashNormal(l.seed, 'facility', teamId, id) * F.baseSd + R.facilityMarketK * m + (id === 'scouting' ? R.scoutingEdge * Math.max(0, -m) : 0);
     baselineCache.set(key, (v = clamp(Math.round(x), 0, F.maxLevel)));
   }
   return v;

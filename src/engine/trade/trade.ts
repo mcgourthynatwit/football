@@ -230,6 +230,7 @@ export function evaluateTrade(league: League, aiTeam: TeamId, otherTeam: TeamId,
       league.picks.find((p) => p.id === a.id)!,
     );
   if ([...aiGets, ...aiGives].some(spent)) return rule('That pick has already been used.');
+  if ([...aiGets, ...aiGives].some((a) => a.kind === 'pick' && league.picks.find((p) => p.id === a.id)!.balance)) return rule("Competitive-balance picks can't be traded.");
   for (const a of aiGives) if (a.kind === 'player' && a.retain) return rule("They won't retain salary on players they send.");
   const shares: readonly number[] = T.retainShares;
   for (const a of aiGets) if (a.kind === 'player' && a.retain && (!shares.includes(a.retain) || !league.players[a.id]!.contract)) return rule('Invalid salary retention.');

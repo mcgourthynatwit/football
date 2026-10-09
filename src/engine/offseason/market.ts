@@ -13,7 +13,7 @@ import { depthBonus, isControlled } from '../modes/mode';
 import { addNews } from '../news';
 import { fmtM } from '../format';
 import { indexed, isSpecialist, rulesOf, sportOf } from '../sport';
-import { releasePlayer, rosterChanged, teamPlayers } from '../roster';
+import { callUp, canSendDown, farmPlayers, releasePlayer, retirePlayer, rosterChanged, sendDown, teamPlayers } from '../roster';
 import { capHit, capSpace, makeContract } from '../cap';
 import type { TeamId } from '../ids';
 
@@ -37,7 +37,8 @@ export function willingToResign(league: League, p: Player): boolean {
   const team = p.teamId === null ? null : league.teams[p.teamId];
   const lastWinPct = team?.history.at(-1) ? teamWinPct(league, team.id) : 0.5;
   const R = CONFIG.resign;
-  const score = p.morale / 100 + lastWinPct * R.winWeight + p.prefs.role * R.roleWeight - p.prefs.money * R.moneyWeight + (p.traits.character - 50) / R.characterPer + resignLean(p);
+  const score =
+    p.morale / 100 + lastWinPct * R.winWeight + p.prefs.role * R.roleWeight - p.prefs.money * R.moneyWeight + (p.traits.character - 50) / R.characterPer + resignLean(p);
   return score + hashUniform(league.seed, 'resign', p.id, league.season) * R.jitter > R.threshold;
 }
 
@@ -158,19 +159,18 @@ export function resolveOffers(league: League, day: number): string[] {
     const t = league.teams[best.o.teamId]!;
     out.push(`${p.pos} ${p.first} ${p.last} signs with ${t.city} ${t.name}: ${best.o.years} yr / ${fmtM(best.o.aav)} per year`);
     if (best.o.teamId === league.userTeamId) addNews(league, `Signed ${p.pos} ${p.first} ${p.last} (${best.o.years} yr, ${fmtM(best.o.aav)}/yr).`, 'transaction', 'sign');
-    else if (offers.some((o) => o.teamId === league.userTeamId))
-      addNews(league, `${p.first} ${p.last} chose the ${t.name} over your offer.`, 'transaction', 'heart-crack');
+    else if (offers.some((o) => o.teamId === league.userTeamId)) addNews(league, `${p.first} ${p.last} chose the ${t.name} over your offer.`, 'transaction', 'heart-crack');
   }
   league.faOffers = league.faOffers.filter((o) => league.players[o.playerId]?.status === 'fa');
   return out;
 }
 
-/** Fill thin rosters with minimum-salary free agents. */
+/** Fill thin rosters: the best of the club's own farm (a call-up) and minimum-salary free agents. */
 export function aiFillRoster(league: League, team: Team, target: number) {
   const sp = sportOf(league);
-  const fas = Object.values(league.players)
-    .filter((p) => p.status === 'fa')
-    .sort((a, b) => posOverall(sp, b.ratings, b.pos) - posOverall(sp, a.ratings, a.pos));
+  const fas = [...farmPlayers(league, team.id), ...Object.values(league.players).filter((p) => p.status === 'fa')].sort(
+    (a, b) => posOverall(sp, b.ratings, b.pos) - posOverall(sp, a.ratings, a.pos),
+  );
   let n = teamPlayers(league, team.id).length;
   const counts = new Map<Pos, number>();
   for (const p of teamPlayers(league, team.id)) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
@@ -178,12 +178,15 @@ export function aiFillRoster(league: League, team: Team, target: number) {
   for (const pass of [0, 1]) {
     for (const p of fas) {
       if (n >= target) break;
-      if (p.status !== 'fa') continue;
+      if (p.status !== 'fa' && p.status !== 'farm') continue;
       if (pass === 0 && (counts.get(p.pos) ?? 0) >= sp.rosterTemplate[p.pos]) continue;
       if (pass === 1 && isSpecialist(sp, p.pos) && (counts.get(p.pos) ?? 0) >= 1) continue;
-      const aav = minSalary(league, p.experience);
-      if (capSpace(league, team) < aav) break;
-      signPlayer(league, p, team.id, aav, 1);
+      if (p.status === 'farm') callUp(league, p);
+      else {
+        const aav = minSalary(league, p.experience);
+        if (capSpace(league, team) < aav) break;
+        signPlayer(league, p, team.id, aav, 1);
+      }
       counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
       n++;
     }
@@ -191,7 +194,8 @@ export function aiFillRoster(league: League, team: Team, target: number) {
   fixDepth(league, team);
 }
 
-/** Cut to the roster max, dropping the lowest-value players with the least dead money. */
+/** Cut to the roster max, dropping the lowest-value players with the least dead money. A player young enough for
+ * the farm is optioned there instead of released, so his upside stays with the club and only his play now counts. */
 export function aiTrimRoster(league: League, team: Team, max: number): Player[] {
   const cut: Player[] = [];
   const roster = teamPlayers(league, team.id);
@@ -203,23 +207,62 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
   const scored = roster
     .map((p) => {
       const e = perceivedOverall(league, team.id, p).mean;
-      const pot = p.age <= R.trimPotMaxAge ? perceivedPotential(league, team.id, p).mean : e;
+      const pot = p.age <= R.trimPotMaxAge && !canSendDown(league, p) ? perceivedPotential(league, team.id, p).mean : e;
       const dead = p.contract ? p.contract.proration * p.contract.yearsLeft : 0;
-      return { p, v: e * R.trimNow + pot * R.trimPot + dead / indexed(league, R.trimDeadPer) + depthBonus(league, p) - (p.injury && p.injury.weeks > R.trimInjuryWeeks ? R.trimInjury : 0) };
+      return {
+        p,
+        v: e * R.trimNow + pot * R.trimPot + dead / indexed(league, R.trimDeadPer) + depthBonus(league, p) - (p.injury && p.injury.weeks > R.trimInjuryWeeks ? R.trimInjury : 0),
+      };
     })
     .sort((a, b) => a.v - b.v);
   let n = roster.length;
-  for (const { p } of scored) {
-    if (n <= max) break;
-    const c = counts.get(p.pos) ?? 0;
-    const minKeep = Math.max(1, sp.starters[p.pos] + (isSpecialist(sp, p.pos) ? 0 : R.keepExtra));
-    if (c <= minKeep) continue;
-    counts.set(p.pos, c - 1);
-    releasePlayer(league, p);
-    cut.push(p);
-    n--;
+  const gone = new Set<Player>();
+  // First keep a backup at every position; if that can't reach the max (a short roster), keep only the starters.
+  for (const extra of [R.keepExtra, 0]) {
+    for (const { p } of scored) {
+      if (n <= max) break;
+      if (gone.has(p)) continue;
+      const c = counts.get(p.pos) ?? 0;
+      const minKeep = Math.max(1, sp.starters[p.pos] + (isSpecialist(sp, p.pos) ? 0 : extra));
+      if (c <= minKeep) continue;
+      counts.set(p.pos, c - 1);
+      gone.add(p);
+      if (canSendDown(league, p)) sendDown(league, p);
+      else {
+        releasePlayer(league, p);
+        cut.push(p);
+      }
+      n--;
+    }
   }
   fixDepth(league, team);
+  return cut;
+}
+
+/** Spring training: farm players who now outplay the weakest active player at their position come up to compete
+ * (the cut-down that follows options the losers back). */
+export function aiPromoteFarm(league: League, team: Team): void {
+  const read = (p: Player) => perceivedOverall(league, team.id, p).mean;
+  const worst = new Map<Pos, number>();
+  for (const p of teamPlayers(league, team.id)) worst.set(p.pos, Math.min(worst.get(p.pos) ?? Infinity, read(p)));
+  for (const p of farmPlayers(league, team.id)) if (read(p) > (worst.get(p.pos) ?? -Infinity)) callUp(league, p);
+}
+
+/** Keep the farm within its limit, releasing the prospects with the lowest ceilings. One whose ceiling is below
+ * replacement level leaves the game rather than joining the free-agent pool. */
+export function aiTrimFarm(league: League, team: Team): Player[] {
+  const farm = farmPlayers(league, team.id);
+  const over = farm.length - rulesOf(league).farmMax;
+  if (over <= 0) return [];
+  const cut = farm
+    .map((p) => ({ p, v: perceivedPotential(league, team.id, p).mean }))
+    .sort((a, b) => a.v - b.v)
+    .slice(0, over)
+    .map(({ p }) => p);
+  for (const p of cut) {
+    if (perceivedPotential(league, team.id, p).mean < CONFIG.replacement.value) retirePlayer(league, p);
+    else releasePlayer(league, p);
+  }
   return cut;
 }
 
@@ -253,4 +296,3 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
   fixDepth(league, team);
   return cut;
 }
-

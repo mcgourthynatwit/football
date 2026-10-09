@@ -677,7 +677,6 @@ export const CONFIG = {
     maxLevel: 5,
     neutral: 2, // the level a typical club sits at
     baseSd: 1.1, // sd of a club's hidden level around neutral (stable hash of seed, team and facility)
-    marketK: 3.5, // levels per market-multiplier point above 1 (big markets spend more)
     // build = $K to reach each level from the one below; upkeep = $K per season at each level.
     training: {
       build: [0, 20_000, 40_000, 70_000, 110_000, 160_000] as const,
