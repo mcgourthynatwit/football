@@ -4,7 +4,7 @@ A browser-based, local-first American football franchise sim. The user is the GM
 
 This document covers the architecture, data model, sim engine design, perception model, AI, calibration strategy, and phased build order.
 
-> **Rewrite in progress (2026-10-08):** on branch `multi-sport-engine`, the engine is being turned into a sport-agnostic franchise engine with football as the first sport plugin, followed by basketball, baseball and soccer. §16 is the source of truth for that work: the audit, target architecture, slimming rules, golden-master migration and phases R0–R8. Sections 1–15 still describe the football game as built on `main`.
+> **Rewrite in progress (2026-10-08):** on branch `multi-sport-engine`, the engine is being turned into a sport-agnostic franchise engine with football as the first sport plugin, followed by baseball, basketball and soccer. §16 is the source of truth for that work: the audit, target architecture, slimming rules, golden-master migration and phases R0–R8. Sections 1–15 still describe the football game as built on `main`.
 
 ## MVP status (2026-09-25)
 
@@ -909,7 +909,7 @@ Started 2026-10-08. This section is the source of truth for the rewrite. The foo
 
 ### 16.1 Goal
 
-Turn the football sim into a **franchise engine** with sports as plugins: football first, then basketball, baseball and soccer. At the franchise layer they're the same game: a league of teams, rosters, contracts, scouting with hidden truth, development and aging, morale, free agency, trades, a draft or academy, a schedule, standings, a postseason, staff, owner mode and career mode. A sport supplies its data (positions, attributes, rules, tunables) and the few pieces that really are different code: the match engine, the lineup model, the schedule format and the cap model.
+Turn the football sim into a **franchise engine** with sports as plugins: football first, then baseball, basketball and soccer. At the franchise layer they're the same game: a league of teams, rosters, contracts, scouting with hidden truth, development and aging, morale, free agency, trades, a draft or academy, a schedule, standings, a postseason, staff, owner mode and career mode. A sport supplies its data (positions, attributes, rules, tunables) and the few pieces that really are different code: the match engine, the lineup model, the schedule format and the cap model.
 
 The second goal is to make the engine smaller and faster. It grew feature by feature, and it carries save-compat backfills, duplicated tables, magic numbers and an O(players) roster scan on every call.
 
@@ -969,7 +969,7 @@ src/
       match/            resolve.ts (play engine) coach.ts (decisions, calls, halftime, odds) moments.ts wp.ts line.ts
       calibration.ts balance.ts events.ts
       ui/               BoxScore, LiveGame/Watch, DepthChart, GamePlan, Combine, player attribute card
-    basketball/ baseball/ soccer/   (R7+)
+    baseball/ basketball/ soccer/   (R7+)
   ui/                   generic shell and pages; sport widgets come from the registry
   store/                unchanged API (act/runAsync/useDerived)
 ```
@@ -1071,6 +1071,7 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 - [ ] Coach, owner and career become mode plugins; `controlledPlayerId` and friends replace the `isCareerPlayer`/`isOwnerMode` checks
 - [ ] `CapModel` interface with `hardCap`; `MatchSim`/`MatchResult` contract; stats keyed by the sport
 - [ ] `League.user.intel`, `Team.block`, branded IDs and `Money`
+- [ ] Market model moves into core (`marketOf` from `owner/hooks`, plus tiers and revenue), so every sport can use it (§16.10)
 
 *Exit:* the golden *outcome* digest is identical. The JSON shape changes, so the digest compares results, not bytes.
 
@@ -1094,15 +1095,21 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 
 *Exit:* a UI test renders every route with football and fails on unregistered widgets.
 
-**R7: Basketball MVP (proves the abstraction)**
-- [ ] Positions (PG/SG/SF/PF/C, with flexible lineup slots), attributes, archetypes, generation, about 15-man rosters
-- [ ] Possession-based match engine with a minutes/rotation lineup model, and calibration bands per team-game (pace, eFG%, TOV%, ORB%, FT rate, points, home win %, margin SD)
-- [ ] 82-game schedule (2 conferences), best-of-7 series postseason, `softCap` CapModel, 2-round draft
-- [ ] Coach mode end to end; owner mode with the gate model scaled to 41 home games; career mode deferred
+**R7: Baseball MVP (the hardest Tier-2 case first)**
+Baseball goes second because it stresses the most seams at once: a daily calendar, a pitching staff that carries fatigue across games, no salary cap, market-driven payrolls, a farm system, and series in the postseason. If the core survives baseball, basketball becomes mostly data.
+- [ ] **Players.** Positions are C, 1B, 2B, 3B, SS, LF, CF, RF, DH, SP and RP. The universal attribute vector (§2.2) covers batting (contact, power, eye, avoid-K, gap, speed and baserunning), fielding (range, arm, hands, and for catchers framing and blocking) and pitching (velocity, stuff, movement, control, stamina, holding runners). Handedness (bats L/R/S, throws L/R) is a public bio fact with platoon splits. Archetypes include power pitcher, finesse, groundballer, slugger, contact hitter and glove-first.
+- [ ] **Lineup model.** A batting order, a defensive alignment, a 5-man rotation with rest days, and bullpen roles (closer, setup, middle, long). Pitch counts and bullpen fatigue carry across days. The AI builds lineups that platoon against the opposing starter's hand.
+- [ ] **Match engine.** A plate-appearance model: batter vs. pitcher rates combined by odds ratio, adjusted for park and handedness. Then the ball-in-play outcome, a baserunning advancement table, steals, errors from fielding, and pitching changes by pitch count, fatigue and leverage. Coach decisions (pinch hitter, bullpen call, intentional walk, steal) reuse the `Decision` contract. Budget: ≤ 0.25 ms per headless game.
+- [ ] **Calendar and schedule.** 162 games over about 26 weeks of daily slates, with off days and 3- and 4-game series. 30 teams in 2 leagues × 3 divisions. The postseason has best-of-3/5/7 series; the series engine lives in core and basketball reuses it. Management ticks stay weekly (§16.3).
+- [ ] **Rosters.** 26 active and 40 on the reserve roster, injured lists (short and long), and one farm tier with call-ups and options. Young players develop in the farm.
+- [ ] **Contracts.** No cap. A `luxuryTax` CapModel with escalating rates for repeat payors. Service time drives pre-arbitration years (near minimum), then arbitration years (salary from production), then free agency. The draft is about 10 rounds with a signing-bonus pool by slot.
+- [ ] **Markets and competitive balance** (§16.10) get their first real use here.
+- [ ] **Calibration bands** (per team-game unless noted; recent-era values from memory that must be checked against published season stats before they're locked, the same caveat as §7.1): runs ~4.5, AVG ~.245, OBP ~.315, SLG ~.405, K% ~22.5%, BB% ~8.5%, HR ~1.15, SB ~0.6, errors ~0.55, starter IP per start ~5.2, home win % ~.535, extra-inning games ~8%, one-run games ~28%. Per season: SD of team wins ~11–12, and league-leader ranges.
+- [ ] Coach mode end to end. Owner mode with 81 home games (the gate model is per game, with smaller stadiums at about 35–45k seats). Career mode deferred.
 
-*Exit:* 10-season longevity in band, and the same core code paths as football (no `if (sport === …)` in core).
+*Exit:* 10-season longevity in band, including the market-balance targets (§16.10), with the same core code paths as football (no `if (sport === …)` in core).
 
-**R8: Baseball, then soccer.** Baseball brings a daily calendar (162 games, weekly management tick), a pitching rotation and bullpen lineup model, the `luxuryTax` CapModel and a farm system (minor-league roster tier). Soccer brings 3/1/0 points with goal-difference tiebreaks, a single table with promotion/relegation across tiers, transfer windows with cash in trades, `wageBudget`, an academy instead of a draft, and multiple competitions (league plus cup) on one calendar. Each gets its own subsection here before it starts.
+**R8: Basketball, then soccer.** Basketball reuses the series engine and the market model. It adds a `softCap` CapModel (tax line, Bird rights), positions PG/SG/SF/PF/C with flexible slots, a minutes/rotation lineup model, a possession-based match engine (bands: pace, eFG%, TOV%, ORB%, FT rate, points, home win %, margin SD), an 82-game schedule and a 2-round draft. Soccer brings 3/1/0 points with goal-difference tiebreaks, a single table with promotion/relegation across tiers, transfer windows with cash in trades, `wageBudget`, an academy instead of a draft, and multiple competitions (league plus cup) on one calendar. Each sport gets its own subsection here before it starts.
 
 ### 16.7 Budgets
 
@@ -1114,6 +1121,7 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 | `generateLeague` with prior season | 2.5 s | ≤ 1.2 s |
 | `npm test` wall clock | 190 s | ≤ 45 s |
 | Calibration | 25/25 bands | 25/25 bands |
+| Baseball regular season (2,430 games + 26 weekly ticks) | n/a | ≤ 2 s |
 
 Bench results go here as each phase lands.
 
@@ -1124,6 +1132,31 @@ Hard rule 9 applies to every sport. Never use real league names (NBA, WNBA, MLB,
 ### 16.9 Decisions (defaults; the user can override)
 
 1. **Saves break at R4.** v1 saves stay playable on `main`, and the branch rejects them with a message.
-2. **Basketball is the second sport.** It needs the least new Tier-2 machinery (soft cap, series postseason, rotation lineup) while still differing from football in each of those areas. Baseball's daily calendar and farm system, and soccer's transfers and promotion/relegation, follow once the seams are proven.
+2. **Baseball is the second sport** (the user's call, 2026-10-08). It exercises the most new machinery at once: a daily calendar, pitching staffs, no cap with market-driven payrolls, a farm system and series. Basketball follows and should be mostly data on top of baseball's seams. Soccer is last.
+5. **Market balance defaults to "balanced"** (§16.10). Small markets are compensated through information, coaching and cost-controlled youth, not by free rating points.
 3. **Folders, not packages.** `src/core` and `src/sports/*` live in the one Vite package. Splitting into `packages/` waits until something outside this app consumes the engine.
 4. **One sport per league.** `League.sport` is fixed at creation, and the start screen picks the sport.
+
+### 16.10 Markets and competitive balance (core; baseball first)
+
+Every club has a market size. Today it's `marketOf` in `owner/hooks.ts`: a stable hash between 0.78 and 1.3. It sets stadium size, ticket prices, merch and sponsors, and it raises facility levels (`facilities.marketK`, 3.5 levels per market point). Football's hard cap neutralizes the payroll side. Baseball has no cap, so market size becomes payroll size, and big markets would compound their advantage through both payroll and facilities. The rewrite makes markets a core system with balance levers. Each sport configures the levers, and each lever is measured in longevity.
+
+**Model.**
+- Market tiers (small / mid / large) are bucketed from the multiplier and shown on the franchise picker and team pages. The multiplier drives local revenue (gate, local media, merch, sponsors), and the owner books already model all of it.
+- **AI payroll budget** (sports without a hard cap): revenue × the sport's payroll share × a team-mode factor (contenders spend up, rebuilders down), limited by tax aversion. In coach mode the owner sets the user's budget and it shows up in the owner goal. In owner mode the user sets it.
+- Big-market facility advantages (`facilities.marketK`) become per-sport balance. Baseball starts with them neutralized, since payroll already carries the market effect.
+
+**Levers for small markets.** Each lever is per-sport balance and defaults to on in baseball. The principle is that a small market wins through information, teaching and cost control. It never gets hidden rating points.
+1. **Revenue sharing.** Luxury-tax proceeds plus a share of local revenue go to clubs below the median revenue. That's a line on the owner books, and it raises an AI club's budget.
+2. **Competitive-balance draft picks.** The smallest-revenue clubs get extra picks after rounds 1 and 2, on top of reverse-record order.
+3. **Scouting edge.** Small-market clubs start with a scouting department above neutral (inverse to market), so they get more info per scouting point and sharper reads on prospects and on other clubs' players. That makes them better at finding trade and free-agent bargains. It runs through the existing facility and perception hooks, so the edge is better information about the truth, never a change to the truth.
+4. **Coaching and development.** Staff budgets get a floor that's equal across clubs, so any club can field a full staff. Coach interest (the unbuilt §15.9 item) weighs autonomy and a young roster, so good teachers take small-market jobs. Small-market clubs also get a development edge through the training-facility baseline.
+5. **Cost-controlled youth.** Pre-arbitration and arbitration years keep drafted and developed players cheap for about six seasons. This is the structural reason scouting and development pay off most for clubs that can't buy free agents.
+
+**Targets** come from a league setting, *Market balance*:
+- *Balanced* (default): over a 30-season longevity run, the average win% gap between large and small tiers is ≤ .030, and each tier's share of titles is within ±50% of its share of clubs.
+- *Realistic*: a gap of about .050–.070 is allowed.
+
+`npm run longevity` prints win%, playoff rate, titles, payroll and revenue by market tier. The UI names each boost where it applies ("Competitive balance pick", "Revenue sharing: +$X", the scouting department's level).
+
+**Football.** The same model applies, with the levers off by default. The hard cap already equalizes payroll, and §14.6 notes that well-equipped big-market clubs can become long-lived powers. Turning on lever 3 or 4 for football is a balance change for R4 or later.
