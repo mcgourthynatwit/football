@@ -1,4 +1,4 @@
-import { emptyLine } from './match/game';
+import { emptyLine } from './match/resolve';
 import type { Game, Pos } from '../../engine/types';
 import type { StatLine, TeamBox } from './types';
 import type { TeamId } from '../../engine/ids';

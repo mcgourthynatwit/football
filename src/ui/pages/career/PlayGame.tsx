@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { applyCareerGame, createCareerSim, statSummary } from '../../../sports/football/career';
 import { careerPlayer } from '../../../engine/career/state';
-import type { Decision, GameSim } from '../../../sports/football/match/game';
+import type { Decision } from '../../../sports/football/match/coach';
+import { GameSim } from '../../../sports/football/match/moments';
 import { wpText } from '../../../sports/football/match/wp';
 import type { Game, Team } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
@@ -45,7 +46,7 @@ export function PlayGame() {
     const g = live?.game ?? (wk && !wk.played ? wk : undefined);
     if (g && (live || l.events.length === 0)) {
       gameRef.current = g;
-      simRef.current = live ? live.sim : createCareerSim(l, g);
+      simRef.current = live?.sim instanceof GameSim ? live.sim : createCareerSim(l, g);
       resumedRef.current = !!live;
     }
   }

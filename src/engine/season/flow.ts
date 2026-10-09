@@ -117,7 +117,7 @@ export function simWeek(l: League): void {
   for (const day of matchdays(currentWeekGames(l))) {
     for (const g of day) {
       if (g.played) continue;
-      const sim = sportOf(l).match.create(l, g, { interactive: false, recordLog: isUserGame(l, g) });
+      const sim = sportOf(l).match.create(l, g, { recordLog: isUserGame(l, g) });
       sim.simToEnd();
       applyGame(l, g, sim.result());
     }

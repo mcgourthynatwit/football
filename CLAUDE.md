@@ -57,7 +57,9 @@ src/sports/            one folder per sport; index.ts registers them (imported b
   football/events.ts   football's event pack
   football/types.ts    football's shapes: stat line, box score, game plan, drills, decisions and moments
   football/keys.ts     positions, attributes, staff roles, sides (and the SportKeys augmentation)
-  football/match/      play-by-play GameSim (game.ts), build.ts, calls, line, win probability, moments, coaching.ts
+  football/match/      the match engine in four layers: resolve.ts (GameFlow: state, clock, scoring) → plays.ts (PlaySim: play
+                       resolution; background games) → coach.ts (CoachSim: the user's decisions, calls, odds) → moments.ts
+                       (GameSim: career moments); index.ts builds each; build.ts, calls, line, wp, coaching.ts
   football/            gen, rules, ratings tables, archetypes, schedule, postseason, awards, staff-defs, scouting, career, calibration
 src/store/             Zustand store (league + rev counter, autosave); saves.ts = save API (SQLite via /api/saves, IndexedDB cache)
 server/                Node-only: SQLite save store + the Vite plugin that serves /api/saves (data/football.sqlite)

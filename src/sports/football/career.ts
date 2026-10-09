@@ -14,8 +14,8 @@ import { rulesOf, sportOf } from '../../engine/sport';
 import type { Game, League, Player } from '../../engine/types';
 import { FB } from './balance';
 import { createPlayer, makeDrills, makeMeasurables, makeRatings } from './gen';
-import { createSim } from './match';
-import type { GameSim } from './match/game';
+import { createMomentSim } from './match';
+import type { GameSim } from './match/moments';
 import { readQuality } from './match/moments';
 import type { StatLine } from './types';
 import { asPlayerId } from '../../engine/ids';
@@ -97,7 +97,7 @@ export function readFor(l: League, g: Game): number {
 export function createCareerSim(l: League, g: Game): GameSim {
   const p = careerPlayer(l)!;
   const c = l.career!;
-  const sim = createSim(l, g, { interactive: false, recordLog: true });
+  const sim = createMomentSim(l, g);
   sim.focus = { playerId: p.id, read: readFor(l, g), level: c.level, side: g.home === p.teamId ? 0 : 1 };
   return sim;
 }

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { applyGame, userGameThisWeek } from '../../engine/season/flow';
 import { createSim } from '../../sports/football/match';
 import { OFF_CALLS, OFF_LABEL } from '../../sports/football/match/calls';
-import type { Decision, DecisionOption, GameSim } from '../../sports/football/match/game';
+import type { CoachSim, Decision, DecisionOption } from '../../sports/football/match/coach';
 import { liveLine, pregameLine, spreadFor, type Line } from '../../sports/football/match/line';
 import { wpText } from '../../sports/football/match/wp';
 import type { Game, GamePlan, Team } from '../../engine/types';
@@ -30,7 +30,7 @@ export function Watch() {
   const touchLive = useStore((s) => s.touchLive);
   const endLive = useStore((s) => s.endLive);
   const nav = useNavigate();
-  const simRef = useRef<GameSim | null>(null);
+  const simRef = useRef<CoachSim | null>(null);
   const gameRef = useRef<Game | null>(null);
   const lineRef = useRef<Line | null>(null);
   const resumedRef = useRef(false);
@@ -302,7 +302,7 @@ function displayOrder(d: Decision): DecisionOption[] {
  * Always on screen while coaching, so the page doesn't jump: the pending decision, or a waiting
  * state with the last call's result. The min height matches a play-call decision.
  */
-function DecisionCard({ sim, done, onPick }: { sim: GameSim; done: boolean; onPick: (id: string) => void }) {
+function DecisionCard({ sim, done, onPick }: { sim: CoachSim; done: boolean; onPick: (id: string) => void }) {
   const d = sim.pending;
   if (!d) return <WaitingCard sim={sim} done={done} />;
   return <PendingCard key={d.prompt} d={d} onPick={onPick} />;
@@ -310,7 +310,7 @@ function DecisionCard({ sim, done, onPick }: { sim: GameSim; done: boolean; onPi
 
 const PANEL_MIN_H = 'min-h-[292px]';
 
-function WaitingCard({ sim, done }: { sim: GameSim; done: boolean }) {
+function WaitingCard({ sim, done }: { sim: CoachSim; done: boolean }) {
   const situation =
     sim.phase === 'scrimmage'
       ? `${sim.teams[sim.poss].abbrev} ball · ${['1st', '2nd', '3rd', '4th'][sim.down - 1]} & ${sim.ballOn + sim.toGo >= 100 ? 'Goal' : sim.toGo} at ${sim.spot()}`
@@ -444,7 +444,7 @@ function OptionButton({ o, n, recommended, onPick }: { o: DecisionOption; n: num
   );
 }
 
-function LastCall({ sim }: { sim: GameSim }) {
+function LastCall({ sim }: { sim: CoachSim }) {
   const c = sim.lastCall!;
   const Icon = c.good === null ? Minus : c.good ? Check : X;
   return (
@@ -462,7 +462,7 @@ type Lean = 'down' | 'plan' | 'up';
 const shift = (base: number, lean: Lean, step: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, base + (lean === 'down' ? -step : lean === 'up' ? step : 0)));
 
 /** In-game changes to the user's plan. They edit this game's copy of the plan, never the saved one. */
-function Adjustments({ sim, onChange }: { sim: GameSim; onChange: () => void }) {
+function Adjustments({ sim, onChange }: { sim: CoachSim; onChange: () => void }) {
   const plan = sim.teams[sim.userSide()].plan;
   const base = useRef<GamePlan>({ ...plan });
   // Collapsed by default so the scouting report stays in view.
@@ -580,7 +580,7 @@ function Adjustments({ sim, onChange }: { sim: GameSim; onChange: () => void }) 
  * Live scouting for the matchup on the field only: on offense, their defense and how your calls
  * are doing; on defense, their offense and what your defense has shown.
  */
-function Scouting({ sim, note, onResume }: { sim: GameSim; note: string | null; onResume: () => void }) {
+function Scouting({ sim, note, onResume }: { sim: CoachSim; note: string | null; onResume: () => void }) {
   const us = sim.userSide();
   const them = us === 0 ? 1 : 0;
   // Who has (or is about to get) the ball.
@@ -622,7 +622,7 @@ function Scouting({ sim, note, onResume }: { sim: GameSim; note: string | null; 
 const rate = (a: number, b: number) => (b ? pct(a / b) : '—');
 
 /** What an offense has run this game, by call. */
-function CallTable({ title, t }: { title: string; t: GameSim['tend'][0] }) {
+function CallTable({ title, t }: { title: string; t: CoachSim['tend'][0] }) {
   return (
     <div>
       <div className="mb-1.5 text-xs font-medium text-faint">{title}</div>
@@ -657,7 +657,7 @@ function CallTable({ title, t }: { title: string; t: GameSim['tend'][0] }) {
 }
 
 /** What a defense has shown against an offense's dropbacks. */
-function CoverageStats({ title, t }: { title: string; t: GameSim['tend'][0] }) {
+function CoverageStats({ title, t }: { title: string; t: CoachSim['tend'][0] }) {
   return (
     <div>
       <div className="mb-1.5 text-xs font-medium text-faint">{title}</div>
@@ -680,7 +680,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** Play-by-play and the live box score, as tabs. */
-function GameFeed({ sim, away, home }: { sim: GameSim; away: Team; home: Team }) {
+function GameFeed({ sim, away, home }: { sim: CoachSim; away: Team; home: Team }) {
   const [tab, setTab] = useState<'pbp' | 'box'>('pbp');
   const [side, setSide] = useState<'1' | '0'>(sim.userSide() === 0 ? '0' : '1');
   return (

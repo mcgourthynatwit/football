@@ -3,7 +3,7 @@ import { Rng } from '../../../engine/core/rng';
 import { testLeague } from '../../../../test/fixtures';
 import type { League, Pos } from '../../../engine/types';
 import { buildSimTeam } from './build';
-import { GameSim } from './game';
+import { GameSim } from './moments';
 import type { MomentLevel } from './moments';
 import type { MomentKind } from '../types';
 import { asGameId } from '../../../engine/ids';

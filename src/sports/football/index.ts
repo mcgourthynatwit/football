@@ -10,8 +10,8 @@ import { SCOUT_GROUP_LABEL, SCOUT_GROUP_OF, SCOUT_GROUPS } from './scouting';
 import { STAFF } from './staff-defs';
 import { makeSchedule } from './schedule';
 import { seasonAwards } from './awards';
-import { createSim } from './match';
-import { emptyLine } from './match/game';
+import { createHeadlessSim } from './match';
+import { emptyLine } from './match/resolve';
 import { aiPlan, defaultPlan, keepOnly } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
@@ -73,7 +73,7 @@ export const football = defineSport({
   },
   gen: { createPlayer, draftClass: generateDraftClass },
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
-  match: { create: createSim },
+  match: { create: createHeadlessSim },
   stats: { empty: emptyLine },
   plans: { initial: defaultPlan, ai: aiPlan, keepOnly },
 });

@@ -5,7 +5,7 @@ import { posOverall } from '../../../engine/ratings';
 import { fitInScheme, teamSchemes } from '../../../engine/staff/staff';
 import { sideOf } from '../staff-defs';
 import type { League, Player, Pos, Ratings, Team } from '../../../engine/types';
-import type { SimPlayer, SimTeam } from './game';
+import type { SimPlayer, SimTeam } from './resolve';
 import { sportOf } from '../../../engine/sport';
 import { ATTRS, POSITIONS } from '../keys';
 import { STARTERS } from '../rules';

@@ -4,14 +4,18 @@ import { trueStrength } from '../src/engine/ai/depth';
 import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/sports/football/match/build';
 import { runCalibration } from '../src/sports/football/calibration';
-import { GameSim } from '../src/sports/football/match/game';
+import { PlaySim } from '../src/sports/football/match/plays';
+import { CoachSim } from '../src/sports/football/match/coach';
+import { createSim } from '../src/sports/football/match';
+import { GameSim } from '../src/sports/football/match/moments';
+import { football } from '../src/sports/football';
 import { ATTRS } from '../src/sports/football/keys';
 import { asPlayerId, type PlayerId } from '../src/engine/ids';
 
 function play(seed: string) {
   const lg = testLeague('det');
   const r = new Rng(seed);
-  const sim = new GameSim({
+  const sim = new PlaySim({
     home: buildSimTeam(lg, lg.teams[0]!, r.fork('h'), {
       isUser: false,
       playoff: false,
@@ -29,6 +33,21 @@ function play(seed: string) {
 }
 
 describe('game sim', () => {
+  it('a background game is headless: no coach layer, no moments; the same game watched plays out identically', () => {
+    const lg = testLeague('layers');
+    lg.userTeamId = lg.teams[0]!.id;
+    const g = lg.games.find((x) => x.home === lg.userTeamId || x.away === lg.userTeamId)!;
+    const bg = football.match.create(lg, g, { recordLog: true }) as PlaySim;
+    expect(bg).toBeInstanceOf(PlaySim);
+    expect(bg).not.toBeInstanceOf(CoachSim);
+    expect(bg).not.toBeInstanceOf(GameSim);
+    // Watched with the decisions off, the coach layer draws nothing extra: same score, same box, same log.
+    const watched = createSim(lg, g, { interactive: false, recordLog: true });
+    bg.simToEnd();
+    watched.simToEnd();
+    expect(watched.result()).toEqual({ ...bg.result(), decisions: [] });
+  });
+
   it('is reproducible from a seed', () => {
     const a = play('x');
     const b = play('x');
@@ -71,7 +90,7 @@ describe('game sim', () => {
     for (let i = 0; i < N; i++) {
       const r = new Rng(`t${i}`);
       const home = i % 2 === 0;
-      const sim = new GameSim({
+      const sim = new PlaySim({
         home: buildSimTeam(lg, home ? strong : weak, r.fork('h'), {
           isUser: false,
           playoff: false,
@@ -102,7 +121,7 @@ describe('focal points', () => {
     const tot = ids.map(() => ({ tg: 0, rec: 0, ra: 0 }));
     for (let i = 0; i < n; i++) {
       const r = new Rng(`f${i}`);
-      const sim = new GameSim({
+      const sim = new PlaySim({
         home: buildSimTeam(lg, team, r.fork('h'), {
           isUser: false,
           playoff: false,
@@ -165,7 +184,7 @@ describe('focal points', () => {
   });
 });
 
-function sackYards(sim: GameSim, side: 0 | 1): number {
+function sackYards(sim: PlaySim, side: 0 | 1): number {
   const tb = sim.box.teams[side];
   return tb.passYds + tb.rushYds - tb.yards;
 }

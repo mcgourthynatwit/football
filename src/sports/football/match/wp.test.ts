@@ -3,7 +3,7 @@ import { Rng } from '../../../engine/core/rng';
 import { FB } from '../balance';
 import { testLeague } from '../../../../test/fixtures';
 import { buildSimTeam } from './build';
-import { GameSim } from './game';
+import { PlaySim } from './plays';
 import { trueLine } from './line';
 import { winProb, winProbKickoff, winProbTry, wpText } from './wp';
 
@@ -94,7 +94,7 @@ describe('win probability model', () => {
       const h = g.int(0, 31);
       let a = g.int(0, 30);
       if (a >= h) a++;
-      const sim = new GameSim({
+      const sim = new PlaySim({
         home: buildSimTeam(lg, lg.teams[h]!, g.fork('h'), { isUser: false, playoff: false }),
         away: buildSimTeam(lg, lg.teams[a]!, g.fork('a'), { isUser: false, playoff: false }),
         rng: g.fork('sim'),
@@ -132,7 +132,7 @@ describe('win probability model', () => {
       const h = g.int(0, 31);
       let a = g.int(0, 30);
       if (a >= h) a++;
-      const sim = new GameSim({
+      const sim = new PlaySim({
         home: buildSimTeam(lg, lg.teams[h]!, g.fork('h'), { isUser: false, playoff: false }),
         away: buildSimTeam(lg, lg.teams[a]!, g.fork('a'), { isUser: false, playoff: false }),
         rng: g.fork('sim'),

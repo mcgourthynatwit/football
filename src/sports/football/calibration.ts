@@ -4,7 +4,7 @@ import { Rng } from '../../engine/core/rng';
 import { generateLeague } from '../../engine/gen/league';
 import type { League } from '../../engine/types';
 import { buildSimTeam, gameWeather } from './match/build';
-import { GameSim } from './match/game';
+import { PlaySim } from './match/plays';
 
 export interface Band {
   key: string;
@@ -73,7 +73,7 @@ export function runCalibration(games: number, seed = 'calib', league?: League): 
     if (a >= h) a++;
     const home = lg.teams[h]!;
     const away = lg.teams[a]!;
-    const sim = new GameSim({
+    const sim = new PlaySim({
       home: buildSimTeam(lg, home, g.fork('h'), { isUser: false, playoff: false }),
       away: buildSimTeam(lg, away, g.fork('a'), { isUser: false, playoff: false }),
       rng: g.fork('sim'),

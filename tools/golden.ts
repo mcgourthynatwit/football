@@ -19,7 +19,7 @@ import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { startOwner } from '../src/engine/owner/owner';
 import { advance, applyCutDown, applyGame, rosterLimitProblem, userGameThisWeek } from '../src/engine/season/flow';
 import { createSim } from '../src/sports/football/match';
-import type { GameSim } from '../src/sports/football/match/game';
+import type { CoachSim } from '../src/sports/football/match/coach';
 import type { League } from '../src/engine/types';
 import { setRosterCheck } from '../src/engine/roster';
 import { intelOf } from '../src/engine/intel';
@@ -135,7 +135,7 @@ function answerEvents(l: League) {
 }
 
 /** Play out a paused sim taking the staff's recommendation at every decision. */
-function playRecommended(sim: GameSim) {
+function playRecommended(sim: CoachSim) {
   for (let guard = 0; !sim.isOver() && guard < 20000; guard++) {
     if (sim.pending) sim.decide(sim.pending.recommended);
     else sim.step();

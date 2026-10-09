@@ -4,7 +4,7 @@ import { Rng } from '../src/engine/core/rng';
 import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/sports/football/match/build';
 import { DEF_CALLS, OFF_CALLS } from '../src/sports/football/match/calls';
-import { GameSim } from '../src/sports/football/match/game';
+import { CoachSim } from '../src/sports/football/match/coach';
 import { winProb } from '../src/sports/football/match/wp';
 import { asGameId } from '../src/engine/ids';
 
@@ -12,7 +12,7 @@ const lg = testLeague('calls');
 
 function sim(seed: string, opts: { interactive?: boolean; playCalls?: boolean } = {}) {
   const r = new Rng(seed);
-  return new GameSim({
+  return new CoachSim({
     home: buildSimTeam(lg, lg.teams[0]!, r.fork('h'), { isUser: true, playoff: false }),
     away: buildSimTeam(lg, lg.teams[1]!, r.fork('a'), { isUser: false, playoff: false }),
     rng: r.fork('s'),
@@ -34,7 +34,7 @@ function at(down: number, toGo: number, ballOn: number) {
 }
 
 /** Play a whole interactive game, answering every decision with `pick`. */
-function coach(seed: string, pick: (s: GameSim) => string) {
+function coach(seed: string, pick: (s: CoachSim) => string) {
   const s = sim(seed, { interactive: true, playCalls: true });
   const kinds: string[] = [];
   let guard = 0;
@@ -109,7 +109,7 @@ describe('coached games', () => {
   });
 
   it('is deterministic for the same seed and the same decisions', () => {
-    const pickBest = (x: GameSim) => x.pending!.options.find((o) => o.best)?.id ?? x.pending!.recommended;
+    const pickBest = (x: CoachSim) => x.pending!.options.find((o) => o.best)?.id ?? x.pending!.recommended;
     const a = coach('det', pickBest).s;
     const b = coach('det', pickBest).s;
     expect(a.score).toEqual(b.score);
@@ -154,8 +154,8 @@ describe('coached games', () => {
   });
 
   it('a snapshot resumes the exact same game, even through JSON', () => {
-    const pick = (x: GameSim) => x.pending!.options.find((o) => o.best)?.id ?? x.pending!.recommended;
-    const run = (s: GameSim, until: number) => {
+    const pick = (x: CoachSim) => x.pending!.options.find((o) => o.best)?.id ?? x.pending!.recommended;
+    const run = (s: CoachSim, until: number) => {
       let g = 0;
       while (!s.isOver() && g++ < until) {
         if (s.pending) s.decide(pick(s));

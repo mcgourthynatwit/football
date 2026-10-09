@@ -6,7 +6,7 @@ import { FB } from '../src/sports/football/balance';
 import { Rng } from '../src/engine/core/rng';
 import { generateLeague } from '../src/engine/gen/league';
 import { buildSimTeam } from '../src/sports/football/match/build';
-import { GameSim } from '../src/sports/football/match/game';
+import { PlaySim } from '../src/sports/football/match/plays';
 import { trueLine } from '../src/sports/football/match/line';
 
 const W = FB.sim.wp;
@@ -41,7 +41,7 @@ for (let i = 0; i < games; i++) {
   const h = g.int(0, 31);
   let a = g.int(0, 30);
   if (a >= h) a++;
-  const sim = new GameSim({
+  const sim = new PlaySim({
     home: buildSimTeam(lg, lg.teams[h]!, g.fork('h'), { isUser: false, playoff: false }),
     away: buildSimTeam(lg, lg.teams[a]!, g.fork('a'), { isUser: false, playoff: false }),
     rng: g.fork('sim'),
@@ -79,7 +79,6 @@ for (let i = 0; i < games; i++) {
   };
   let guard = 0;
   while (sim.phase !== 'over' && guard++ < 5000) {
-    if (sim.pending) sim.decide(sim.pending.recommended, false);
     if (sim.phase === 'scrimmage') {
       const half = sim.q <= 2 ? sim.secsLeft() - 1800 : sim.secsLeft();
       if (drive.length && sim.poss !== off) close();

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../engine/core/rng';
 import { testLeague } from '../../../../test/fixtures';
 import { buildSimTeam } from './build';
-import { GameSim } from './game';
+import { PlaySim } from './plays';
 import { FB } from '../balance';
 import { liveLine, spreadFor, trueLine, type Line } from './line';
 import { expectedPoints } from './wp';
@@ -22,7 +22,7 @@ function fitSlope(xs: number[], ys: number[]) {
 function newSim(seed: string) {
   const lg = testLeague(seed);
   const r = new Rng(seed);
-  return new GameSim({
+  return new PlaySim({
     home: buildSimTeam(lg, lg.teams[0]!, r.fork('h'), {
       isUser: false,
       playoff: false,
@@ -51,7 +51,7 @@ describe('point spread and over/under', () => {
         if (a >= h) a++;
         const home = lg.teams[h]!;
         const away = lg.teams[a]!;
-        const sim = new GameSim({
+        const sim = new PlaySim({
           home: buildSimTeam(lg, home, g.fork('h'), {
             isUser: false,
             playoff: false,

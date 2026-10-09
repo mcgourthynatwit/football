@@ -1,6 +1,6 @@
 // Point spread and over/under. The pregame line is linear in each position's starter strength (rating plus the
 // scheme-fit bonus the sim applies) and coaching, fit on simulated games (tools/fit-line.ts); in-game, the spread
-// is GameSim.expectedMargin (lead + expected points of the possession + pregame edge scaled by time left).
+// is the sim's expectedMargin (lead + expected points of the possession + pregame edge scaled by time left).
 import { FB } from '../balance';
 import { CONFIG } from '../../../engine/config/balance';
 import { perceivedOverall } from '../../../engine/perception';
@@ -9,7 +9,7 @@ import { perceivedArchetype } from '../../../engine/prospect-report';
 import type { Game, League, Player, Pos, Team } from '../../../engine/types';
 import { fitInScheme, schemeFor } from '../../../engine/staff/staff';
 import { available } from './build';
-import type { GameSim } from './game';
+import type { GameFlow } from './resolve';
 import { expectedPoints } from './wp';
 import { sportOf } from '../../../engine/sport';
 import { POSITIONS } from '../keys';
@@ -97,7 +97,7 @@ export interface LiveLine extends Line {
  * Live line. Margin and win probability come from the sim (set `sim.linePrior = pre.homeMargin` so they carry the spread).
  * Total = points on the board + the current possession's value over a fresh drive + the pregame scoring rate for the time left.
  */
-export function liveLine(sim: GameSim, pre: Line): LiveLine {
+export function liveLine(sim: GameFlow, pre: Line): LiveLine {
   const scored = sim.score[0] + sim.score[1];
   const homeMargin = sim.expectedMargin(0);
   const homeWp = sim.winProbFor(0);

@@ -8,7 +8,7 @@ import { moodReport } from '../morale';
 import { progressPlayer } from '../offseason/progression';
 import { posOverall } from '../ratings';
 import { buildSimTeam } from '../../sports/football/match/build';
-import { GameSim } from '../../sports/football/match/game';
+import { PlaySim } from '../../sports/football/match/plays';
 import { NO_USER, type League, type Player } from '../types';
 import { STAFF_ROLES } from '../../sports/football/keys';
 import { advanceStaffYear, generateStaff } from './carousel';
@@ -43,7 +43,7 @@ function margin(l: League, team: TeamId, opp: TeamId, games: number, seed: strin
     const home = g % 2 === 0;
     const A = buildSimTeam(l, l.teams[team]!, r.fork('a'), { isUser: false, playoff: false });
     const B = buildSimTeam(l, l.teams[opp]!, r.fork('b'), { isUser: false, playoff: false });
-    const sim = new GameSim({ home: home ? A : B, away: home ? B : A, rng: r.fork('sim'), weather: 'clear' });
+    const sim = new PlaySim({ home: home ? A : B, away: home ? B : A, rng: r.fork('sim'), weather: 'clear' });
     while (sim.step()) {}
     sum += home ? sim.score[0] - sim.score[1] : sim.score[1] - sim.score[0];
   }

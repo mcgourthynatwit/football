@@ -161,9 +161,9 @@ export interface Sport {
     roundName(l: League, round: number): string;
     awards(l: League): AwardResult[];
   };
-  /** The match engine for a scheduled game. */
+  /** The match engine for a scheduled game played in the background (the user's watched games are the sport UI's). */
   match: {
-    create(l: League, g: Game, opts: { interactive: boolean; recordLog: boolean; playCalls?: boolean }): MatchSim;
+    create(l: League, g: Game, opts: { recordLog: boolean }): MatchSim;
   };
   /** A blank player stat line (the shape the match engine's box score uses). */
   stats: { empty(): StatLine };
