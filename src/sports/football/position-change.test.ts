@@ -10,6 +10,7 @@ import type { League, Player, Pos } from '../../engine/types';
 import { football } from '.';
 import { teamPlayers } from '../../engine/roster';
 import { asTeamId } from '../../engine/ids';
+import { fbPlan, fbPlayer } from './types';
 
 const USER = asTeamId(3);
 function setup(): League {
@@ -76,18 +77,18 @@ describe('position changes', () => {
     // Body changes trade strength for speed along a fixed line; nothing else moves once he's back.
     expect(cb.ratings.str - r0.str).toBeLessThanOrEqual(P.maxBodyChange * P.strPerLb + 1e-9);
     for (const a of ['mcv', 'zcv', 'tkl', 'rds', 'cth'] as const) expect(cb.ratings[a]).toBeCloseTo(r0[a], 5);
-    expect(cb.posPenalty ?? 0).toBe(0);
+    expect(fbPlayer(cb).posPenalty ?? 0).toBe(0);
   });
 
   it('keep the depth chart consistent', () => {
     const l = setup();
     const team = l.teams[USER]!;
     const wr = first(l, 'WR');
-    team.plan.featured = [wr.id];
+    fbPlan(team).featured = [wr.id];
     applyPositionChange(l, wr, 'CB');
     expect(team.depth.WR).not.toContain(wr.id);
     expect(team.depth.CB).toContain(wr.id);
-    expect(team.plan.featured).not.toContain(wr.id);
+    expect(fbPlan(team).featured).not.toContain(wr.id);
     expect(conversion(wr, 'WR').learnCost).toBe(0);
   });
 });

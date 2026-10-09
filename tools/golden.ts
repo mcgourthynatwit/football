@@ -65,6 +65,8 @@ export function canon(v: unknown): string {
 /** The outcome projection of a league, split into parts so a mismatch points at the system that diverged. */
 export function project(l: League): Record<string, unknown> {
   const players = Object.values(l.players).sort((a, b) => a.id - b.id);
+  // A player's sport fields, read by name so the projection stays the same for any sport (football's below).
+  const own = (p: (typeof players)[number]) => p as unknown as Record<string, unknown>;
   return {
     clock: { season: l.season, phase: l.phase, week: l.week, cap: l.cap, faDay: l.faDay, user: l.userTeamId, mode: l.mode },
     games: l.games.map((g) => ({ id: g.id, week: g.week, home: g.home, away: g.away, played: g.played, score: g.score, ot: g.ot, weather: g.weather, round: g.playoffRound })),
@@ -83,7 +85,7 @@ export function project(l: League): Record<string, unknown> {
       traits: p.traits,
       dev: p.dev,
       illusion: p.illusion,
-      body: [p.height, p.weight, p.forty, p.bench, p.vertical, p.measured, p.drills],
+      body: [p.height, p.weight, own(p).forty, own(p).bench, own(p).vertical, p.measured, own(p).drills],
       contract: p.contract,
       injury: p.injury,
       suspension: p.suspension,
@@ -93,7 +95,7 @@ export function project(l: League): Record<string, unknown> {
       yearsWithTeam: p.yearsWithTeam,
       draft: p.draft,
       awards: p.awards,
-      learned: [p.learned, p.posPenalty],
+      learned: [own(p).learned, own(p).posPenalty],
       retiredSeason: p.retiredSeason,
     })),
     stats: players.map((p) => [p.id, p.stats]),

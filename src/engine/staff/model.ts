@@ -39,24 +39,32 @@ export interface Scheme {
 /** Position coaches have no archetype; this is what they carry. */
 export const ASSISTANT_ARCH = 'assistant';
 
-export interface StaffSpec {
+/** One sport's staff keys (its positions, chairs and sides). */
+export interface StaffKeys {
+  pos: string;
+  role: string;
+  side: string;
+}
+
+/** A sport's coaching staff, checked against its own keys `K`; `defineStaff` erases them to `StaffSpec`. */
+export interface StaffSpec<K extends StaffKeys = { pos: Pos; role: StaffRole; side: Side }> {
   /** Every chair, in the order staffs are generated, listed and iterated. */
-  roles: readonly StaffRole[];
-  head: StaffRole;
+  roles: readonly K['role'][];
+  head: K['role'];
   /** The game's two sides (football: offense, defense) and each side's coordinator. */
-  sides: readonly Side[];
-  coordinator: Readonly<Record<Side, StaffRole>>;
+  sides: readonly K['side'][];
+  coordinator: Readonly<Record<K['side'], K['role']>>;
   /** Which side a position plays on, and the position coach who teaches it (null: only the head coach). */
-  sideOf: Readonly<Record<Pos, Side | null>>;
-  posCoach: Readonly<Record<Pos, StaffRole | null>>;
-  label: Readonly<Record<StaffRole, string>>; // "Head coach"
-  short: Readonly<Record<StaffRole, string>>; // "HC"
-  noun: Readonly<Record<StaffRole, string>>; // in a sentence: "head coach", "QB coach"
-  sideNoun: Readonly<Record<Side, string>>; // "offense"
-  sideAdjective: Readonly<Record<Side, string>>; // "offensive"
+  sideOf: Readonly<Record<K['pos'], K['side'] | null>>;
+  posCoach: Readonly<Record<K['pos'], K['role'] | null>>;
+  label: Readonly<Record<K['role'], string>>; // "Head coach"
+  short: Readonly<Record<K['role'], string>>; // "HC"
+  noun: Readonly<Record<K['role'], string>>; // in a sentence: "head coach", "QB coach"
+  sideNoun: Readonly<Record<K['side'], string>>; // "offense"
+  sideAdjective: Readonly<Record<K['side'], string>>; // "offensive"
   archetypes: readonly CoachArchetype[];
   /** The archetype a coach who masters tactics earns, by the side he coaches (or a coin flip for a head coach). */
-  savant: Readonly<Record<Side, string>>;
+  savant: Readonly<Record<K['side'], string>>;
   /** The archetype a head coach or coordinator gets when his tier has none for his chair. */
   fallbackArchetype: string;
   /** Every archetype's effects (missing: none), and the names of the sport-specific ones ("Pass rush"). */
@@ -64,15 +72,20 @@ export interface StaffSpec {
   effectLabels: Readonly<Record<string, string>>;
   schemes: readonly Scheme[];
   /** Role-keyed tables: base salary ($K at pivot skill), free agents kept in the pool, each chair's weight in a staff's overall. */
-  salary: Readonly<Record<StaffRole, number>>;
-  poolTarget: Readonly<Record<StaffRole, number>>;
-  chairWeights: Readonly<Record<StaffRole, number>>;
+  salary: Readonly<Record<K['role'], number>>;
+  poolTarget: Readonly<Record<K['role'], number>>;
+  chairWeights: Readonly<Record<K['role'], number>>;
   /** Sport extras for a new coach, drawn right after his scheme (football: a head coach's fourth-down philosophy). */
   onCreate?(s: Staffer, rng: Rng): void;
   /** One-line notes on a coach's card from the sport's own fields (football: a head coach's fourth-down philosophy). */
   notes?(s: Staffer): string[];
   /** Extras for the user's own head coach. */
   userCoach?: Partial<Staffer>;
+}
+
+/** A staff, from its declaration checked against the sport's own keys. */
+export function defineStaff<K extends StaffKeys>(spec: StaffSpec<K>): StaffSpec {
+  return spec as unknown as StaffSpec;
 }
 
 export function roleGroup(st: StaffSpec, role: StaffRole): RoleGroup {

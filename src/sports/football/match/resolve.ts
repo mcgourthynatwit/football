@@ -5,8 +5,8 @@
 // the RNG, so a headless game resolves exactly as it would with the layers above it switched off.
 import { FB } from '../balance';
 import { clamp, Rng, sigmoid } from '../../../engine/core/rng';
-import { ATTRS } from '../keys';
-import type { Attr, LiveGame, Pos, Ratings, Traits } from '../../../engine/types';
+import { ATTRS, type FootballPos } from '../keys';
+import type { Attr, LiveGame, Ratings, Traits } from '../../../engine/types';
 import { isPassCall, type DefCall, type OffCall } from './calls';
 import { expectedPoints, winProb, winProbKickoff, winProbTry } from './wp';
 import type { SimCoaching } from './coaching';
@@ -20,7 +20,7 @@ const SNAPSHOT_VERSION = 1; // bump when the sim's field meanings change
 export interface SimPlayer {
   id: PlayerId; // negative for a stand-in when a position is empty
   name: string;
-  pos: Pos;
+  pos: FootballPos;
   r: Ratings;
   t: Traits;
 }
@@ -31,7 +31,7 @@ export interface SimTeam {
   name: string;
   isUser: boolean;
   plan: GamePlan;
-  g: Record<Pos, SimPlayer[]>;
+  g: Record<FootballPos, SimPlayer[]>;
   boost: number; // team-wide rating modifier (home, chemistry, halftime, events)
   coaching?: SimCoaching; // the coaching staff's edges and discipline (absent: a typical staff)
 }
@@ -161,7 +161,7 @@ export abstract class GameFlow implements LiveMatch {
     };
     for (const side of [0, 1] as const) {
       for (const pos in this.teams[side].g) {
-        for (const p of this.teams[side].g[pos as Pos]) if (p.id >= 0) this.line(p, side);
+        for (const p of this.teams[side].g[pos as FootballPos]) if (p.id >= 0) this.line(p, side);
       }
     }
     this.openingReceiver = this.rng.chance(0.5) ? 0 : 1;
@@ -192,12 +192,12 @@ export abstract class GameFlow implements LiveMatch {
     return p.r[a] + t.boost;
   }
 
-  protected first(t: SimTeam, pos: Pos, i = 0): SimPlayer {
+  protected first(t: SimTeam, pos: FootballPos, i = 0): SimPlayer {
     const arr = t.g[pos];
     return arr[Math.min(i, arr.length - 1)] ?? this.dummy(t, pos);
   }
 
-  protected dummy(t: SimTeam, pos: Pos): SimPlayer {
+  protected dummy(t: SimTeam, pos: FootballPos): SimPlayer {
     const r = {} as Ratings;
     for (const k of ATTRS) r[k] = 40;
     const d: SimPlayer = {
@@ -1003,7 +1003,7 @@ export abstract class GameFlow implements LiveMatch {
     this.injuries.push({ pid: p.id, side, weeks, desc });
     const t = this.teams[side];
     for (const pos in t.g) {
-      const arr = t.g[pos as Pos];
+      const arr = t.g[pos as FootballPos];
       const i = arr.indexOf(p);
       if (i >= 0) arr.splice(i, 1);
     }

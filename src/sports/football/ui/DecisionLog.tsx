@@ -1,8 +1,7 @@
 import { Check, Minus, X } from 'lucide-react';
 import { useState } from 'react';
-import type { DecisionRecord } from '../../../engine/types';
 import { Badge, Card, cx, Segmented } from '../../../ui/components/ui';
-import type { DecisionKind } from '../types';
+import type { DecisionKind, DecisionRecord } from '../types';
 
 type Filter = 'all' | 'off' | 'def' | 'fourth' | 'half';
 const IN: Record<Filter, DecisionKind[]> = {

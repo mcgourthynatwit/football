@@ -3,7 +3,8 @@ import { Fragment, type ReactNode } from 'react';
 import { aiPlan, defaultPlan } from '../plan';
 import { FB } from '../balance';
 import { nextUserGame } from '../../../engine/season/flow';
-import type { GamePlan, League, Team } from '../../../engine/types';
+import type { League, Team } from '../../../engine/types';
+import { fbPlan, type GamePlan } from '../types';
 import { useLeague, useStore } from '../../../store/store';
 import { Grade, PlayerLink, Pos } from '../../../ui/components/bits';
 import { Badge, Button, Card, cx, PageHeader, Segmented, Switch } from '../../../ui/components/ui';
@@ -30,8 +31,8 @@ export function GamePlanPage() {
   const l = useLeague();
   const act = useStore((s) => s.act);
   const team = l.teams[l.userTeamId]!;
-  const plan = team.plan;
-  const set = (fn: (p: GamePlan) => void) => act((lg) => fn(lg.teams[lg.userTeamId]!.plan));
+  const plan = fbPlan(team);
+  const set = (fn: (p: GamePlan) => void) => act((lg) => fn(fbPlan(lg.teams[lg.userTeamId]!)));
   const g = nextUserGame(l);
   const opp = g ? l.teams[g.home === team.id ? g.away : g.home]! : null;
 
@@ -240,7 +241,7 @@ const FOCAL_SLOTS = [
 ] as const;
 
 function FocalPoints({ l, team, set }: { l: League; team: Team; set: (fn: (p: GamePlan) => void) => void }) {
-  const featured = team.plan.featured;
+  const featured = fbPlan(team).featured;
   const max = FB.sim.featured.maxPlayers;
   const slotIds: PlayerId[] = FOCAL_SLOTS.flatMap(([pos, n]) => team.depth[pos].slice(0, n));
   const ids = [...slotIds, ...featured.filter((id) => !slotIds.includes(id))];
@@ -337,10 +338,10 @@ function tendency(v: number, lo: number, hi: number, labels: [string, string, st
 
 function counters(l: League, opp: Team): string[] {
   const out: string[] = [];
-  if (opp.plan.blitzRate > 0.33) out.push('They blitz a lot — call more screens and quick passes.');
-  if (opp.plan.manRate > 0.55) out.push('Heavy man coverage — take more deep shots if your receivers can win.');
-  if (opp.plan.manRate < 0.35) out.push('Zone-heavy — quick passes and intermediate routes find the soft spots.');
-  if (opp.plan.passRate < 0.5) out.push('Run-first offense — consider stacking the box.');
+  if (fbPlan(opp).blitzRate > 0.33) out.push('They blitz a lot — call more screens and quick passes.');
+  if (fbPlan(opp).manRate > 0.55) out.push('Heavy man coverage — take more deep shots if your receivers can win.');
+  if (fbPlan(opp).manRate < 0.35) out.push('Zone-heavy — quick passes and intermediate routes find the soft spots.');
+  if (fbPlan(opp).passRate < 0.5) out.push('Run-first offense — consider stacking the box.');
   const wr = opp.depth.WR[0];
   if (wr !== undefined && ovrEst(l, l.players[wr]!).mean >= 82) out.push(`${pname(l.players[wr]!)} is their top threat — doubling him is an option.`);
   const qb = opp.depth.QB[0];
@@ -355,7 +356,7 @@ function OpponentReport({ l, opp }: { l: League; opp: Team | null }) {
         <p className="text-[13px] text-muted">No upcoming game.</p>
       </Card>
     );
-  const p = opp.plan;
+  const p = fbPlan(opp);
   const coach = (role: 'hc' | 'oc' | 'dc') => staffOf(l, opp.id, role);
   return (
     <Card title="Scouting report" subtitle={teamName(opp)} pad={false}>

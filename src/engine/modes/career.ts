@@ -15,7 +15,7 @@ import { signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { letterGrade } from '../ratings';
 import { advance, aiWantsToResign } from '../season/flow';
-import { rulesOf, sportOf } from '../sport';
+import { boxLines, rulesOf, sportOf } from '../sport';
 import { NO_USER, type Game, type League, type Phase, type Player } from '../types';
 import { coachMode } from './coach';
 import type { Mode } from './mode';
@@ -59,7 +59,7 @@ export function applyCareerResult(l: League, g: Game) {
   const p = careerPlayer(l)!;
   if (!g.played || c.grades.some((x) => x.gameId === g.id)) return;
   const sp = sportOf(l);
-  const line = g.box?.players[p.id];
+  const line = g.box ? boxLines(g.box)[p.id] : undefined;
   const perf = sp.career.grade(p, line);
   const moments = g.moments ?? [];
   const good = moments.filter((m) => m.good === true).length;
@@ -76,7 +76,7 @@ export function applyCareerResult(l: League, g: Game) {
   const opp = l.teams[us === 0 ? g.away : g.home]!;
   const [mine, theirs] = [g.score![us], g.score![us === 0 ? 1 : 0]];
   const res = mine > theirs ? 'W' : mine < theirs ? 'L' : 'T';
-  const label = g.playoffRound ? sp.season.roundName(l, g.playoffRound) : `Week ${g.week}`;
+  const label = g.playoffRound ? sp.season.roundName(l, g.playoffRound) : `${sp.terms.week} ${g.week}`;
   careerLog(
     l,
     `${label}, ${res} ${mine}-${theirs} vs. ${opp.abbrev}: ${sp.career.summary(p, line)}${perf !== null ? ` · grade ${letterGrade(perf)}` : ''}${read !== null ? ` · reads ${read}%` : ''}.`,

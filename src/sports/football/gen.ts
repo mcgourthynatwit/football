@@ -7,11 +7,12 @@ import type { NewPlayerOptions, Sport } from '../../engine/sport';
 import type { Attr, Player, Pos, Ratings } from '../../engine/types';
 import { applyArchetypeTilt, pickArchetype, type Archetype } from '../../engine/archetypes';
 import { randomCollege, randomName } from '../../engine/gen/names';
-import type { Drills } from './types';
+import { fbPlayer, fbPos, type Drills } from './types';
+import type { FootballPos } from './keys';
 import { asPlayerId } from '../../engine/ids';
 
 // Typical values for attributes that are NOT key to a position.
-const BASE: Record<Pos, Partial<Record<Attr, number>>> = {
+const BASE: Record<FootballPos, Partial<Record<Attr, number>>> = {
   QB: { str: 55, tkl: 25, cth: 40, btk: 45, bsc: 60 },
   RB: { rte: 55, pbk: 45, rbk: 40, thp: 30 },
   WR: { btk: 50, bsc: 60, rbk: 40, tkl: 30 },
@@ -27,7 +28,7 @@ const BASE: Record<Pos, Partial<Record<Attr, number>>> = {
   P: { spd: 50, str: 45, agi: 50, awr: 60 },
 };
 
-export const BODY: Record<Pos, [number, number, number, number]> = {
+export const BODY: Record<FootballPos, [number, number, number, number]> = {
   // height mean, sd, weight mean, sd
   QB: [75, 1.8, 222, 11],
   RB: [70.5, 1.8, 212, 11],
@@ -46,7 +47,7 @@ export const BODY: Record<Pos, [number, number, number, number]> = {
 
 export function makeRatings(sport: Sport, rng: Rng, pos: Pos, target: number, archetype?: Archetype): Ratings {
   const w = sport.overallWeights[pos];
-  const base = BASE[pos];
+  const base = BASE[fbPos(pos)];
   const r = {} as Ratings;
   const noise = CONFIG.gen.attrNoise;
   for (const a of sport.attrs) {
@@ -64,7 +65,7 @@ export function makeRatings(sport: Sport, rng: Rng, pos: Pos, target: number, ar
 }
 
 export function makeMeasurables(rng: Rng, pos: Pos, r: Ratings) {
-  const [hm, hs, wm, ws] = BODY[pos];
+  const [hm, hs, wm, ws] = BODY[fbPos(pos)];
   const height = Math.round(clamp(rng.normal(hm, hs), 66, 81));
   const weight = Math.round(clamp(rng.normal(wm + (height - hm) * 5, ws), 165, 360));
   const forty = +(4.25 + (99 - r.spd) * 0.0115 + Math.max(0, weight - 245) * 0.0022 + rng.normal(0, 0.03)).toFixed(2);
@@ -152,13 +153,13 @@ export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, targe
 }
 
 // Relative prospect counts by position per draft class.
-const CLASS_MIX: Record<Pos, number> = { QB: 12, RB: 20, WR: 38, TE: 16, OT: 22, IOL: 28, EDGE: 26, DT: 24, LB: 26, CB: 32, S: 24, K: 5, P: 5 };
+const CLASS_MIX: Record<FootballPos, number> = { QB: 12, RB: 20, WR: 38, TE: 16, OT: 22, IOL: 28, EDGE: 26, DT: 24, LB: 26, CB: 32, S: 24, K: 5, P: 5 };
 
 /** `strength` shifts the whole class in overall points (league setting, see GenTuning.draftStrength). */
 export function generateDraftClass(sport: Sport, rng: Rng, startId: number, strength = 0): Player[] {
   const G = CONFIG.gen;
   const n = G.draftClassSize;
-  const positions = Object.keys(CLASS_MIX) as Pos[];
+  const positions = Object.keys(CLASS_MIX) as FootballPos[];
   const weights = positions.map((p) => CLASS_MIX[p]);
   // Deep and shallow years by position.
   const depth: Partial<Record<Pos, number>> = {};
@@ -195,7 +196,7 @@ export function generateDraftClass(sport: Sport, rng: Rng, startId: number, stre
     for (const k of sport.physical) p.ratings[k] = clamp(p.ratings[k] + G.phenomAthletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
     const m = makeMeasurables(rng, pos, p.ratings);
     Object.assign(p, m);
-    p.drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
+    fbPlayer(p).drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
     p.potential = Math.max(G.phenomPot, posOverall(sport, p.ratings, pos));
     p.illusion = Math.abs(rng.normal(0, G.illusionSd)); // his tape is exactly what it looks like
     p.measured = false;

@@ -13,7 +13,7 @@ import { useLeague, useStore } from '../../../store/store';
 import { FilmReview } from './FilmReview';
 import { Button, Card, cx, Segmented } from '../../../ui/components/ui';
 import { depthStatus } from '../../../ui/pages/career/CareerHome';
-import type { MomentKind } from '../types';
+import { fbPos, type MomentKind } from '../types';
 import { careerWeekGame } from '../../../engine/modes/career';
 
 type Speed = 'slow' | 'normal' | 'fast' | 'skip';
@@ -136,7 +136,7 @@ export function PlayGame() {
     rerender();
   };
   // QBs play from the top of the chart; backs rotate, so RB2 still gets carries.
-  const onField = sim.teams[side].g[p.pos].slice(0, p.pos === 'RB' ? 2 : 1).some((x) => x.id === p.id);
+  const onField = sim.teams[side].g[fbPos(p.pos)].slice(0, p.pos === 'RB' ? 2 : 1).some((x) => x.id === p.id);
   const clock = `${Math.floor(sim.clock / 60)}:${String(Math.floor(sim.clock % 60)).padStart(2, '0')}`;
   const wp = sim.winProbFor(side);
 

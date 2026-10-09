@@ -8,7 +8,7 @@ import { applyAutoScout, applyScout, pickInRange, setAutoScout, userPickWindows 
 import { advance, autoScoutBeforeDraft } from '../../engine/season/flow';
 import { computeStandings, recordStr } from '../../engine/season/standings';
 import { rookieSalary } from '../../engine/ratings';
-import type { AutoScoutFocus, AutoScoutSettings, Pos } from '../../engine/types';
+import type { AutoScoutFocus, AutoScoutSettings, League, Player, Pos } from '../../engine/types';
 import { sportOf } from '../../engine/sport';
 import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade, PlayerLink, TeamChip, TierBadge } from '../components/bits';
@@ -240,6 +240,7 @@ function AutoScoutCard() {
 
 export function Scouting() {
   const l = useLeague();
+  const lead = sportOf(l).measurables.tests.find((t) => t.headline);
   const act = useStore((s) => s.act);
   const open = useStore((s) => s.openPlayer);
   const nav = useNavigate();
@@ -327,9 +328,11 @@ export function Scouting() {
                   <SortTh k="size" {...th} className="w-28">
                     Ht / Wt
                   </SortTh>
-                  <SortTh k="forty" {...th} num className="w-16">
-                    40
-                  </SortTh>
+                  {lead && (
+                    <SortTh k={lead.key} {...th} num className="w-16">
+                      <span title={lead.label}>{lead.short}</span>
+                    </SortTh>
+                  )}
                   <SortTh k="ovr" {...th} className="w-24">
                     Now
                   </SortTh>
@@ -367,7 +370,7 @@ export function Scouting() {
                     <td className="text-muted tabular">
                       {ht(p.height)} / {p.weight}
                     </td>
-                    <td className="num">{p.measured ? p.forty.toFixed(2) : <span className="text-faint">—</span>}</td>
+                    {lead && <LeadCell l={l} p={p} k={lead.key} />}
                     <td>
                       <Grade e={ovr} compact />
                     </td>
@@ -484,6 +487,7 @@ function CombineBoard({ rows, th, measured }: { rows: BoardRow[]; th: SortProps;
 
 export function DraftRoom() {
   const l = useLeague();
+  const lead = sportOf(l).measurables.tests.find((t) => t.headline);
   const act = useStore((s) => s.act);
   const open = useStore((s) => s.openPlayer);
   const [pos, setPos] = useState<Pos | 'ALL'>('ALL');
@@ -581,9 +585,11 @@ export function DraftRoom() {
                   <SortTh k="name" {...th}>
                     Name
                   </SortTh>
-                  <SortTh k="forty" {...th} num className="w-16">
-                    40
-                  </SortTh>
+                  {lead && (
+                    <SortTh k={lead.key} {...th} num className="w-16">
+                      <span title={lead.label}>{lead.short}</span>
+                    </SortTh>
+                  )}
                   <SortTh k="ovr" {...th} className="w-24">
                     Now
                   </SortTh>
@@ -609,7 +615,7 @@ export function DraftRoom() {
                         {arch.name} · {p.college}
                       </span>
                     </td>
-                    <td className="num">{p.forty.toFixed(2)}</td>
+                    {lead && <LeadCell l={l} p={p} k={lead.key} />}
                     <td>
                       <Grade e={ovr} compact />
                     </td>
@@ -839,4 +845,11 @@ function PickTrades() {
         ))}
     </Card>
   );
+}
+
+/** The sport's lead measured test (football: the 40), or a dash before it's measured. */
+function LeadCell({ l, p, k }: { l: League; p: Player; k: string }) {
+  const M = sportOf(l).measurables;
+  const v = M.value(p, k);
+  return <td className="num">{v === undefined ? <span className="text-faint">—</span> : M.format(k, v)}</td>;
 }

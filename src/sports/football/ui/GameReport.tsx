@@ -7,13 +7,14 @@ import type { Game, League } from '../../../engine/types';
 import { PlayerStats, TeamStats } from './BoxScore';
 import { DecisionLog } from './DecisionLog';
 import { FilmReview } from './FilmReview';
+import { fbBox, fbDecision, fbMoment } from '../types';
 
 /** A finished game below its header: scoreboard by quarter, the user's decisions and moments, team and player stats, scoring, drives, play-by-play. */
 export function GameReport({ l, g }: { l: League; g: Game }) {
   const go = useGo();
   const home = l.teams[g.home]!;
   const away = l.teams[g.away]!;
-  const box = g.box!;
+  const box = fbBox(g.box!);
   return (
     <div className="flex flex-col gap-4">
       <Card pad={false}>
@@ -56,8 +57,8 @@ export function GameReport({ l, g }: { l: League; g: Game }) {
           </tbody>
         </table>
       </Card>
-      {g.decisions && g.decisions.length > 0 && <DecisionLog decisions={g.decisions} />}
-      {g.moments && g.moments.length > 0 && <FilmReview moments={g.moments} />}
+      {g.decisions && g.decisions.length > 0 && <DecisionLog decisions={g.decisions.map(fbDecision)} />}
+      {g.moments && g.moments.length > 0 && <FilmReview moments={g.moments.map(fbMoment)} />}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Team stats" pad={false}>
           <TeamStats a={box.teams[1]} h={box.teams[0]} aName={away.abbrev} hName={home.abbrev} />

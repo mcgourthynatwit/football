@@ -2,6 +2,8 @@
 // records of a coached or played game. Core sees them through the SportKeys augmentation (keys.ts).
 import type { FootballPos } from './keys';
 import type { PlayerId } from '../../engine/ids';
+import type { Player, Pos, Staffer } from '../../engine/types';
+import type { BoxScore as CoreBoxScore, DecisionRecord as CoreDecisionRecord, GamePlan as CoreGamePlan, MomentRecord as CoreMomentRecord } from '../../engine/sport';
 
 export interface StatLine {
   gp: number;
@@ -160,3 +162,17 @@ export interface FootballStafferFields {
 
 /** Season awards, keyed as SeasonHistory stores them. */
 export type FootballAward = 'mvp' | 'opoy' | 'dpoy' | 'oroy' | 'droy';
+
+// Core's shapes are unions over every registered sport. In a football league they're football's: these narrow them.
+export type FootballPlayer = Player & FootballPlayerFields;
+export type FootballStaffer = Staffer & FootballStafferFields;
+/** A football league's player, with his combine numbers, drills and learned positions. */
+export const fbPlayer = (p: Player): FootballPlayer => p as FootballPlayer;
+/** A football position (a football league's player's). */
+export const fbPos = (pos: Pos): FootballPos => pos as FootballPos;
+export const fbStaffer = (s: Staffer): FootballStaffer => s as FootballStaffer;
+/** A football team's game plan. */
+export const fbPlan = (t: { plan: CoreGamePlan }): GamePlan => t.plan as GamePlan;
+export const fbBox = (box: CoreBoxScore): BoxScore => box as BoxScore;
+export const fbDecision = (d: CoreDecisionRecord): DecisionRecord => d as DecisionRecord;
+export const fbMoment = (m: CoreMomentRecord): MomentRecord => m as MomentRecord;

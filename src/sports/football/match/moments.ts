@@ -5,7 +5,7 @@
 import { FB } from '../balance';
 import { clamp, sigmoid, type Rng } from '../../../engine/core/rng';
 import type { PlayerId } from '../../../engine/ids';
-import type { Pos } from '../../../engine/types';
+import type { FootballPos } from '../keys';
 import { callEdge, DEF_CALLS, DEF_LABEL, OFF_HINT, OFF_LABEL, type DefCall, type OffCall } from './calls';
 import { CoachSim, pct, type Decision } from './coach';
 import type { Concept, MidSnap, PassStage, PlayResult, SimPlayer } from './resolve';
@@ -193,7 +193,7 @@ export class GameSim extends CoachSim {
 
   protected byId(side: 0 | 1, id: number): SimPlayer {
     const t = this.teams[side];
-    for (const pos in t.g) for (const p of t.g[pos as Pos]) if (p.id === id) return p;
+    for (const pos in t.g) for (const p of t.g[pos as FootballPos]) if (p.id === id) return p;
     return this.first(t, 'RB');
   }
 

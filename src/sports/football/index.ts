@@ -1,5 +1,5 @@
 // American football as a Sport (PLAN §16.3).
-import { defineSport } from '../../engine/sport';
+import { defineSport, type SportKeys } from '../../engine/sport';
 import { hardCap } from '../../engine/cap';
 import { ARCHETYPES } from './archetypes';
 import { athleticScore, DRILLS, drillPercentile, drillText, drillValue, type DrillKey } from './combine';
@@ -32,7 +32,7 @@ import { readQuality } from './match/moments';
 import { LEADERS, POS_NAMES, POSITION_GROUPS, seasonLine, STAT_COLUMNS } from './display';
 import { FOOTBALL_EVENTS } from './events';
 
-export const football = defineSport({
+export const football = defineSport<SportKeys['football']>({
   id: 'football',
   positions: POSITIONS,
   attrs: ATTRS,

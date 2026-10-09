@@ -47,7 +47,7 @@ describe('the user as head coach', () => {
   it('takes the chair; the incumbent goes to the pool with no buyout', () => {
     const l = coachLeague();
     const old = staffOf(l, asTeamId(3), 'hc')!;
-    const b = build({ schemes: { off: 'power-run', def: 'tampa-2' } });
+    const b = build({ schemes: { off: 'power-run', def: 'tampa-2' } as CoachBuild['schemes'] });
     expect(applyUserCoach(l, b)).toBeNull();
     const me = userCoach(l)!;
     expect(me.user).toBe(true);
@@ -64,7 +64,7 @@ describe('the user as head coach', () => {
 
   it('installs his own schemes over the coordinators', () => {
     const l = coachLeague();
-    applyUserCoach(l, build({ schemes: { off: 'air-raid', def: 'press-man' } }));
+    applyUserCoach(l, build({ schemes: { off: 'air-raid', def: 'press-man' } as CoachBuild['schemes'] }));
     const s = teamSchemes(l, asTeamId(3));
     expect(s.off?.id).toBe('air-raid');
     expect(s.def?.id).toBe('press-man');
@@ -85,9 +85,9 @@ describe('the user as head coach', () => {
     const l = coachLeague();
     applyUserCoach(l, build());
     l.phase = 'regular';
-    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toMatch(/offseason/);
+    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' } as CoachBuild['schemes'])).toMatch(/offseason/);
     l.phase = 'resign';
-    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toBeNull();
+    expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' } as CoachBuild['schemes'])).toBeNull();
     expect(teamSchemes(l, asTeamId(3)).off?.id).toBe('wide-zone');
   });
 

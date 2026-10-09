@@ -146,6 +146,7 @@ export function CompareModal() {
   const openPlayer = useStore((s) => s.openPlayer);
   if (!open) return null;
   const ps = ids.map((id) => l.players[id]).filter((p): p is Player => !!p);
+  const M = sportOf(l).measurables;
   if (!ps.length) return null;
   const n = ps.length;
   const me = l.userTeamId;
@@ -250,12 +251,17 @@ export function CompareModal() {
               [
                 ['Height', (p: Player) => p.height, (p: Player) => ht(p.height) + (p.measured ? '' : ' (listed)'), true, false],
                 ['Weight', (p: Player) => p.weight, (p: Player) => `${p.weight}${p.measured ? '' : ' (listed)'}`, true, false],
-                ['40-yard', (p: Player) => (p.measured ? p.forty : null), (p: Player) => (p.measured ? p.forty.toFixed(2) : '—'), false, true],
-                ['Bench reps', (p: Player) => (p.measured ? p.bench : null), (p: Player) => (p.measured ? String(p.bench) : '—'), true, true],
-                ['Vertical', (p: Player) => (p.measured ? p.vertical : null), (p: Player) => (p.measured ? `${p.vertical}"` : '—'), true, true],
+                ...M.tests
+                  .filter((t) => t.headline)
+                  .map((t) => {
+                    const v = (p: Player) => M.value(p, t.key) ?? null;
+                    return [t.label, v, (p: Player) => (v(p) === null ? '—' : M.format(t.key, v(p)!)), !t.lowerBetter, true] as const;
+                  }),
               ] as const
             ).map(([label, val, fmt, higher, highlight]) => {
-              const b = highlight ? bestIdx(ps.map(val), higher, label === '40-yard' ? 0.02 : 1) : -1;
+              // Timed tests are close calls under two hundredths; counted ones under one.
+              const tol = M.tests.find((t) => t.label === label)?.lowerBetter ? 0.02 : 1;
+              const b = highlight ? bestIdx(ps.map(val), higher, tol) : -1;
               return (
                 <Row key={label} label={label}>
                   {ps.map((p, i) => (

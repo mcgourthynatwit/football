@@ -3,6 +3,7 @@
 import { FB } from './balance';
 import { registerCache } from '../../engine/core/cache';
 import type { League, Player, Pos } from '../../engine/types';
+import { fbPlayer } from './types';
 
 export type DrillKey = 'forty' | 'tenSplit' | 'vertical' | 'broad' | 'bench' | 'cone' | 'shuttle' | 'arm' | 'hand';
 
@@ -12,14 +13,15 @@ export interface DrillDef {
   short: string;
   lowerBetter: boolean;
   athletic: boolean; // counts toward the athletic score (arm and hand are size, not movement)
+  headline?: boolean; // shown where there's only room for a few
 }
 
 export const DRILLS: DrillDef[] = [
-  { key: 'forty', label: '40-yard dash', short: '40', lowerBetter: true, athletic: true },
+  { key: 'forty', label: '40-yard dash', short: '40', lowerBetter: true, athletic: true, headline: true },
   { key: 'tenSplit', label: '10-yard split', short: '10 yd', lowerBetter: true, athletic: true },
-  { key: 'vertical', label: 'Vertical jump', short: 'Vert', lowerBetter: false, athletic: true },
+  { key: 'vertical', label: 'Vertical jump', short: 'Vert', lowerBetter: false, athletic: true, headline: true },
   { key: 'broad', label: 'Broad jump', short: 'Broad', lowerBetter: false, athletic: true },
-  { key: 'bench', label: 'Bench reps', short: 'Bench', lowerBetter: false, athletic: true },
+  { key: 'bench', label: 'Bench reps', short: 'Bench', lowerBetter: false, athletic: true, headline: true },
   { key: 'cone', label: '3-cone', short: '3-cone', lowerBetter: true, athletic: true },
   { key: 'shuttle', label: '20-yard shuttle', short: 'Shuttle', lowerBetter: true, athletic: true },
   { key: 'arm', label: 'Arm length', short: 'Arm', lowerBetter: false, athletic: false },
@@ -29,15 +31,16 @@ export const DRILLS: DrillDef[] = [
 /** The measured value, or undefined before the combine. */
 export function drillValue(p: Player, key: DrillKey): number | undefined {
   if (!p.measured) return undefined;
+  const f = fbPlayer(p);
   switch (key) {
     case 'forty':
-      return p.forty;
+      return f.forty;
     case 'vertical':
-      return p.vertical;
+      return f.vertical;
     case 'bench':
-      return p.bench;
+      return f.bench;
     default:
-      return p.drills[key];
+      return f.drills[key];
   }
 }
 

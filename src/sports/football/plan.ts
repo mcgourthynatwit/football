@@ -3,7 +3,7 @@ import { FB } from './balance';
 import { perceivedOverall } from '../../engine/perception';
 import { staffOf, teamSchemes } from '../../engine/staff/staff';
 import type { League, PlayerId, Pos, Team } from '../../engine/types';
-import type { GamePlan } from './types';
+import { fbStaffer, type GamePlan } from './types';
 
 export function defaultPlan(): GamePlan {
   return {
@@ -43,7 +43,8 @@ export function aiPlan(league: League, team: Team): GamePlan {
   const qb = team.depth.QB[0] !== undefined ? league.players[team.depth.QB[0]] : undefined;
   if (qb) plan.concepts.deep = Math.max(0.3, 0.55 + (qb.ratings.dac - 72) * 0.01);
   const h = (team.id * 7919) % 100;
-  plan.fourthDown = staffOf(league, team.id, 'hc')?.fourth ?? (h < 20 ? 'aggressive' : h > 85 ? 'conservative' : 'normal');
+  const hc = staffOf(league, team.id, 'hc');
+  plan.fourthDown = (hc && fbStaffer(hc).fourth) ?? (h < 20 ? 'aggressive' : h > 85 ? 'conservative' : 'normal');
   plan.aggressiveness = 0.35 + (h % 30) / 100;
   applySchemeTilt(league, team, plan);
   return plan;

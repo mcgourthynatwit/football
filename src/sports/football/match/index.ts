@@ -7,6 +7,7 @@ import { CoachSim } from './coach';
 import { GameSim } from './moments';
 import { PlaySim } from './plays';
 import type { GameInput } from './resolve';
+import type { Weather } from '../types';
 
 export interface CreateSimOptions {
   interactive: boolean; // pauses for the user's coaching decisions
@@ -24,7 +25,7 @@ function simInput(l: League, g: Game, opts: CreateSimOptions): GameInput {
     home: buildSimTeam(l, home, r.fork('home'), { isUser: g.home === l.userTeamId, playoff }),
     away: buildSimTeam(l, away, r.fork('away'), { isUser: g.away === l.userTeamId, playoff }),
     rng: r.fork('sim'),
-    weather: g.weather,
+    weather: g.weather as Weather,
     neutral: g.neutral,
     playoff,
     recordLog: opts.recordLog,

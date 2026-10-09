@@ -12,9 +12,10 @@ import { STARTERS } from '../rules';
 import { fitRatingBonus, simCoaching } from './coaching';
 import type { Scheme } from '../../../engine/staff/model';
 import { teamPlayers } from '../../../engine/roster';
-import type { Weather } from '../types';
+import { fbPlan, fbPos, type GamePlan, type Weather } from '../types';
+import type { FootballPos } from '../keys';
 
-const NEED: Record<Pos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
+const NEED: Record<FootballPos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
 
 export function available(p: Player): boolean {
   return p.status === 'active' && !(p.injury && p.injury.weeks > 0) && p.suspension <= 0;
@@ -30,7 +31,7 @@ function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: S
   form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
   const r: Ratings = { ...p.ratings };
   for (const a of ATTRS) r[a] = clamp(r[a] + form, 1, 110);
-  return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: p.pos, r, t: p.traits };
+  return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: fbPos(p.pos), r, t: p.traits };
 }
 
 function schemeOn(s: Schemes, pos: Pos): Scheme | null {
@@ -42,7 +43,7 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
   const roster = teamPlayers(league, team.id).filter(available);
   const schemes = teamSchemes(league, team.id);
   const used = new Set<number>();
-  const g = {} as Record<Pos, SimPlayer[]>;
+  const g = {} as Record<FootballPos, SimPlayer[]>;
   for (const pos of POSITIONS) {
     const ids = team.depth[pos].filter((id) => {
       const p = league.players[id];
@@ -70,11 +71,11 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
   let boost = league.weekBoosts[team.id] ?? 0;
   if (opts.isUser) boost += (coachOf(league).chemistry - 50) * FB.sim.chemistryScale;
   const coaching = simCoaching(league, team.id);
-  return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(team.plan), g, boost, coaching };
+  return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(fbPlan(team)), g, boost, coaching };
 }
 
 // Per-game copy so in-game adjustments never touch the saved league.
-function copyPlan(p: Team['plan']): Team['plan'] {
+function copyPlan(p: GamePlan): GamePlan {
   return { ...p, concepts: { ...p.concepts }, runMix: { ...p.runMix }, featured: [...p.featured] };
 }
 

@@ -107,6 +107,7 @@ export interface Measurable {
   short: string;
   lowerBetter: boolean;
   athletic: boolean; // counts toward the athletic score (size measurements don't)
+  headline?: boolean; // shown where there's only room for a few (compare tray, board columns); the first leads
 }
 /** Season award ids, as SeasonHistory keys them. */
 export type AwardKey = Keys extends { award: infer A extends string } ? A : never;
@@ -119,7 +120,9 @@ export type Weather = Keys extends { weather: infer W } ? W : never;
 export interface MatchBox {
   players: Record<number, StatLine>;
 }
-export type BoxScore = Keys extends { box: infer B extends MatchBox } ? B : never;
+export type BoxScore = Keys extends { box: infer B } ? B : never;
+/** The player lines of any sport's box score, as core books them. */
+export const boxLines = (box: BoxScore): MatchBox['players'] => (box as unknown as MatchBox).players;
 /** The sport's own fields on players and coaches (football: measurables, drills, learned positions; a 4th-down philosophy). */
 export type SportPlayerFields = Keys extends { player: infer F } ? F : never;
 export type SportStafferFields = Keys extends { staffer: infer F } ? F : never;
@@ -127,53 +130,67 @@ export type SportStafferFields = Keys extends { staffer: infer F } ? F : never;
 export type StaffRole = Keys extends { role: infer R extends string } ? R : never;
 export type Side = Keys extends { side: infer S extends string } ? S : never;
 
-export interface Sport {
+/** One sport's key types: its member of SportKeys. */
+export interface KeySet {
+  pos: string;
+  attr: string;
+  role: string;
+  side: string;
+  stat: string;
+  plan: unknown;
+}
+
+/**
+ * What a sport declares, checked against its own keys `K` (its SportKeys member). `defineSport` derives the rest and
+ * erases the keys to `Sport`, whose tables are keyed by every registered sport's union, which core reads.
+ */
+export interface SportSpec<K extends KeySet = Keys> {
   id: string;
-  positions: readonly Pos[];
-  attrs: readonly Attr[];
-  attrLabels: Readonly<Record<Attr, string>>;
+  positions: readonly K['pos'][];
+  attrs: readonly K['attr'][];
+  attrLabels: Readonly<Record<K['attr'], string>>;
   /** Measurable athletic attributes: the combine pins them down, and they decline first. */
-  physical: readonly Attr[];
+  physical: readonly K['attr'][];
   /** Position overall = weighted average of these attributes (PLAN §2.2: one universal vector, weighted per position). */
-  overallWeights: Readonly<Record<Pos, Readonly<Partial<Record<Attr, number>>>>>;
+  overallWeights: Readonly<Record<K['pos'], Readonly<Partial<Record<K['attr'], number>>>>>;
   /** League shape: how many clubs, and each club's conference and division by its index. */
   structure: {
     teams: number;
     group(index: number): { conf: number; div: number };
   };
   /** Roster shape: the roster a club carries by position, and how many of each start. */
-  rosterTemplate: PosTable;
-  starters: PosTable;
+  rosterTemplate: PosTable<K>;
+  starters: PosTable<K>;
   /** Age curves: the age a position peaks at, and the age players there typically retire. */
-  peakAge: PosTable;
-  retireAge: PosTable;
+  peakAge: PosTable<K>;
+  retireAge: PosTable<K>;
   /**
    * THE positional value table (1 = a typical starting position): what a starter there is worth. It multiplies
    * trade value and the top of the salary market (`rules.topSalary`), weights team strength and roster needs, and
    * moves draft boards (`CONFIG.draft.valuePts` × ln value).
    */
-  value: PosTable;
+  value: PosTable<K>;
   /**
    * What a starter does on the field: margin points per rating point of one starter at each position, measured on
    * simulated games. Team strength weighs starters by it (it predicts results; `value` prices players).
    */
-  impact: PosTable;
+  impact: PosTable<K>;
   /** One-per-roster specialists (no depth kept, kept off trade blocks, late on draft boards). */
-  specialists: readonly Pos[];
+  specialists: readonly K['pos'][];
   /** Positions whose starter a club only shops when rebuilding. */
-  protectedStarters: readonly Pos[];
+  protectedStarters: readonly K['pos'][];
   /** Positions a club won't trade itself below. */
-  minOnRoster: Readonly<Partial<Record<Pos, number>>>;
+  minOnRoster: Readonly<Partial<Record<K['pos'], number>>>;
   /** Scouting-report phrases for an attribute that stands out high or low. */
-  attrNotes: Readonly<Record<Attr, { strong: string; weak: string }>>;
+  attrNotes: Readonly<Record<K['attr'], { strong: string; weak: string }>>;
   /** The sport's own random events, drawn alongside core's common pack. */
   events: readonly EventDef[];
   /** Height (inches) and weight (lbs) norms by position: [height mean, sd, weight mean, sd]. */
-  bodyNorms: Readonly<Record<Pos, readonly [number, number, number, number]>>;
+  bodyNorms: Readonly<Record<K['pos'], readonly [number, number, number, number]>>;
   /** A 0–10 athletic score from measured testing, or undefined when not enough is measured (or the position isn't tested). */
   athleticScore(l: League, p: Player): number | undefined;
   /** Each position's playing styles (rating tilts); well-rounded is implied. */
-  archetypes: Readonly<Record<Pos, readonly Archetype[]>>;
+  archetypes: Readonly<Record<K['pos'], readonly Archetype[]>>;
   /** Player generation. `target` is the overall to build around; prospects come from `draftClass`. */
   gen: {
     createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, target: number, age: number, opts?: NewPlayerOptions): Player;
@@ -198,16 +215,16 @@ export interface Sport {
   };
   /** Stat lines: a blank one, the player card's columns by position, leader boards, and a one-line season summary. */
   stats: {
-    empty(): StatLine;
-    columns(pos: Pos): readonly StatColumn[];
-    leaders: readonly StatLeader[];
-    line(pos: Pos, s: StatLine): string;
+    empty(): Record<K['stat'], number>;
+    columns(pos: K['pos']): readonly StatColumn<K['stat']>[];
+    leaders: readonly StatLeader<K['stat']>[];
+    line(pos: K['pos'], s: Record<K['stat'], number>): string;
   };
   /** The sport's words for the calendar and a contest (football: "Week", "game"; soccer: "Matchday", "match"). */
   terms: { week: string; game: string };
   /** Position names ("Quarterback") and the groups positions are listed in (offense, defense, special teams). */
-  posNames: Readonly<Record<Pos, string>>;
-  positionGroups: readonly { id: string; label: string; positions: readonly Pos[] }[];
+  posNames: Readonly<Record<K['pos'], string>>;
+  positionGroups: readonly { id: string; label: string; positions: readonly K['pos'][] }[];
   /** Measured tests: each one's value for a player (undefined until measured) and percentile among those measured at his position. */
   measurables: {
     tests: readonly Measurable[];
@@ -218,14 +235,14 @@ export interface Sport {
   };
   /** Game plans: a new team's, an AI staff's plan for its personnel, and dropping players who left the roster. */
   plans: {
-    initial(): GamePlan;
-    ai(l: League, team: Team): GamePlan;
-    keepOnly(plan: GamePlan, roster: ReadonlySet<PlayerId>): void;
+    initial(): K['plan'];
+    ai(l: League, team: Team): K['plan'];
+    keepOnly(plan: K['plan'], roster: ReadonlySet<PlayerId>): void;
   };
   /** Scout specialties: the groups, each position's group (null: no specialists), and their names. */
   scoutGroups: {
     groups: readonly string[];
-    of: Readonly<Record<Pos, string | null>>;
+    of: Readonly<Record<K['pos'], string | null>>;
     label: Readonly<Record<string, string>>;
   };
   /** League rules: the calendar, roster limits, the cap's numbers and the draft. */
@@ -245,11 +262,11 @@ export interface Sport {
   career: {
     /** The start screen's pitch for a player career. */
     blurb: string;
-    drills: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
-    weights: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
-    speed: readonly Attr[];
+    drills: { attrs: Readonly<Partial<Record<K['pos'], readonly K['attr'][]>>>; detail: string };
+    weights: { attrs: Readonly<Partial<Record<K['pos'], readonly K['attr'][]>>>; detail: string };
+    speed: readonly K['attr'][];
     /** Film study and time with the coaches (football: awareness). */
-    mind: readonly Attr[];
+    mind: readonly K['attr'][];
     /** His game graded 0–100 from his box-score line, or null without enough volume. */
     grade(p: Player, line: StatLine | undefined): number | null;
     /** His line in a few words ("18/27, 241 yds, 2 TD, 0 INT"). */
@@ -259,24 +276,27 @@ export interface Sport {
     /** How well he reads the game (0–1) from his mind rating, film study on the opponent (0–2) and seasons played. */
     readQuality(mind: number, filmLevel: number, experience: number): number;
   };
-  /** Derived by defineSport: each position's weighted attributes, in weight-table order. */
+}
+
+/** A registered sport, as core reads it: its declaration plus what `defineSport` derives. */
+export interface Sport extends SportSpec {
+  /** Each position's weighted attributes, in weight-table order. */
   keyAttrs: Readonly<Record<Pos, readonly Attr[]>>;
-  /** Derived by defineSport: an attribute's index in `attrs`. */
+  /** An attribute's index in `attrs`. */
   attrIndex: Readonly<Record<Attr, number>>;
 }
 
-/** What a sport declares; `defineSport` derives the rest. */
-export type SportSpec = Omit<Sport, 'keyAttrs' | 'attrIndex'>;
-
-export function defineSport(spec: SportSpec): Sport {
-  const keyAttrs = {} as Record<Pos, readonly Attr[]>;
-  for (const pos of spec.positions) keyAttrs[pos] = Object.keys(spec.overallWeights[pos]) as Attr[];
-  const attrIndex = {} as Record<Attr, number>;
+/** A sport, from its declaration checked against its own keys (`defineSport<SportKeys['football']>({...})`). */
+export function defineSport<K extends KeySet>(spec: SportSpec<K>): Sport {
+  const keyAttrs = {} as Record<string, readonly string[]>;
+  for (const pos of spec.positions) keyAttrs[pos] = Object.keys(spec.overallWeights[pos as K['pos']]);
+  const attrIndex = {} as Record<string, number>;
   spec.attrs.forEach((a, i) => (attrIndex[a] = i));
-  return { ...spec, keyAttrs, attrIndex };
+  // The keys are erased here: from now on the sport's tables are read through every registered sport's union.
+  return { ...spec, keyAttrs, attrIndex } as unknown as Sport;
 }
 
-type PosTable = Readonly<Record<Pos, number>>;
+type PosTable<K extends KeySet = Keys> = Readonly<Record<K['pos'], number>>;
 
 /** The league's rules (sport.rules). */
 export const rulesOf = (l: { sport?: string }): LeagueRules => sportOf(l).rules;

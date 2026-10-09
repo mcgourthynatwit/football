@@ -17,7 +17,7 @@ import { createPlayer, makeDrills, makeMeasurables, makeRatings } from './gen';
 import { createMomentSim } from './match';
 import type { GameSim } from './match/moments';
 import { readQuality } from './match/moments';
-import type { StatLine } from './types';
+import { fbPlayer, type StatLine } from './types';
 import { asPlayerId } from '../../engine/ids';
 
 const K = CONFIG.career;
@@ -52,7 +52,7 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   if (arch || st.athletic) {
     const m = makeMeasurables(rng, spec.pos, p.ratings);
     Object.assign(p, m);
-    p.drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
+    fbPlayer(p).drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
   }
   p.first = spec.first.trim() || p.first;
   p.last = spec.last.trim() || p.last;

@@ -22,7 +22,7 @@ import { posOverall } from '../ratings';
 import { activeRosterCount, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
-import { indexed, type MatchResult, rulesOf, type Sport, sportOf } from '../sport';
+import { boxLines, indexed, type MatchResult, rulesOf, type Sport, sportOf } from '../sport';
 import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
 import { devCoaching } from '../staff/staff';
 import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
@@ -78,10 +78,11 @@ export function applyGame(l: League, g: Game, res: MatchResult) {
   // Play-by-play is only kept for games the user coached or quick-simmed; others keep the box score.
   if (user) g.log = res.log;
   if (res.decisions.length) g.decisions = res.decisions;
-  for (const pidStr in res.box.players) {
+  const lines = boxLines(res.box);
+  for (const pidStr in lines) {
     const p = l.players[Number(pidStr)];
     if (!p) continue;
-    const line = res.box.players[Number(pidStr)]!;
+    const line = lines[Number(pidStr)]!;
     if (!g.playoffRound) {
       const st = (p.stats[l.season] ??= { ...sp.stats.empty(), teamId: p.teamId ?? NO_TEAM });
       st.teamId = p.teamId ?? st.teamId;

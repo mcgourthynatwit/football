@@ -2,8 +2,9 @@
 // schemes with their player-archetype fits. Magnitudes live in CONFIG.staff; this file is names, blurbs and structure.
 import { FB } from './balance';
 import type { Rng } from '../../engine/core/rng';
-import { coachArchetype as archetypeIn, schemeById as schemeIn, type CoachArchetype, type Scheme, type StaffSpec } from '../../engine/staff/model';
-import type { Staffer } from '../../engine/types';
+import { coachArchetype as archetypeIn, defineStaff, schemeById as schemeIn, type CoachArchetype, type Scheme, type StaffSpec } from '../../engine/staff/model';
+import { fbStaffer } from './types';
+import type { Pos, Staffer } from '../../engine/types';
 import { POSITIONS, STAFF_ROLES, type FootballPos, type FootballRole, type FootballSide } from './keys';
 
 export const ROLE_LABEL: Record<FootballRole, string> = {
@@ -48,7 +49,7 @@ export const POS_COACH: Record<FootballPos, FootballRole | null> = {
   P: null,
 };
 
-export function sideOf(pos: FootballPos): FootballSide | null {
+export function sideOf(pos: Pos): FootballSide | null {
   if (pos === 'K' || pos === 'P') return null;
   return pos === 'QB' || pos === 'RB' || pos === 'WR' || pos === 'TE' || pos === 'OT' || pos === 'IOL' ? 'off' : 'def';
 }
@@ -270,7 +271,7 @@ export const DEF_SCHEMES: readonly Scheme[] = [
 ];
 
 /** Football's staff as the sport describes it (engine/staff/model.ts). */
-export const STAFF: StaffSpec = {
+export const STAFF: StaffSpec = defineStaff<{ pos: FootballPos; role: FootballRole; side: FootballSide }>({
   roles: STAFF_ROLES,
   head: 'hc',
   sides: ['off', 'def'],
@@ -286,7 +287,7 @@ export const STAFF: StaffSpec = {
   savant: { off: 'off-savant', def: 'def-savant' },
   fallbackArchetype: 'journeyman',
   effects: FB.staff.effects,
-  notes: (s) => (s.fourth && s.role === 'hc' ? [`Fourth downs: ${s.fourth}.`] : []),
+  notes: (s) => (fbStaffer(s).fourth && s.role === 'hc' ? [`Fourth downs: ${fbStaffer(s).fourth}.`] : []),
   effectLabels: {
     pass: 'Passing game',
     run: 'Run game',
@@ -302,10 +303,10 @@ export const STAFF: StaffSpec = {
   poolTarget: FB.staff.poolTarget,
   chairWeights: FB.staff.chairWeights,
   onCreate(s: Staffer, rng: Rng) {
-    if (s.role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, FB.staff.fourthDownWeights);
+    if (s.role === 'hc') fbStaffer(s).fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, FB.staff.fourthDownWeights);
   },
-  userCoach: { fourth: 'normal' },
-};
+  userCoach: { fourth: 'normal' } as Partial<Staffer>,
+});
 
 /** Football's archetype and scheme lookups, for football code and UI that has no league at hand. */
 export const coachArchetype = (id: string): CoachArchetype | null => archetypeIn(STAFF, id);

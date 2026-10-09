@@ -1,6 +1,6 @@
 import { emptyLine } from './match/resolve';
 import type { Game, Pos } from '../../engine/types';
-import type { StatLine, TeamBox } from './types';
+import { fbBox, type StatLine, type TeamBox } from './types';
 import type { TeamId } from '../../engine/ids';
 
 /** One played game from a team's point of view. */
@@ -26,7 +26,7 @@ export function teamGames(games: Game[], teamId: TeamId, scope: GameScope = 'all
     if (g.home !== teamId && g.away !== teamId) continue;
     const side = g.home === teamId ? 0 : 1;
     const o = side === 0 ? 1 : 0;
-    out.push({ game: g, side, opp: side === 0 ? g.away : g.home, pf: g.score[side], pa: g.score[o], us: g.box.teams[side], them: g.box.teams[o] });
+    out.push({ game: g, side, opp: side === 0 ? g.away : g.home, pf: g.score[side], pa: g.score[o], us: fbBox(g.box).teams[side], them: fbBox(g.box).teams[o] });
   }
   return out.sort((a, b) => a.game.week - b.game.week);
 }
@@ -77,8 +77,9 @@ export type TeamPlayerLine = StatLine & { name: string; pos: Pos };
 export function teamPlayerLines(tg: TeamGame[]): Record<number, TeamPlayerLine> {
   const out: Record<number, TeamPlayerLine> = {};
   for (const { game, side } of tg) {
-    for (const pid in game.box!.players) {
-      const src = game.box!.players[pid]!;
+    const players = fbBox(game.box!).players;
+    for (const pid in players) {
+      const src = players[pid]!;
       if (src.side !== side) continue;
       const dst = (out[Number(pid)] ??= { ...emptyLine(), name: src.name, pos: src.pos });
       for (const k of Object.keys(emptyLine()) as (keyof StatLine)[]) dst[k] += src[k];

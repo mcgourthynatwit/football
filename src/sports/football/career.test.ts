@@ -14,6 +14,7 @@ import { rosterChanged } from '../../engine/roster';
 import { acceptOffer, careerWeekGame, simCareer, startCareer } from '../../engine/modes/career';
 import { advance } from '../../engine/season/flow';
 import { asGameId } from '../../engine/ids';
+import { fbPlayer } from './types';
 
 const K = CONFIG.career;
 
@@ -61,7 +62,7 @@ describe('player career', () => {
     expect(star.potential).toBe(99);
     expect(posOverall(football, star.ratings, 'RB')).toBeGreaterThanOrEqual(FB.career.stock.lifetime.ovr[0] - 2);
     expect(star.ratings.spd).toBeGreaterThan(day2.ratings.spd);
-    expect(star.forty).toBeLessThan(day2.forty);
+    expect(fbPlayer(star).forty).toBeLessThan(fbPlayer(day2).forty);
     expect(base.career!.fame).toBe(FB.career.rookieStartFame.lifetime);
     const gen = createRookie(testLeague('career-stock-2', 'Me', { priorSeason: false }), {
       first: 'Al',

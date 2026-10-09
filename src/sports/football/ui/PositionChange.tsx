@@ -4,6 +4,7 @@ import type { League, Player } from '../../../engine/types';
 import { useStore } from '../../../store/store';
 import { viewer } from '../../../ui/view';
 import { POS_NAMES } from '../display';
+import { fbPlayer, fbPos } from '../types';
 import { Grade } from '../../../ui/components/bits';
 import { Badge, Button, cx, Empty, Hover } from '../../../ui/components/ui';
 import { football } from '..';
@@ -14,7 +15,7 @@ function fitNotes(p: Player, f: PositionFit): string[] {
   if (w >= 3) out.push(`Adds ~${w} lbs: stronger, a step slower`);
   else if (w <= -3) out.push(`Sheds ~${-w} lbs: quicker, less power`);
   if (f.conv.undersized > 0.05) out.push('Still undersized there; contact skills suffer');
-  out.push(f.conv.learnCost ? `Learning curve: ${f.conv.learnCost} awareness` : p.learned.includes(f.to) ? `Has played ${f.to} before` : 'No learning curve');
+  out.push(f.conv.learnCost ? `Learning curve: ${f.conv.learnCost} awareness` : fbPlayer(p).learned.includes(fbPos(f.to)) ? `Has played ${f.to} before` : 'No learning curve');
   return out;
 }
 
@@ -42,7 +43,7 @@ export function PositionOptions({ l, p, onMoved }: { l: League; p: Player; onMov
         <tbody>
           {fits.map((f) => (
             <tr key={f.to}>
-              <td className="font-medium text-fg">{POS_NAMES[f.to]}</td>
+              <td className="font-medium text-fg">{POS_NAMES[fbPos(f.to)]}</td>
               <td>
                 <Grade e={f.est} />
               </td>
@@ -90,7 +91,7 @@ export function FitHint({ l, p, className }: { l: League; p: Player; className?:
         width={260}
         content={
           <span className="text-[13px]">
-            Projects better at {POS_NAMES[f.to].toLowerCase()} ({f.arch.name}), +{f.gain.toFixed(1)} by your staff's read.
+            Projects better at {POS_NAMES[fbPos(f.to)].toLowerCase()} ({f.arch.name}), +{f.gain.toFixed(1)} by your staff's read.
           </span>
         }
       >

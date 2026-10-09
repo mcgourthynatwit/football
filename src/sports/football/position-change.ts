@@ -9,6 +9,7 @@ import { BODY } from './gen';
 import { perceivedAttr, perceivedOverall, perceivedOverallWith, type Estimate } from '../../engine/perception';
 import { posOverall } from '../../engine/ratings';
 import type { Attr, League, Player, Pos } from '../../engine/types';
+import { fbPlan, fbPlayer, fbPos } from './types';
 import { addNews } from '../../engine/news';
 import { sportOf } from '../../engine/sport';
 import { STARTERS } from './rules';
@@ -21,7 +22,7 @@ const CONTACT: Attr[] = ['str', 'rds', 'tkl', 'pbk', 'rbk', 'btk'];
 const SKILL: Pos[] = ['RB', 'WR', 'TE'];
 
 export function allowedMoves(pos: Pos): Pos[] {
-  return Object.keys(C.moves[pos]) as Pos[];
+  return Object.keys(C.moves[fbPos(pos)]) as Pos[];
 }
 
 export interface Conversion {
@@ -37,8 +38,9 @@ export function conversion(p: Player, to: Pos): Conversion {
   const delta: Partial<Record<Attr, number>> = {};
   const add = (a: Attr, v: number) => (delta[a] = (delta[a] ?? 0) + v);
   // Give back the old spot's size penalty before charging the new one.
-  if (p.posPenalty) for (const a of CONTACT) add(a, p.posPenalty);
-  const [, , wm, ws] = BODY[to];
+  const f = fbPlayer(p);
+  if (f.posPenalty) for (const a of CONTACT) add(a, f.posPenalty);
+  const [, , wm, ws] = BODY[fbPos(to)];
   const weightChange = Math.round(clamp((wm - p.weight) * C.bodyShare, -C.maxBodyChange, C.maxBodyChange));
   add('str', weightChange * C.strPerLb);
   add('spd', -weightChange * C.spdPerLb);
@@ -46,7 +48,7 @@ export function conversion(p: Player, to: Pos): Conversion {
   const undersized = Math.max(0, (wm - (p.weight + weightChange)) / ws - 1);
   const contactPenalty = undersized * C.contactPenalty;
   if (contactPenalty) for (const a of CONTACT) add(a, -contactPenalty);
-  const learnCost = p.learned?.includes(to) ? 0 : ((C.moves[p.pos] as Partial<Record<Pos, number>>)[to] ?? 0);
+  const learnCost = f.learned.includes(fbPos(to)) ? 0 : ((C.moves[fbPos(p.pos)] as Partial<Record<Pos, number>>)[to] ?? 0);
   if (learnCost) add('awr', -learnCost);
   return { delta, weightChange, undersized, contactPenalty, learnCost };
 }
@@ -81,7 +83,7 @@ export function suggestedMove(l: League, teamId: TeamId, p: Player): PositionFit
   if (p.status !== 'active') return null;
   const best = positionFits(l, teamId, p)[0];
   if (!best) return null;
-  const starts = best.depthSlot <= STARTERS[best.to];
+  const starts = best.depthSlot <= STARTERS[fbPos(best.to)];
   return best.gain >= C.fitHintAny || (best.gain >= C.fitHint && starts) ? best : null;
 }
 
@@ -95,16 +97,16 @@ export function applyPositionChange(l: League, p: Player, to: Pos): string | nul
   const before = posOverall(sp, p.ratings, from);
   for (const k in conv.delta) p.ratings[k as Attr] = clamp(p.ratings[k as Attr] + (conv.delta[k as Attr] ?? 0), 15, 99);
   p.weight += conv.weightChange;
-  p.posPenalty = conv.contactPenalty || undefined;
+  fbPlayer(p).posPenalty = conv.contactPenalty || undefined;
   const after = posOverall(sp, p.ratings, to);
   // Potential is a peak position overall, so it moves with the re-weighting.
   p.potential = clamp(p.potential + (after - before), after, 99);
-  p.learned = [...new Set([...p.learned, from])].filter((x) => x !== to);
+  fbPlayer(p).learned = [...new Set([...fbPlayer(p).learned, fbPos(from)])].filter((x) => x !== to);
   p.pos = to;
   const team = l.teams[p.teamId]!;
   team.depth[from] = team.depth[from].filter((id) => id !== p.id);
   if (!team.depth[to].includes(p.id)) team.depth[to].push(p.id);
-  if (!SKILL.includes(to)) team.plan.featured = team.plan.featured.filter((id) => id !== p.id);
+  if (!SKILL.includes(to)) fbPlan(team).featured = fbPlan(team).featured.filter((id) => id !== p.id);
   if (team.id === l.userTeamId) addNews(l, `Moved ${p.first} ${p.last} from ${from} to ${to}.`, 'transaction', 'clipboard');
   return null;
 }
