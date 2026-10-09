@@ -1,6 +1,6 @@
 import { CONFIG } from './config/balance';
-import type { Sport } from './sport';
-import type { Attr, Player, Pos, Ratings } from './types';
+import { indexed, rulesOf, sportOf, type Sport } from './sport';
+import type { Attr, League, Player, Pos, Ratings } from './types';
 
 export function keyAttrs(sport: Sport, pos: Pos): readonly Attr[] {
   return sport.keyAttrs[pos];
@@ -22,28 +22,31 @@ export function overall(sport: Sport, p: Player): number {
   return posOverall(sport, p.ratings, p.pos);
 }
 
-export function minSalary(sport: Sport, experience: number): number {
-  const L = sport.rules;
-  return Math.min(L.minSalaryCap, L.minSalary + experience * L.minSalaryPerExp);
+/** $K minimum salary for a player with `experience` accrued seasons (indexed to the cap). */
+export function minSalary(l: League, experience: number): number {
+  const L = rulesOf(l);
+  return indexed(l, Math.min(L.minSalaryCap, L.minSalary + experience * L.minSalaryPerExp));
 }
 
-/** Fair annual value ($K) of a player with a given (perceived) overall. */
-export function marketValue(sport: Sport, ovr: number, pos: Pos, age: number, experience = 4): number {
+/** Fair annual value ($K, indexed to the cap) of a player with a given (perceived) overall. */
+export function marketValue(l: League, ovr: number, pos: Pos, age: number, experience = 4): number {
   const M = CONFIG.market;
+  const sport = sportOf(l);
   let v = sport.rules.topSalary * sport.value[pos] * Math.pow(Math.min(1, Math.max(0, ovr - M.floor) / (CONFIG.dev.ratingMax - M.floor)), M.exp);
   const peak = sport.peakAge[pos];
   if (age > peak + M.agingFrom) v *= Math.max(M.agingFloor, 1 - (age - peak - M.agingFrom) * M.agingPerYear);
-  return Math.round(Math.max(minSalary(sport, experience), minSalary(sport, experience) + v));
+  return minSalary(l, experience) + indexed(l, v);
 }
 
-export function rookieSalary(sport: Sport, overallPick: number): number {
+/** $K a year for the rookie scale's `overallPick` (indexed to the cap). */
+export function rookieSalary(l: League, overallPick: number): number {
   const M = CONFIG.market;
-  const min = sport.rules.minSalary;
-  return Math.round(min + (M.rookieTop - min) * Math.exp(-M.rookieDecay * (overallPick - 1)));
+  const min = rulesOf(l).minSalary;
+  return indexed(l, min + (M.rookieTop - min) * Math.exp(-M.rookieDecay * (overallPick - 1)));
 }
 
-export function tagValue(sport: Sport, pos: Pos): number {
-  return marketValue(sport, CONFIG.market.tagOvr, pos, CONFIG.market.tagAge);
+export function tagValue(l: League, pos: Pos): number {
+  return marketValue(l, CONFIG.market.tagOvr, pos, CONFIG.market.tagAge);
 }
 
 export function letterGrade(v: number): string {

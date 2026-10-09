@@ -189,7 +189,7 @@ export function makePick(league: League, playerId: PlayerId): void {
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };
   const M = CONFIG.market;
   const share = pick.round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late;
-  p.contract = makeContract(sportOf(league), rookieSalary(sportOf(league), overall), M.rookieYears, league.season, { rookie: true, bonusShare: share });
+  p.contract = makeContract(sportOf(league), rookieSalary(league, overall), M.rookieYears, league.season, { rookie: true, bonusShare: share });
   p.yearsWithTeam = 0;
   p.experience = 0;
   const team = league.teams[pick.owner]!;

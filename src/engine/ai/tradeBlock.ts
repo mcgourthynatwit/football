@@ -4,7 +4,7 @@ import { CONFIG } from '../config/balance';
 import { hashUniform } from '../core/rng';
 import { perceivedOverall } from '../perception';
 import type { League, Player, Pos } from '../types';
-import { isSpecialist, sportOf } from '../sport';
+import { indexed, isSpecialist, sportOf } from '../sport';
 import { onBlock, teamPlayers } from '../roster';
 import { capHit, capSpace } from '../cap';
 
@@ -36,7 +36,8 @@ export function refreshTradeBlocks(l: League) {
         cands.push({ p, score: e - B.scoreBase + (p.age - B.rebuildVetAge) * B.rebuildVetPerYear + jitter, reason: 'Veteran on a rebuilding team' });
       if (team.mode !== 'rebuild' && !isStarter(p) && e >= B.surplusOvr && byPos.get(p.pos)!.length > sp.rosterTemplate[p.pos] - 1)
         cands.push({ p, score: e - B.scoreBase + jitter, reason: 'Surplus depth' });
-      if (space < B.capSpace && hit >= B.capHit && (e - CONFIG.replacement.value) / (hit / 1000) < B.capEfficiency) cands.push({ p, score: B.capScore + hit / B.capPer + jitter, reason: 'Cap relief' });
+      if (space < indexed(l, B.capSpace) && hit >= indexed(l, B.capHit) && (e - CONFIG.replacement.value) / (hit / indexed(l, 1000)) < B.capEfficiency)
+        cands.push({ p, score: B.capScore + hit / indexed(l, B.capPer) + jitter, reason: 'Cap relief' });
       if (team.mode === 'balanced' && p.age >= B.expiringAge && !isStarter(p) && (p.contract?.yearsLeft ?? 0) <= 1 && e >= B.expiringOvr)
         cands.push({ p, score: e - B.expiringBase + jitter, reason: 'Expiring veteran' });
     }

@@ -22,7 +22,6 @@ import { RosterFit } from './Needs';
 import { FitBadge } from './Staff';
 import { ScoutActions, ScoutReports } from './ScoutReports';
 import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
-import { sportOf } from '../../engine/sport';
 import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
 import { blockReason, onBlock, releasePlayer, setBlock } from '../../engine/roster';
@@ -422,13 +421,13 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
             size="sm"
             icon={<Tag size={13} />}
             onClick={() => {
-              const v = tagValue(sportOf(l), p.pos);
+              const v = tagValue(l, p.pos);
               if (capSpace(l, l.teams[l.userTeamId]!) < v) return notify('Not enough cap space for the tag.');
               act((lg) => signPlayer(lg, lg.players[p.id]!, lg.userTeamId, v, 1, { tag: true }));
               notify(`Franchise tag applied: ${money(v)} for one year.`);
             }}
           >
-            Franchise tag · {money(tagValue(sportOf(l), p.pos))}
+            Franchise tag · {money(tagValue(l, p.pos))}
           </Button>
         )}
         {c && c.yearsLeft >= 2 && !c.rookie && (

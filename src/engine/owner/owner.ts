@@ -13,7 +13,7 @@ import { fmtMoney } from '../format';
 import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
 import { marketOf, marketT } from '../club/market';
 import { payroll } from '../cap';
-import { rulesOf } from '../sport';
+import { capIndex, indexed, rulesOf } from '../sport';
 import type { TeamId } from '../ids';
 import { coachOf } from '../modes/mode';
 
@@ -24,9 +24,6 @@ const O = CONFIG.ownerMode;
 export const BUDGET_KEYS: BudgetKey[] = ['marketing'];
 const OFFSEASON: ReadonlySet<League['phase']> = new Set(['resign', 'freeAgency', 'draft', 'preseason']);
 
-/** League revenue growth: prices, deals and costs index to the cap. */
-export const inflation = (l: League) => l.cap / rulesOf(l).cap;
-const k = (l: League, x: number) => Math.round(x * inflation(l));
 
 const lerp = ([a, b]: readonly [number, number], t: number) => a + (b - a) * clamp(t, 0, 1);
 
@@ -83,7 +80,7 @@ export function newOwner(l: League, teamId: TeamId): OwnerState {
   const cond = Math.round(lerp(S.condition, hashUniform(l.seed, 'stadium', teamId)));
   const o: OwnerState = {
     teamId,
-    cash: k(l, O.startCash),
+    cash: indexed(l, O.startCash),
     debt: 0,
     market,
     stadium: { capacity: Math.round(lerp(S.capacity, t) / 100) * 100, suites: Math.round(lerp(S.suites, t)), condition: cond, amenities: 1 },
@@ -118,8 +115,8 @@ function facilitiesAt(l: League, teamId: TeamId): Record<FacilityId, number> {
   return Object.fromEntries(FACILITY_IDS.map((id) => [id, facilityBaseline(l, teamId, id)])) as Record<FacilityId, number>;
 }
 
-export const refTicket = (l: League, market: number) => Math.round(O.gate.refTicket * market * inflation(l));
-export const refParking = (l: League, market: number) => Math.round(O.gate.parking * market * inflation(l));
+export const refTicket = (l: League, market: number) => Math.round(O.gate.refTicket * market * capIndex(l));
+export const refParking = (l: League, market: number) => Math.round(O.gate.parking * market * capIndex(l));
 
 // ---------- demand ----------
 
@@ -196,7 +193,7 @@ export function forecastGate(l: League, o: OwnerState, opts: { opp?: TeamId; pla
 function concessionsFor(l: League, o: OwnerState, fans: number) {
   const G = O.gate;
   const mult = O.priceLevels[o.prices.concessions].mult;
-  const volume = fans * G.perCap * inflation(l) * Math.pow(mult, -G.concElasticity); // $ at standard prices
+  const volume = fans * G.perCap * capIndex(l) * Math.pow(mult, -G.concElasticity); // $ at standard prices
   return { revenue: (volume * mult) / 1000, goods: (volume * O.suppliers.food[o.suppliers.food].cogs) / 1000 };
 }
 
@@ -206,7 +203,7 @@ function parkingFor(l: League, o: OwnerState, fans: number) {
   return (cars * o.prices.parking) / 1000;
 }
 
-const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * inflation(l) * (o.stadium.capacity / O.stadium.quoteSeats) * O.suppliers.staffing[o.suppliers.staffing].cost;
+const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * capIndex(l) * (o.stadium.capacity / O.stadium.quoteSeats) * O.suppliers.staffing[o.suppliers.staffing].cost;
 
 // ---------- the week ----------
 
@@ -214,29 +211,29 @@ const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * inflation
 export function budgetCost(l: League, o: OwnerState): number {
   let s = 0;
   for (const key of BUDGET_KEYS) s += O.budgets[key].cost[o.budgets[key]]!;
-  return k(l, s);
+  return indexed(l, s);
 }
 
 /** Annual upkeep of the facilities at their current levels. */
 export function facilityUpkeep(l: League, o: OwnerState): number {
   let s = 0;
   for (const id of FACILITY_IDS) s += CONFIG.facilities[id].upkeep[o.facilities[id]]!;
-  return k(l, s);
+  return indexed(l, s);
 }
 
 export function maintenanceCost(l: League, o: OwnerState): number {
-  return Math.round(O.stadium.maintenance * inflation(l) * (o.stadium.capacity / O.stadium.quoteSeats));
+  return Math.round(O.stadium.maintenance * capIndex(l) * (o.stadium.capacity / O.stadium.quoteSeats));
 }
 
 export function sponsorIncome(l: League, o: OwnerState): number {
-  const local = O.sponsors.local * inflation(l) * o.market * Math.pow(Math.max(1, coachOf(l).fans) / 50, O.sponsors.localFansExp);
+  const local = O.sponsors.local * capIndex(l) * o.market * Math.pow(Math.max(1, coachOf(l).fans) / 50, O.sponsors.localFansExp);
   return Math.round(local + o.sponsors.reduce((s, x) => s + x.annual, 0));
 }
 
 export function suiteIncome(l: League, o: OwnerState): number {
   const S = O.stadium;
   const fill = 1 - S.suiteFill + S.suiteFill * Math.min(1, demandIndex(l, o));
-  return Math.round(o.stadium.suites * S.suiteLease * inflation(l) * o.market * fill);
+  return Math.round(o.stadium.suites * S.suiteLease * capIndex(l) * o.market * fill);
 }
 
 export function mediaIncome(l: League): number {
@@ -249,7 +246,7 @@ export function merchWeek(l: League, o: OwnerState, playoffWeek = false): { reve
   const title = o.titleSeason === l.season - 1 ? M.titleBoost : 1;
   const volume =
     M.base *
-    inflation(l) *
+    capIndex(l) *
     o.market *
     Math.pow(Math.max(1, coachOf(l).fans) / 50, M.fansExp) *
     Math.max(0.3, 1 + M.winK * (formWinPct(l, o.teamId) - 0.5)) *
@@ -283,7 +280,7 @@ export function applyOwnerWeek(l: League): void {
     adjustFans(l, O.budgets.marketing.fans[budgetLevel(o, 'marketing')]!);
     adjustFans(l, (50 - coachOf(l).fans) * O.fanRevert);
   } else {
-    earn(o, 'league', O.playoffPayout * inflation(l));
+    earn(o, 'league', O.playoffPayout * capIndex(l));
   }
 
   const m = merchWeek(l, o, !regular);
@@ -359,8 +356,8 @@ export function queueOwnerEvent(l: League, id: string) {
 export function baselineRevenue(l: League, o: OwnerState): number {
   const G = O.gate;
   const fans = o.stadium.capacity;
-  const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * inflation(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
-  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * inflation(l) * o.market * rulesOf(l).regularWeeks);
+  const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * capIndex(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
+  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * capIndex(l) * o.market * rulesOf(l).regularWeeks);
 }
 
 /** Any club's revenue for a league year: the user's books when he owns it, otherwise the takeover baseline (§16.10). */
@@ -485,7 +482,7 @@ function sponsorOffer(l: League, o: OwnerState, kind: Sponsor['kind'], rng: Rng)
   const S = O.sponsors;
   const band = S[kind];
   const pull = clamp(S.marketPull * marketT(o.market) + (1 - S.marketPull) * (coachOf(l).fans / 100), 0, 1);
-  const base = lerp(band, pull) * inflation(l) * rng.float(S.noise[0], S.noise[1]);
+  const base = lerp(band, pull) * capIndex(l) * rng.float(S.noise[0], S.noise[1]);
   const names = SPONSOR_NAMES[kind];
   return {
     id: o.nextSponsorId++,
@@ -576,7 +573,7 @@ export const PROJECTS: Record<ProjectId, { label: string; blurb: string }> = {
 };
 
 export function projectCost(l: League, id: ProjectId): number {
-  return k(l, O.projects[id].cost);
+  return indexed(l, O.projects[id].cost);
 }
 
 export function projectBlocked(l: League, o: OwnerState, id: ProjectId): string | null {
@@ -617,7 +614,7 @@ export const FACILITIES: Record<FacilityId, { label: string; blurb: string }> = 
 /** $K to take a facility up one level from where it is. */
 export function facilityUpgradeCost(l: League, o: OwnerState, id: FacilityId): number {
   const next = o.facilities[id] + 1;
-  return next > CONFIG.facilities.maxLevel ? 0 : k(l, CONFIG.facilities[id].build[next]!);
+  return next > CONFIG.facilities.maxLevel ? 0 : indexed(l, CONFIG.facilities[id].build[next]!);
 }
 
 export function facilityBlocked(l: League, o: OwnerState, id: FacilityId): string | null {
@@ -677,7 +674,7 @@ export function relocateChance(l: League, o: OwnerState): number {
 
 /** What the city would pay if it caves (bigger markets have more to lose). */
 export function relocationSubsidy(l: League, o: OwnerState): number {
-  return Math.round(lerp(O.relocate.subsidy, marketT(o.market)) * inflation(l));
+  return Math.round(lerp(O.relocate.subsidy, marketT(o.market)) * capIndex(l));
 }
 
 /** Threaten to move the team unless the city pays for the stadium. Returns the outcome text, or an error. */
@@ -717,10 +714,10 @@ export function buyFranchise(l: League, teamId: TeamId) {
 export function bailOut(l: League): OwnerResult {
   const o = l.owner;
   if (!o || o.forced !== 'insolvent') return 'The league won’t allow it.';
-  o.cash = Math.max(0, o.cash) + k(l, O.bailout);
+  o.cash = Math.max(0, o.cash) + indexed(l, O.bailout);
   o.forced = undefined;
   adjustFans(l, O.bailoutFans);
-  ownerLog(l, `You wired ${fmtMoney(k(l, O.bailout))} of your own money in to keep the club.`, 'receipt');
+  ownerLog(l, `You wired ${fmtMoney(indexed(l, O.bailout))} of your own money in to keep the club.`, 'receipt');
   return null;
 }
 

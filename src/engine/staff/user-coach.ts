@@ -5,7 +5,7 @@
 import { CONFIG } from '../config/balance';
 import type { League, Side, Staffer } from '../types';
 import { addNews } from '../news';
-import { rulesOf, sportOf } from '../sport';
+import { capIndex, sportOf } from '../sport';
 import { coachArchetype, schemeById, schemesFor, type CoachArchetype, type StaffSpec } from './model';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
 import { coachOf, modeOf } from '../modes/mode';
@@ -74,7 +74,7 @@ export function userCoach(l: League): Staffer | null {
 /** The user's own pay: a typical head coach's salary, from the same staff budget. */
 export function userCoachSalary(l: League): number {
   const st = sportOf(l).staff;
-  return Math.round((st.salary[st.head] * l.cap) / rulesOf(l).cap / 10) * 10;
+  return Math.round((st.salary[st.head] * capIndex(l)) / 10) * 10;
 }
 
 function splitName(name: string): { first: string; last: string } {

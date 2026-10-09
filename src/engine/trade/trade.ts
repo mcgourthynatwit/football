@@ -8,7 +8,7 @@ import { marketValue } from '../ratings';
 import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
-import { rulesOf, sportOf } from '../sport';
+import { capIndex, rulesOf, sportOf } from '../sport';
 import { onBlock, onIr, teamPlayers, transferPlayer } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
 import type { Money, PickId, PlayerId, TeamId } from '../ids';
@@ -94,9 +94,9 @@ export function playerValue(league: League, valuer: TeamId, p: Player, incoming:
   if (p.contract) {
     const yrs = Math.min(T.surplusYears, p.contract.yearsLeft);
     const hit = incoming ? p.contract.salary - p.contract.baseCut : capHit(p.contract);
-    v += (marketValue(sportOf(league), eff, p.pos, p.age) - hit) * yrs * T.contractK;
+    v += ((marketValue(league, eff, p.pos, p.age) - hit) / capIndex(league)) * yrs * T.contractK;
     // Salary the old team keeps is one season of cap relief, valued like any other surplus.
-    if (incoming) v += retained * T.contractK;
+    if (incoming) v += (retained / capIndex(league)) * T.contractK;
   }
   if (p.injury && p.injury.weeks >= T.injuryWeeks) v *= team.mode === 'contend' ? T.injury.contend : T.injury.other;
   // Wouldn't start for us → worth less to us.

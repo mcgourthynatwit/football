@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
-import { rookieSalary } from '../src/engine/ratings';
+import { marketValue, minSalary, rookieSalary, tagValue } from '../src/engine/ratings';
 import { Rng } from '../src/engine/core/rng';
 import { advance } from '../src/engine/season/flow';
 import { releasePlayer, teamPlayers, transferPlayer } from '../src/engine/roster';
@@ -97,8 +97,18 @@ describe('cap math', () => {
     expect(Math.abs(extraProrationTotal - (c1.baseCut ?? 0))).toBeLessThanOrEqual(n);
   });
 
+  it('salaries index to the cap: the market, the minimum, the rookie scale and the tag grow with it', () => {
+    const l = testLeague('cap-index');
+    const prices = () => [marketValue(l, 85, 'QB', 27), marketValue(l, 70, 'LB', 31, 6), minSalary(l, 0), minSalary(l, 9), rookieSalary(l, 1), rookieSalary(l, 200), tagValue(l, 'WR')];
+    const before = prices();
+    l.cap *= 3;
+    // Each is rounded to $1K once it has grown, so a sum of two parts can be off by one.
+    prices().forEach((v, i) => expect(Math.abs(v - 3 * before[i]!)).toBeLessThanOrEqual(2));
+  });
+
   it('rookie scale decreases with pick number', () => {
-    for (let i = 1; i < 224; i++) expect(rookieSalary(football, i)).toBeGreaterThanOrEqual(rookieSalary(football, i + 1));
-    expect(rookieSalary(football, 1)).toBeGreaterThan(rookieSalary(football, 32) * 2);
+    const l = testLeague('rookie-scale');
+    for (let i = 1; i < 224; i++) expect(rookieSalary(l, i)).toBeGreaterThanOrEqual(rookieSalary(l, i + 1));
+    expect(rookieSalary(l, 1)).toBeGreaterThan(rookieSalary(l, 32) * 2);
   });
 });

@@ -35,7 +35,7 @@ A playable MVP is built. It covers the full loop across phases 0–6, with the s
 **Tuning results:**
 - `npm run calibrate`: all 25 bands pass across several seeds, at about 0.65 ms per game.
 - `npm run longevity`: starter overall stays around 75, cap use is 72–84%, and the FA pool stays at about 180–230 over 6+ seasons.
-- **Open issue (found 2026-09-26):** over longer runs, league cap use now drifts down from ~84% (season 3) to ~49% by season 12 and ~33% by season 20, and players at 90+ overall fall from ~45 to ~20. The drift is the same with the new makeup and development-curve effects neutralized, so it comes from another recent change. Not yet investigated.
+- **Cap-use drift (found 2026-09-26, fixed in R4 on the `multi-sport-engine` branch):** cap use fell from ~84% to ~18% over 30 seasons because the cap grows 5.5% a year while market value, minimum salaries and the rookie scale were fixed dollar amounts. On the branch every player-market amount indexes to the cap (PLAN §16.6 R4); `main` still drifts. The count of 90+ players rises over the first few seasons (from the generated league) and then settles near where it started; that hump is not a drift.
 
 
 ---
@@ -1082,7 +1082,21 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 - [x] AI cuts (`aiTrimRoster`, `aiCapCleanup`) go through `releasePlayer`, and so do expiring deals at free agency; retirement goes through `retirePlayer`. `roster.ts` is now the only code that takes a player off a roster (release, trade, retirement).
 - [x] `Team.block` (player id → reason, `''` when the user listed him) replaces `Player.onBlock`/`blockReason`, read through `roster.ts` (`blockReason`, `onBlock`, `setBlock`). Leaving a club (release, trade, retirement) drops the entry, so a cut or expired player no longer carries a block flag into free agency. The coach meters are coach-mode state: `League.coach` exists in coach and owner modes only (career mode deletes it) and core reads it through `coachOf(l)`, which throws elsewhere. `upgradeIntel` went with the rest of save compat. Golden: games, trades and every other outcome part identical over the one-year runs; players (retirees' `yearsWithTeam` now resets), blocks and the career run's coach re-baselined.
 - [x] Event packs (from R2's neutrality allowlist): `Sport.events` is the sport's pack, drawn together with core's common pack (`events/events.ts` exports `EventDef` and the pack helpers). Football's `media_qb`, `diva` (receivers and tight ends) and `film_tendency` (pre-snap alignment) live in `sports/football/events.ts`. The owner incident no longer says "touchdown". The AI trade call skips your protected starters (`sport.protectedStarters`) instead of reading `depth.QB`, and `fixDepth` prunes football's focal players through `sport.plans.keepOnly` instead of touching `plan.featured`. The neutrality test has no pending list any more. Golden: the coach and owner runs change (the merged list changes the weighted draw order); the career run, which has its own pack, is identical.
-- [ ] Re-run calibration and longevity, then retune `balance.ts`; investigate the cap-use drift (MVP status open issue) while the economy is open
+- [x] Re-run calibration and longevity, then retune `balance.ts`; investigate the cap-use drift (MVP status open issue) while the economy is open. **Cause:** the cap grows 5.5% a year, but market value, minimum salaries and the rookie scale were fixed dollar amounts, so every new deal shrank against the cap (1.055^27 ≈ 4.25, which is 83% → 18%). **Fix:** `capIndex(l)` and `indexed(l, $K)` in `sport.ts`. `marketValue`, `minSalary`, `rookieSalary` and `tagValue` take the league and index to the cap, and so does every player-market threshold quoted in $K (FA reserve and minimum budget, re-sign cushion, AI cap cleanup, trim dead money, trade-block cap relief, in-season signing reserve, trade value per $K of surplus, the cap-boost cheat). Owner mode's `inflation`/`k`, the staff's `capScale` and the inline copies in scouts, the user coach and the Owner page are the same function now (five copies before). No `balance.ts` retune was needed: calibration is 25/25 (it plays fresh rosters, so the economy doesn't reach it), and 30-season longevity holds steady (table below). `test/cap.test.ts` checks that tripling the cap triples every price.
+
+  30-season `npm run longevity -- --seasons 30` (seed `longevity`), every fifth season:
+
+  | | R3 cap use | R4 cap use | R3 starter ovr | R4 starter ovr | R3 90+ | R4 90+ | R3 FA pool | R4 FA pool |
+  |---|---|---|---|---|---|---|---|---|
+  | 2028 | 74.8% | 78.0% | 75.3 | 75.6 | 30 | 37 | 189 | 199 |
+  | 2033 | 76.2% | 84.2% | 76.0 | 75.7 | 42 | 50 | 193 | 296 |
+  | 2038 | 50.0% | 88.5% | 75.2 | 75.0 | 21 | 24 | 195 | 311 |
+  | 2043 | 41.7% | 88.9% | 74.5 | 74.5 | 23 | 21 | 188 | 264 |
+  | 2048 | 30.4% | 86.1% | 74.5 | 74.9 | 22 | 25 | 211 | 281 |
+  | 2053 | 22.2% | 88.4% | 74.5 | 74.8 | 13 | 24 | 190 | 277 |
+  | 2057 | 18.4% | 86.6% | 74.9 | 75.0 | 16 | 15 | 190 | 261 |
+
+  The free-agent pool runs larger (246–354 from season 5 on, against 165–213) because AI budgets now feel the cap every year instead of floating on growing room. The unsigned veterans' retirement keeps it bounded. Longevity bands from here on (first set here, with headroom over this run): cap use 75–90% every season, starter overall 74–77, FA pool ≤ 400.
 
 *Exit:* all bands green, longevity in band, before/after tables recorded here, and a new golden baseline.
 

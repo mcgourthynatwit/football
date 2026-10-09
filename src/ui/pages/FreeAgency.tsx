@@ -10,7 +10,7 @@ import { CompareCheck, CompareHeader } from '../components/Compare';
 import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, SortTh, TextInput, useSort } from '../components/ui';
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
-import { rulesOf, sportOf } from '../../engine/sport';
+import { rulesOf } from '../../engine/sport';
 import { teamPlayers } from '../../engine/roster';
 import { capSpace } from '../../engine/cap';
 
@@ -105,13 +105,13 @@ function Resign() {
                           <Button
                             size="sm"
                             onClick={() => {
-                              const v = tagValue(sportOf(l), p.pos);
+                              const v = tagValue(l, p.pos);
                               if (capSpace(l, team) < v) return notify('Not enough cap space for the tag.');
                               act((lg) => signPlayer(lg, lg.players[p.id]!, lg.userTeamId, v, 1, { tag: true }));
                               notify(`${p.last} franchise-tagged at ${money(v)}.`);
                             }}
                           >
-                            Tag · {money(tagValue(sportOf(l), p.pos))}
+                            Tag · {money(tagValue(l, p.pos))}
                           </Button>
                         )}
                       </div>

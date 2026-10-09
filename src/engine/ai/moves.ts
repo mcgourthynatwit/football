@@ -12,7 +12,7 @@ import type { League, Player, Pos, Team, TradedAsset } from '../types';
 import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
-import { rulesOf, sportOf } from '../sport';
+import { indexed, rulesOf, sportOf } from '../sport';
 import { onBlock, onIr, releasePlayer, teamPlayers } from '../roster';
 import { capSpace, deadMoneyIfReleased } from '../cap';
 import type { TeamId } from '../ids';
@@ -104,7 +104,7 @@ function surplusBackups(l: League, team: Team): Player[] {
 /** Release the team's least valuable spare backup (with little dead money) to open a roster spot. */
 function openRosterSpot(l: League, team: Team): boolean {
   const cut = surplusBackups(l, team)
-    .filter((p) => deadMoneyIfReleased(l, p.contract) <= M.capReserve)
+    .filter((p) => deadMoneyIfReleased(l, p.contract) <= indexed(l, M.capReserve))
     .map((p) => ({ p, v: perceivedOverall(l, team.id, p).mean }))
     .sort((a, b) => a.v - b.v || a.p.id - b.p.id)[0];
   if (!cut) return false;
@@ -145,8 +145,8 @@ export function applyInjurySignings(l: League): string[] {
         .filter((x) => x.e >= bar)
         .sort((a, b) => b.e - a.e || a.p.id - b.p.id)[0];
       if (!best) continue;
-      const aav = Math.max(minSalary(sportOf(l), best.p.experience), Math.round((askingAav(l, best.p) * M.signDiscount) / 5) * 5);
-      if (capSpace(l, team) - aav < M.capReserve) continue;
+      const aav = Math.max(minSalary(l, best.p.experience), Math.round((askingAav(l, best.p) * M.signDiscount) / 5) * 5);
+      if (capSpace(l, team) - aav < indexed(l, M.capReserve)) continue;
       if (active < rulesOf(l).rosterMax) active++;
       else if (!openRosterSpot(l, team)) continue;
       signPlayer(l, best.p, team.id, aav, 1);

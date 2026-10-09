@@ -67,8 +67,8 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   p.draft = pick ? { season: l.season, round, pick, teamId: team.id } : null;
   p.teamId = team.id;
   p.contract = pick
-    ? makeContract(sportOf(l), rookieSalary(sportOf(l), pick), M.rookieYears, l.season, { rookie: true, bonusShare: round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late })
-    : makeContract(sportOf(l), minSalary(sportOf(l), 0), K.udfaYears, l.season, { rookie: true });
+    ? makeContract(sportOf(l), rookieSalary(l, pick), M.rookieYears, l.season, { rookie: true, bonusShare: round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late })
+    : makeContract(sportOf(l), minSalary(l, 0), K.udfaYears, l.season, { rookie: true });
   l.players[id] = p;
   rosterChanged(l);
   team.depth[p.pos].push(id);

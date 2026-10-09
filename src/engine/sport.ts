@@ -228,6 +228,12 @@ type PosTable = Readonly<Record<Pos, number>>;
 /** The league's rules (sport.rules). */
 export const rulesOf = (l: { sport?: string }): LeagueRules => sportOf(l).rules;
 
+/** How far the cap has grown since the first league year. Every $K amount quoted at the starting cap scales by it. */
+export const capIndex = (l: { cap: number; sport: string }): number => l.cap / rulesOf(l).cap;
+
+/** A $K amount quoted at the first league year's cap, in this league year's money. */
+export const indexed = (l: { cap: number; sport: string }, k: number): number => Math.round(k * capIndex(l));
+
 /** Is `pos` one of the sport's one-per-roster specialists? */
 export const isSpecialist = (sport: Sport, pos: Pos): boolean => sport.specialists.includes(pos);
 

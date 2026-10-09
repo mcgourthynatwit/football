@@ -53,7 +53,7 @@ import { TeamChip } from '../components/bits';
 import { Badge, Button, Card, cx, Empty, IconButton, KV, PageHeader, Segmented, TextInput } from '../components/ui';
 import { Icon } from '../icons';
 import { money } from '../view';
-import { rulesOf } from '../../engine/sport';
+import { capIndex, indexed } from '../../engine/sport';
 import { coachOf } from '../../engine/modes/mode';
 
 const O = CONFIG.ownerMode;
@@ -103,7 +103,7 @@ export function OwnerFinances() {
   const ytd = sumLines(o.rev) - sumLines(o.cost);
   const value = franchiseValue(l, o);
   const room = creditLimit(l, o) - o.debt;
-  const step = Math.round(O.borrowStep * (l.cap / rulesOf(l).cap));
+  const step = indexed(l, O.borrowStep);
   const lines = <T extends string>(order: T[], cur: Partial<Record<T, number>>, prev: Partial<Record<T, number>> | undefined) => order.filter((k) => cur[k] || prev?.[k]);
   const revRows = lines(REV_ORDER, o.rev, last?.rev);
   const costRows = lines(COST_ORDER, o.cost, last?.cost);
@@ -562,7 +562,7 @@ function LevelBar({ level, pending }: { level: number; pending: boolean }) {
 function FacilitiesCard() {
   const { l, o } = useOwner();
   const run = useOwnerAct();
-  const infl = l.cap / rulesOf(l).cap;
+  const infl = capIndex(l);
   return (
     <Card
       title="Facilities"
@@ -634,7 +634,7 @@ function fmtSigned(x: number, digits = 0) {
 export function OwnerStadium() {
   const { l, o } = useOwner();
   const run = useOwnerAct();
-  const infl = l.cap / rulesOf(l).cap;
+  const infl = capIndex(l);
   return (
     <div>
       <PageHeader title="Stadium & deals" description="Build, invest and sign. Work started before training camp opens this season; anything later opens next season." />

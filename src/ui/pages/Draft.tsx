@@ -20,7 +20,6 @@ import { ScoutStaff } from '../components/ScoutStaff';
 import { facilityScoutPoints } from '../../engine/club/facilities';
 import { draftYearCapSpace } from '../../engine/cap';
 import { intelFor, intelOf } from '../../engine/intel';
-import { sportOf } from '../../engine/sport';
 import type { PickId } from '../../engine/ids';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
@@ -95,9 +94,9 @@ function ProjectedPicks() {
   const st = basis === 'standings' ? computeStandings(l) : null;
   const w = CONFIG.scouting.rangeBadgeSds;
   // Rookie deals are flat, so the cap hit is the slot's scale salary; earlier slots cost more.
-  const total = rows.reduce((s, r) => s + rookieSalary(sportOf(l), r.overall), 0);
-  const most = rows.reduce((s, r) => s + rookieSalary(sportOf(l), r.best), 0);
-  const least = rows.reduce((s, r) => s + rookieSalary(sportOf(l), r.worst), 0);
+  const total = rows.reduce((s, r) => s + rookieSalary(l, r.overall), 0);
+  const most = rows.reduce((s, r) => s + rookieSalary(l, r.best), 0);
+  const least = rows.reduce((s, r) => s + rookieSalary(l, r.worst), 0);
   const nextYear = l.season !== l.draftClassSeason;
   return (
     <Card title="Projected picks" subtitle={`${l.draftClassSeason} draft · ${BASIS[basis]}`} pad={false}>
@@ -128,7 +127,7 @@ function ProjectedPicks() {
                   const from = l.teams[r.from]!;
                   const lo = Math.max(1, Math.round(r.center - w * r.sd));
                   const hi = Math.min(Math.max(poolSize, 1), Math.round(r.center + w * r.sd));
-                  const swing = rookieSalary(sportOf(l), r.best) - rookieSalary(sportOf(l), r.worst);
+                  const swing = rookieSalary(l, r.best) - rookieSalary(l, r.worst);
                   return (
                     <tr key={r.overall}>
                       <td className="text-muted">{r.round}</td>
@@ -148,7 +147,7 @@ function ProjectedPicks() {
                         </span>
                       </td>
                       <td className="num">
-                        <span className="text-fg">{money(rookieSalary(sportOf(l), r.overall))}</span>
+                        <span className="text-fg">{money(rookieSalary(l, r.overall))}</span>
                         {swing > 0 && <span className="block text-xs text-faint">±{money(Math.round(swing / 2))} swing</span>}
                       </td>
                       <td className="num text-muted">

@@ -22,7 +22,7 @@ import { posOverall } from '../ratings';
 import { activeRosterCount, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
-import { rulesOf, sportOf, type MatchResult, type Sport } from '../sport';
+import { indexed, type MatchResult, rulesOf, type Sport, sportOf } from '../sport';
 import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
 import { devCoaching } from '../staff/staff';
 import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
@@ -328,7 +328,7 @@ function aiResignings(l: League) {
     for (const p of expiring) {
       if (isControlled(l, p)) continue; // contract talks are the user's call (§13.2)
       const ask = askingAav(l, p);
-      if (aiWantsToResign(l, t, p) && capSpace(l, t) - ask > OFF.resignCapCushion) signPlayer(l, p, t.id, ask, askingYears(p));
+      if (aiWantsToResign(l, t, p) && capSpace(l, t) - ask > indexed(l, OFF.resignCapCushion)) signPlayer(l, p, t.id, ask, askingYears(p));
     }
   }
 }

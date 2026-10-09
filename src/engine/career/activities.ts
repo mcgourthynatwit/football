@@ -325,11 +325,11 @@ export const ACTIVITIES: Activity[] = [
       const chance = K.agentSignChance * clamp((ovr - 50) / 20, 0.2, 1.5);
       const need = (tid: TeamId) => teamPlayers(l, tid).filter((x) => x.pos === p.pos).length;
       const teams = l.teams
-        .filter((t) => activeRosterCount(l, t.id) < rulesOf(l).rosterMax && capSpace(l, t) >= minSalary(sportOf(l), p.experience))
+        .filter((t) => activeRosterCount(l, t.id) < rulesOf(l).rosterMax && capSpace(l, t) >= minSalary(l, p.experience))
         .sort((a, b) => need(a.id) - need(b.id));
       const t = teams[0];
       if (!t || !rng.chance(chance)) return { text: 'Your agent made calls all day. Nobody bit this time.', tone: 'bad' };
-      signPlayer(l, p, t.id, minSalary(sportOf(l), p.experience), 1);
+      signPlayer(l, p, t.id, minSalary(l, p.experience), 1);
       return { text: `Your agent found a home: the ${t.city} ${t.name} signed you to a one-year minimum deal.`, tone: 'good' };
     },
   },

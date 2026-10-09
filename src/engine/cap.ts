@@ -94,7 +94,7 @@ export const hardCap: CapModel = {
   restructure(l, p) {
     const c = p.contract;
     if (!c || c.yearsLeft < 2 || c.rookie || c.tagged) return 0;
-    const X = Math.max(0, c.salary - c.baseCut - minSalary(sportOf(l), p.experience));
+    const X = Math.max(0, c.salary - c.baseCut - minSalary(l, p.experience));
     if (X <= 0) return 0;
     const n = Math.min(c.yearsLeft, rulesOf(l).maxProrationYears);
     const added = Math.round(X / n);

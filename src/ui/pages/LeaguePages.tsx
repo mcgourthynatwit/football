@@ -18,7 +18,7 @@ import { teamPlayers } from '../../engine/roster';
 import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
 import { coachOf, stayOnJob, takeJob } from '../../engine/modes/mode';
-import { rulesOf } from '../../engine/sport';
+import { indexed } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
@@ -603,17 +603,17 @@ export function SettingsPage() {
             <div>
               <div className="text-[13px] text-fg">Add cap space</div>
               <div className="text-xs text-muted">
-                Adds {money(CONFIG.cheats.capBoost)} to the {teamName(l.teams[l.userTeamId]!)}' cap for this league year. Current space:{' '}
+                Adds {money(indexed(l, CONFIG.cheats.capBoost))} to the {teamName(l.teams[l.userTeamId]!)}' cap for this league year. Current space:{' '}
                 {money(capSpace(l, l.teams[l.userTeamId]!))}.
               </div>
             </div>
             <Button
               onClick={() => {
-                act((lg) => applyCapBonus(lg.teams[lg.userTeamId]!, CONFIG.cheats.capBoost));
-                notify(`Added ${money(CONFIG.cheats.capBoost)} in cap space.`);
+                act((lg) => applyCapBonus(lg.teams[lg.userTeamId]!, indexed(l, CONFIG.cheats.capBoost)));
+                notify(`Added ${money(indexed(l, CONFIG.cheats.capBoost))} in cap space.`);
               }}
             >
-              Add {money(CONFIG.cheats.capBoost)}
+              Add {money(indexed(l, CONFIG.cheats.capBoost))}
             </Button>
           </div>
         </Card>
@@ -689,7 +689,7 @@ export function FiredPage() {
           }}
         >
           {owner
-            ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(Math.round(CONFIG.ownerMode.bailout * (l.cap / rulesOf(l).cap)))} of your own)`
+            ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(indexed(l, CONFIG.ownerMode.bailout))} of your own)`
             : `Go back to the ${l.teams[l.userTeamId]!.name}`}
         </Button>
         <Button variant="ghost" onClick={() => setLeague(null, null)}>
