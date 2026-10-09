@@ -4,9 +4,10 @@ import { clamp, type Rng } from '../../engine/core/rng';
 import { randomDevCurve, randomMakeup, randomTraits } from '../../engine/makeup';
 import { posOverall } from '../../engine/ratings';
 import type { NewPlayerOptions, Sport } from '../../engine/sport';
-import type { Attr, Drills, Player, Pos, Ratings } from '../../engine/types';
+import type { Attr, Player, Pos, Ratings } from '../../engine/types';
 import { applyArchetypeTilt, pickArchetype, type Archetype } from '../../engine/archetypes';
 import { randomCollege, randomName } from '../../engine/gen/names';
+import type { Drills } from './types';
 
 // Typical values for attributes that are NOT key to a position.
 const BASE: Record<Pos, Partial<Record<Attr, number>>> = {

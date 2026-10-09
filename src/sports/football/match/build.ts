@@ -4,7 +4,7 @@ import { clamp, type Rng } from '../../../engine/core/rng';
 import { posOverall } from '../../../engine/ratings';
 import { fitInScheme, teamSchemes } from '../../../engine/staff/staff';
 import { sideOf } from '../staff-defs';
-import type { League, Player, Pos, Ratings, Team, Weather } from '../../../engine/types';
+import type { League, Player, Pos, Ratings, Team } from '../../../engine/types';
 import type { SimPlayer, SimTeam } from './game';
 import { sportOf } from '../../../engine/sport';
 import { ATTRS, POSITIONS } from '../keys';
@@ -12,6 +12,7 @@ import { STARTERS } from '../rules';
 import { fitRatingBonus, simCoaching } from './coaching';
 import type { Scheme } from '../../../engine/staff/model';
 import { teamPlayers } from '../../../engine/roster';
+import type { Weather } from '../types';
 
 const NEED: Record<Pos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
 

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { teamGames, teamPlayerLines, teamTotals, type GameScope, type TeamGame, type TeamPlayerLine, type TeamTotals } from '../../sports/football/team-stats';
-import type { TeamBox } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { Pos, TeamChip } from '../components/bits';
 import { CompareCheck, CompareHeader } from '../components/Compare';
@@ -9,6 +8,7 @@ import { Badge, Card, cx, Empty, PageHeader, Segmented, SortTh, Tabs, useSort } 
 import { useGo } from '../crumbs';
 import { pname, teamName } from '../view';
 import { TeamShell } from './TeamPages';
+import type { TeamBox } from '../../sports/football/types';
 
 type Tab = 'team' | 'log' | 'players';
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../engine/core/rng';
 import { testLeague } from '../../../../test/fixtures';
-import type { League, MomentKind, Pos } from '../../../engine/types';
+import type { League, Pos } from '../../../engine/types';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import type { MomentLevel } from './moments';
+import type { MomentKind } from '../types';
 
 const league = testLeague('moments', 'X', { priorSeason: false });
 

@@ -1,5 +1,6 @@
 import { emptyLine } from './match/game';
-import type { Game, Pos, StatLine, TeamBox } from '../../engine/types';
+import type { Game, Pos } from '../../engine/types';
+import type { StatLine, TeamBox } from './types';
 
 /** One played game from a team's point of view. */
 export interface TeamGame {

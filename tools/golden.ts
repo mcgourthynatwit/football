@@ -163,7 +163,7 @@ function step(l: League, spec: RunSpec): void {
   if (g) {
     const sim = createSim(l, g, { interactive: true, recordLog: true, playCalls: true });
     playRecommended(sim);
-    applyGame(l, g, sim);
+    applyGame(l, g, sim.result());
   }
   // The user's front office leaves cuts to the staff.
   if (l.phase === 'preseason' && rosterLimitProblem(l)) applyCutDown(l, l.teams[l.userTeamId]!);

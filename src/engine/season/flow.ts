@@ -20,7 +20,7 @@ import { applyScoutYear, applyStaffClubScouts } from '../scouts';
 import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, isOwnerMode, openOwnerProjects, openOwnerYear } from '../owner/owner';
 import { clearPerceptionCache, MEDIA, perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
-import { sportOf, type MatchSim, type PostseasonResult, type Sport } from '../sport';
+import { sportOf, type MatchResult, type PostseasonResult, type Sport } from '../sport';
 import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
 import { NO_USER, type Game, type League, type Player, type SeasonHistory, type StatLine } from '../types';
 import { computeStandings, pct, rankTeams, recordStr } from './standings';
@@ -63,28 +63,28 @@ export function nextUserGame(l: League): Game | undefined {
 const statKeys = new WeakMap<Sport, (keyof StatLine)[]>();
 const keysOf = (sp: Sport) => statKeys.get(sp) ?? statKeys.set(sp, Object.keys(sp.stats.empty()) as (keyof StatLine)[]).get(sp)!;
 
-export function applyGame(l: League, g: Game, sim: MatchSim) {
+export function applyGame(l: League, g: Game, res: MatchResult) {
   const sp = sportOf(l);
   const keys = keysOf(sp);
   g.played = true;
-  g.score = [sim.score[0], sim.score[1]];
-  g.ot = sim.ot;
-  g.box = sim.box;
+  g.score = [res.score[0], res.score[1]];
+  g.ot = res.ot;
+  g.box = res.box;
   const user = isUserGame(l, g);
   // Play-by-play is only kept for games the user coached or quick-simmed; others keep the box score.
-  if (user) g.log = sim.log;
-  if (sim.decisions.length) g.decisions = sim.decisions;
-  for (const pidStr in sim.box.players) {
+  if (user) g.log = res.log;
+  if (res.decisions.length) g.decisions = res.decisions;
+  for (const pidStr in res.box.players) {
     const p = l.players[Number(pidStr)];
     if (!p) continue;
-    const line = sim.box.players[Number(pidStr)]!;
+    const line = res.box.players[Number(pidStr)]!;
     if (!g.playoffRound) {
       const st = (p.stats[l.season] ??= { ...sp.stats.empty(), teamId: p.teamId ?? -1 });
       st.teamId = p.teamId ?? st.teamId;
       for (const k of keys) st[k] += line[k];
     }
   }
-  for (const inj of sim.injuries) {
+  for (const inj of res.injuries) {
     const p = l.players[inj.pid];
     if (!p || inj.weeks <= 0) continue;
     const weeks = injuryWeeksFor(p, inj.weeks);
@@ -128,7 +128,7 @@ export function simWeek(l: League): void {
     if (g.played) continue;
     const sim = sportOf(l).match.create(l, g, { interactive: false, recordLog: isUserGame(l, g) });
     sim.simToEnd();
-    applyGame(l, g, sim);
+    applyGame(l, g, sim.result());
   }
   endWeek(l);
 }

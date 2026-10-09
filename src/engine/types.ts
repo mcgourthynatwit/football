@@ -1,7 +1,7 @@
 import type { Intel } from './intel';
-import type { Attr, Pos, Side, StaffRole } from './sport';
+import type { AwardKey, Attr, BoxScore, DecisionRecord, GamePlan, MomentRecord, Pos, Side, SportPlayerFields, SportStafferFields, StaffRole, StatLine, Weather } from './sport';
 
-export type { Attr, Pos } from './sport';
+export type { Attr, AwardKey, BoxScore, DecisionRecord, GamePlan, MomentRecord, Pos, StatKey, StatLine, Weather } from './sport';
 export type Ratings = Record<Attr, number>;
 
 export const CORE_TRAITS = ['workEthic', 'injuryProne', 'consistency', 'clutch', 'coachability', 'character'] as const;
@@ -30,35 +30,6 @@ export interface Contract {
   signedSeason: number;
 }
 
-export interface StatLine {
-  gp: number;
-  pa: number;
-  pc: number;
-  py: number;
-  ptd: number;
-  pint: number;
-  sk: number;
-  ra: number;
-  ry: number;
-  rtd: number;
-  fum: number;
-  tg: number;
-  rec: number;
-  recy: number;
-  rectd: number;
-  tkl: number;
-  sacks: number;
-  dint: number;
-  pd: number;
-  ff: number;
-  fgm: number;
-  fga: number;
-  xpm: number;
-  xpa: number;
-  pun: number;
-  puny: number;
-}
-
 export interface Injury {
   weeks: number;
   desc: string;
@@ -72,17 +43,10 @@ export interface MoodNote {
   why: string;
 }
 
-/** Combine drills beyond the 40, bench and vertical. */
-export interface Drills {
-  arm: number; // inches
-  hand: number; // inches
-  tenSplit: number; // seconds
-  broad: number; // inches
-  cone: number; // 3-cone, seconds
-  shuttle: number; // 20-yard shuttle, seconds
-}
+/** A player. The sport adds its own fields (football: measurables, drills, learned positions). */
+export type Player = PlayerBase & SportPlayerFields;
 
-export interface Player {
+interface PlayerBase {
   id: number;
   first: string;
   last: string;
@@ -92,17 +56,13 @@ export interface Player {
   smallSchool: boolean;
   height: number; // inches
   weight: number;
-  forty: number;
-  bench: number;
-  vertical: number;
   measured: boolean; // combine measurables are public
-  drills?: Drills; // absent in older saves
   ratings: Ratings;
   potential: number;
   traits: Traits;
   dev: DevCurve;
   prefs: { money: number; winning: number; role: number };
-  illusion: number; // hidden league-wide misread (overall points) that fades with NFL film
+  illusion: number; // hidden league-wide misread (overall points) that fades with pro film
   teamId: number | null;
   status: 'active' | 'fa' | 'prospect' | 'retired';
   contract: Contract | null;
@@ -119,21 +79,6 @@ export interface Player {
   onBlock?: boolean;
   blockReason?: string; // why an AI team is shopping him
   retiredSeason?: number;
-  learned?: Pos[]; // other positions he has played (no learning cost to move back); absent in older saves
-  posPenalty?: number; // contact-skill points docked for being undersized at his current position (restored if he moves)
-}
-
-export interface GamePlan {
-  passRate: number; // neutral-situation pass tendency 0.35–0.75
-  aggressiveness: number; // 0–1: deep shots, 4th downs, 2-pt
-  tempo: 'slow' | 'normal' | 'hurry';
-  fourthDown: 'conservative' | 'normal' | 'aggressive';
-  blitzRate: number; // 0–0.6
-  manRate: number; // 0–1 share of man coverage
-  focus: 'none' | 'doubleWR1' | 'stopRun' | 'spyQB';
-  concepts: { quick: number; medium: number; deep: number; screen: number; playAction: number };
-  runMix: { inside: number; outside: number };
-  featured?: number[]; // focal-point skill players (WR/TE/RB); absent in older saves
 }
 
 export type DepthChart = Record<Pos, number[]>;
@@ -157,55 +102,6 @@ export interface Team {
   staff?: Partial<Record<StaffRole, number>>; // role -> staffer id; a missing role is a vacancy (absent in older saves)
   staffDead?: number; // $K of buyouts charged to this league year's staff budget
   history: { season: number; w: number; l: number; t: number; result: string; pf?: number; pa?: number; seed?: number }[]; // pf/pa/seed absent in older saves
-}
-
-export interface TeamBox {
-  plays: number;
-  yards: number;
-  passYds: number;
-  rushYds: number;
-  firstDowns: number;
-  turnovers: number;
-  penalties: number;
-  penYds: number;
-  top: number;
-  thirdAtt: number;
-  thirdConv: number;
-  fourthAtt: number;
-  fourthConv: number;
-  sacked: number;
-  passAtt: number;
-  passCmp: number;
-  rushAtt: number;
-  ints: number;
-  fumLost: number;
-  rzAtt: number;
-  rzTd: number;
-  fga: number;
-  fgm: number;
-  punts: number;
-  xpa: number;
-  xpm: number;
-  twoAtt: number;
-  twoConv: number;
-}
-
-export interface DriveSummary {
-  team: number; // 0 home, 1 away
-  q: number;
-  start: string;
-  plays: number;
-  yards: number;
-  result: string;
-}
-
-export interface BoxScore {
-  teams: [TeamBox, TeamBox];
-  quarters: [number[], number[]];
-  players: Record<number, StatLine & { side: 0 | 1; name: string; pos: Pos }>;
-  drives: DriveSummary[];
-  scoring: string[];
-  injuries: string[];
 }
 
 export interface Game {
@@ -233,45 +129,6 @@ export interface LiveGame {
   rng: { seed: string; state: [number, number, number, number] };
   fields: Record<string, unknown>; // the sim's plain-data fields
 }
-
-export type DecisionKind = 'fourth' | 'twoPoint' | 'halftimeOff' | 'halftimeDef' | 'offCall' | 'defCall' | MomentKind;
-
-/** Player-career moments (§13.3): decisions made as the player, mid-snap. */
-export type MomentKind = 'qbAudible' | 'qbPocket' | 'qbRead' | 'rbHole' | 'rbContact';
-
-/** One player moment: what you saw, what the film showed, and whether the read was right. */
-export interface MomentRecord {
-  kind: MomentKind;
-  when: string; // "Q3 8:12"
-  situation: string; // "3rd & 7 at KC 34"
-  choice: string;
-  saw: string; // what the player perceived about the chosen option
-  truth: string; // what the film shows about it
-  best: string; // the best option by the truth
-  good: boolean | null; // read grade: null when it was close either way
-  timedOut?: boolean;
-  outcome?: string;
-}
-
-/** One coaching decision: what was picked, what the staff proposed, the odds shown, and what happened. */
-export interface DecisionRecord {
-  kind: DecisionKind;
-  when: string; // "Q3 8:12"
-  situation: string;
-  choice: string;
-  staff: string; // the staff's recommendation
-  followedStaff: boolean;
-  best: boolean; // the choice had the best odds on the board
-  stats: { label: string; value: string }[]; // odds shown for the choice
-  staffStats: { label: string; value: string }[];
-  p?: number; // estimated success probability of the choice
-  ran?: string; // for play calls: "Quick pass vs. blitz"
-  outcome?: string;
-  note?: string;
-  success?: boolean | null; // null when there's no pass/fail (a punt, "no change")
-}
-
-export type Weather = 'clear' | 'rain' | 'snow' | 'wind' | 'dome' | 'heat';
 
 export interface DraftPick {
   id: number;
@@ -338,7 +195,9 @@ export interface Coach {
 export type { Side, StaffRole } from './sport';
 
 /** A coach (engine/staff). The three skills are hidden truth; the UI shows reputation grades. */
-export interface Staffer {
+export type Staffer = StafferBase & SportStafferFields;
+
+interface StafferBase {
   id: number;
   first: string;
   last: string;
@@ -349,7 +208,6 @@ export interface Staffer {
   tactics: number; // game planning and play calling
   develop: number; // teaching
   lead: number; // leadership and discipline
-  fourth?: 'conservative' | 'normal' | 'aggressive'; // head coach's 4th-down philosophy
   user?: boolean; // the user as head coach (coach mode): built from skill points, never fired, aged or poached
   schemes?: Record<Side, string>; // a head coach who installs his own systems (the user); overrides the coordinators'
   teamId: number | null;
@@ -377,15 +235,13 @@ export interface DraftState {
   log: { pickId: number; playerId: number; teamId: number; overall: number }[];
 }
 
-export interface SeasonHistory {
+/** One finished season. Award winners are keyed by the sport's award ids. */
+export type SeasonHistory = SeasonHistoryBase & Partial<Record<AwardKey, number>>;
+
+interface SeasonHistoryBase {
   season: number;
   champion: number;
   runnerUp: number;
-  mvp?: number;
-  opoy?: number;
-  dpoy?: number;
-  oroy?: number;
-  droy?: number;
   userTeam: number; // NO_USER for seasons played before the user took a job
   userRecord: string;
   userResult: string;

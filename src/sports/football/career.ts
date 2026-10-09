@@ -15,7 +15,7 @@ import { advance, aiWantsToResign, applyGame, type AdvanceResult } from '../../e
 import { createSim } from './match';
 import type { GameSim } from './match/game';
 import { readQuality } from './match/moments';
-import { NO_USER, type Game, type League, type Phase, type Player, type StatLine } from '../../engine/types';
+import { NO_USER, type Game, type League, type Phase, type Player } from '../../engine/types';
 import { nextOpponent, upkeep } from '../../engine/career/activities';
 import { contractTalks, generateCareerEvent } from '../../engine/career/events';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from '../../engine/career/state';
@@ -23,6 +23,7 @@ import { fmtMoney } from '../../engine/format';
 import { sportOf } from '../../engine/sport';
 import { rosterChanged, teamPlayers } from '../../engine/roster';
 import { makeContract } from '../../engine/cap';
+import type { StatLine } from './types';
 
 const K = CONFIG.career;
 const M = CONFIG.market;
@@ -141,7 +142,7 @@ export function createCareerSim(l: League, g: Game): GameSim {
 
 /** Book a game the user played: the league result, the play-by-play and moments, and the career effects. */
 export function applyCareerGame(l: League, g: Game, sim: GameSim) {
-  applyGame(l, g, sim);
+  applyGame(l, g, sim.result());
   g.log = sim.log;
   g.moments = sim.moments;
   careerAfterGame(l, g);

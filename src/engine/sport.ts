@@ -8,7 +8,7 @@
 import type { Archetype } from './archetypes';
 import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
-import type { BoxScore, DecisionRecord, Game, GamePlan, League, Player, StatLine, Team } from './types';
+import type { Game, League, Player, Team } from './types';
 import type { CapModel } from './cap';
 
 /** How far a team went in the postseason: the label history shows, the deepest round played (0 = missed), the title. */
@@ -24,15 +24,20 @@ export interface AwardResult {
   playerId: number | undefined;
 }
 
-/** What core needs from a running match: play it out, then book the result. */
+/** What a finished match hands core to book (season/flow.ts applyGame). */
+export interface MatchResult {
+  score: [number, number];
+  ot: boolean;
+  box: BoxScore;
+  log: string[]; // play-by-play, when the sim recorded it
+  decisions: DecisionRecord[]; // the user's coaching decisions, when he coached it
+  injuries: readonly { pid: number; weeks: number; desc: string }[];
+}
+
+/** What core needs from a running match: play it out, then read the result. */
 export interface MatchSim {
-  readonly score: [number, number];
-  readonly ot: boolean;
-  readonly box: BoxScore;
-  readonly log: string[];
-  readonly decisions: DecisionRecord[];
-  readonly injuries: readonly { pid: number; weeks: number; desc: string }[];
   simToEnd(): void;
+  result(): MatchResult;
 }
 
 export interface NewPlayerOptions {
@@ -48,6 +53,24 @@ export interface SportKeys {}
 type Keys = SportKeys[keyof SportKeys];
 export type Pos = Keys extends { pos: infer P extends string } ? P : never;
 export type Attr = Keys extends { attr: infer A extends string } ? A : never;
+/** Box-score stat keys; a stat line is a number per key. */
+export type StatKey = Keys extends { stat: infer S extends string } ? S : never;
+export type StatLine = Record<StatKey, number>;
+/** Season award ids, as SeasonHistory keys them. */
+export type AwardKey = Keys extends { award: infer A extends string } ? A : never;
+/** The sport's shapes core stores but never looks inside: a team's game plan, a decision or moment record, the weather. */
+export type GamePlan = Keys extends { plan: infer P } ? P : never;
+export type DecisionRecord = Keys extends { decision: infer D } ? D : never;
+export type MomentRecord = Keys extends { moment: infer M } ? M : never;
+export type Weather = Keys extends { weather: infer W } ? W : never;
+/** A box score: core books each player's line into his season stats. */
+export interface MatchBox {
+  players: Record<number, StatLine>;
+}
+export type BoxScore = Keys extends { box: infer B extends MatchBox } ? B : never;
+/** The sport's own fields on players and coaches (football: measurables, drills, learned positions; a 4th-down philosophy). */
+export type SportPlayerFields = Keys extends { player: infer F } ? F : never;
+export type SportStafferFields = Keys extends { staffer: infer F } ? F : never;
 /** Coaching chairs and the two sides of the game (football: offense, defense). */
 export type StaffRole = Keys extends { role: infer R extends string } ? R : never;
 export type Side = Keys extends { side: infer S extends string } ? S : never;

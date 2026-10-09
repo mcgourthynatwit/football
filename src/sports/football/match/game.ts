@@ -3,11 +3,13 @@
 import { FB } from '../balance';
 import { clamp, Rng, sigmoid } from '../../../engine/core/rng';
 import { ATTRS } from '../keys';
-import type { Attr, BoxScore, DecisionKind, DecisionRecord, LiveGame, DriveSummary, GamePlan, MomentKind, MomentRecord, Pos, Ratings, StatLine, TeamBox, Traits, Weather } from '../../../engine/types';
+import type { Attr, LiveGame, Pos, Ratings, Traits } from '../../../engine/types';
 import { callEdge, callNote, DEF_CALLS, DEF_HINT, DEF_LABEL, isPassCall, OFF_CALLS, OFF_HINT, OFF_LABEL, type DefCall, type OffCall } from './calls';
 import { expectedPoints, winProb, winProbKickoff, winProbTry, wpText } from './wp';
 import { argmax, edgeWord, gradeChoice, laneLabel, laneNoiseSd, logistic, lookAccuracy, lookConfidence, openLabel, openNoiseSd, riskLabel, timerSeconds, type Focus } from './moments';
 import type { SimCoaching } from './coaching';
+import type { BoxScore, DecisionKind, DecisionRecord, DriveSummary, GamePlan, MomentKind, MomentRecord, StatLine, TeamBox, Weather } from '../types';
+import type { MatchResult, MatchSim } from '../../../engine/sport';
 
 const S = FB.sim;
 const SNAPSHOT_VERSION = 1; // bump when GameSim's field meanings change
@@ -147,7 +149,7 @@ export interface GameInput {
   playCalls?: boolean; // with interactive: user calls plays on key downs
 }
 
-export class GameSim {
+export class GameSim implements MatchSim {
   teams: [SimTeam, SimTeam];
   rng: Rng;
   q = 1;
@@ -348,6 +350,11 @@ export class GameSim {
   }
   private tb(side: 0 | 1 = this.poss): TeamBox {
     return this.box.teams[side];
+  }
+
+  /** The finished game as core books it. */
+  result(): MatchResult {
+    return { score: this.score, ot: this.ot, box: this.box, log: this.log, decisions: this.decisions, injuries: this.injuries };
   }
 
   // ---------- main loop ----------

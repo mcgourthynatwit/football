@@ -2,7 +2,8 @@
 import { FB } from './balance';
 import { perceivedOverall } from '../../engine/perception';
 import { staffOf, teamSchemes } from '../../engine/staff/staff';
-import type { GamePlan, League, Pos, Team } from '../../engine/types';
+import type { League, Pos, Team } from '../../engine/types';
+import type { GamePlan } from './types';
 
 export function defaultPlan(): GamePlan {
   return {

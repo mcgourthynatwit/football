@@ -130,7 +130,7 @@ export function Watch() {
         const g = lg.games.find((x) => x.id === game.id)!;
         endLive(lg);
         // Only this game: the rest of the week waits for the user to advance it.
-        applyGame(lg, g, sim);
+        applyGame(lg, g, sim.result());
       },
       { inGame: true },
     );

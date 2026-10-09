@@ -23,7 +23,6 @@ const RULES: [RegExp, string][] = [
 
 // Files that still carry football content, each with the phase that clears it. Shrink this list; never grow it.
 const PENDING: Record<string, string> = {
-  'src/engine/types.ts': 'R3: football shapes (StatLine, BoxScore, GamePlan, Weather, decisions, drills) move to the sport',
   'src/engine/events/events.ts': 'R4: football events move to the sport event pack (changes the weighted draw order)',
   'src/engine/owner/events.ts': 'R4: football event text moves to the sport event pack',
 };

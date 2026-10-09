@@ -7,11 +7,12 @@ import { applyCareerGame, careerWeekGame, createCareerSim, statSummary } from '.
 import { careerPlayer } from '../../../engine/career/state';
 import type { Decision, GameSim } from '../../../sports/football/match/game';
 import { wpText } from '../../../sports/football/match/wp';
-import type { Game, MomentKind, Team } from '../../../engine/types';
+import type { Game, Team } from '../../../engine/types';
 import { useLeague, useStore } from '../../../store/store';
 import { FilmReview } from '../../components/FilmReview';
 import { Button, Card, cx, Segmented } from '../../components/ui';
 import { depthStatus } from './CareerHome';
+import type { MomentKind } from '../../../sports/football/types';
 
 type Speed = 'slow' | 'normal' | 'fast' | 'skip';
 const DELAY: Record<Speed, number> = { slow: 1000, normal: 450, fast: 120, skip: 120 };

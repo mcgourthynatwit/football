@@ -1,4 +1,5 @@
 // Football's positions and its universal attribute vector (PLAN §2.2), registered as the sport's key types.
+import type * as F from './types';
 export const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL', 'EDGE', 'DT', 'LB', 'CB', 'S', 'K', 'P'] as const;
 export type FootballPos = (typeof POSITIONS)[number];
 
@@ -60,6 +61,20 @@ export type FootballSide = 'off' | 'def';
 
 declare module '../../engine/sport' {
   interface SportKeys {
-    football: { pos: FootballPos; attr: FootballAttr; role: FootballRole; side: FootballSide };
+    football: {
+      pos: FootballPos;
+      attr: FootballAttr;
+      role: FootballRole;
+      side: FootballSide;
+      stat: keyof F.StatLine;
+      award: F.FootballAward;
+      plan: F.GamePlan;
+      box: F.BoxScore;
+      decision: F.DecisionRecord;
+      moment: F.MomentRecord;
+      weather: F.Weather;
+      player: F.FootballPlayerFields;
+      staffer: F.FootballStafferFields;
+    };
   }
 }

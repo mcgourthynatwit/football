@@ -1,5 +1,6 @@
-import type { BoxScore, StatLine, TeamBox } from '../../engine/types';
+import type { BoxScore, StatLine } from '../../engine/types';
 import { useStore } from '../../store/store';
+import type { TeamBox } from '../../sports/football/types';
 
 // Box score tables shared by the game recap and the live watch page.
 export function TeamStats({ a, h, aName, hName }: { a: TeamBox; h: TeamBox; aName: string; hName: string }) {
