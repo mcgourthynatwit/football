@@ -4,7 +4,7 @@ import { invalidateCaches } from './core/cache';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { infoLevel, perceivedAttr, perceivedTrait, scoutRead } from './perception';
-import { applyScoutYear, ensureScouts, lookQuality, scoutGroup, SCOUT_GONE, scoutMarket, teamScouts } from './scouts';
+import { applyScoutYear, lookQuality, scoutGroup, SCOUT_GONE, scoutMarket, teamScouts } from './scouts';
 import {
   applyExtendScout,
   applyFireScout,
@@ -38,8 +38,8 @@ const staff = (l: League) => teamScouts(l);
 function setStaff(l: League, ...scouts: Partial<Scout>[]): Scout[] {
   for (const s of teamScouts(l)) s.teamId = SCOUT_GONE;
   return scouts.map((x) => {
-    const s: Scout = { id: asScoutId(l.nextScoutId!++), first: 'T', last: 'Scout', age: 40, skill: 60, specialty: null, bias: null, salary: 300, years: 3, teamId: l.userTeamId, ...x };
-    l.scouts!.push(s);
+    const s: Scout = { id: asScoutId(l.nextScoutId++), first: 'T', last: 'Scout', age: 40, skill: 60, specialty: null, bias: null, salary: 300, years: 3, teamId: l.userTeamId, ...x };
+    l.scouts.push(s);
     return s;
   });
 }
@@ -51,8 +51,6 @@ describe('scouts', () => {
     expect(staff(a)).toHaveLength(SC.start);
     expect(scoutMarket(a)).toHaveLength(SC.pool);
     expect(staff(a)).toEqual(staff(b));
-    ensureScouts(a); // idempotent
-    expect(staff(a)).toHaveLength(SC.start);
   });
 
   it('every point is a look by one scout: specialists first, then whoever has looked least', () => {

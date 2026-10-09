@@ -458,7 +458,7 @@ export function generateCareerEvent(l: League, when: 'season' | 'offseason', key
   const p = careerPlayer(l);
   if (!p || l.career!.retired) return;
   const rng = new Rng(`${l.seed}|pcevents|${key}`);
-  const recent = l.career!.recent ?? [];
+  const recent = l.career!.recent;
   const pool = DEFS.filter((d) => (d.when === 'any' || d.when === when) && !recent.includes(d.id));
   const w = pool.map((d) => d.weight(l, p));
   if (w.every((x) => x <= 0)) return;

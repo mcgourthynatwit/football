@@ -45,7 +45,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
   const block = blockedPlayers(l);
   const weakest = new Map<number, Map<Pos, number>>(); // per buyer; dropped for both teams after a deal
   const weakestFor = (teamId: TeamId) => weakest.get(teamId) ?? weakest.set(teamId, weakestHealthyStarters(l, teamId, teamPlayers(l, teamId))).get(teamId)!;
-  const moved = new Set((l.trades ?? []).filter((t) => t.season === l.season).flatMap((t) => t.sent.flat().map((a) => (a.kind === 'player' ? a.id : -1)))); // no flipping a player twice a season
+  const moved = new Set(l.trades.filter((t) => t.season === l.season).flatMap((t) => t.sent.flat().map((a) => (a.kind === 'player' ? a.id : -1)))); // no flipping a player twice a season
   for (let i = 0; i < M.tradeAttempts && out.length < M.maxTradesPerStep; i++) {
     const buyer = rng.pick(teams);
     if (dealt.has(buyer.id) || !rng.chance(M.tradeChance)) continue;
@@ -85,7 +85,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
     dealt.add(buyer.id).add(seller);
     weakest.delete(buyer.id);
     weakest.delete(seller);
-    const rec = l.trades!.at(-1)!;
+    const rec = l.trades.at(-1)!;
     out.push(`The ${teamLabel(l.teams[seller]!)} trade ${rec.sent[0].map(assetText).join(', ')} to the ${teamLabel(buyer)} for ${rec.sent[1].map(assetText).join(', ')}.`);
   }
   return out;

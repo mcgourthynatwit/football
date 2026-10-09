@@ -109,7 +109,6 @@ function rawCoaching(l: League, teamId: TeamId, skill: SkillOf = trueSkill): Sim
  * point spread. `public` reads coaches by reputation, so the line the user sees never leaks true skill.
  */
 export function coachingIndex(l: League, teamId: TeamId, view: 'truth' | 'public'): number {
-  if (!l.staff) return 0;
   const skill: SkillOf = view === 'truth' ? trueSkill : (s, k) => repSkill(l, s, k);
   const sum = (c: SimCoaching) => c.pass + c.run + c.protect + c.passD + c.runD + c.rush;
   let mean = 0;

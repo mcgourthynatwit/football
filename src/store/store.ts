@@ -18,12 +18,7 @@ import { createSim } from '../sports/football/match';
 import type { GameSim } from '../sports/football/match/game';
 import type { Game, League } from '../engine/types';
 import { saves } from './saves';
-import { ensureStaff } from '../engine/staff/carousel';
-import { ensureMakeup } from '../engine/makeup';
-import { ensureScouts } from '../engine/scouts';
-import { upgradeOwnerSave } from '../engine/owner/owner';
 import { computeStandings, recordStr } from '../engine/season/standings';
-import { upgradeIntel } from '../engine/intel';
 import type { GameId } from '../engine/ids';
 
 export const MAX_COMPARE = 4;
@@ -117,12 +112,6 @@ export const useStore = create<AppState>((set, get) => {
     clearCompare: () => set({ compare: [], compareOpen: false }),
     setCompareOpen: (compareOpen) => set({ compareOpen, playerModal: compareOpen ? null : get().playerModal }),
     setLeague: (league, saveId) => {
-      if (league) upgradeIntel(league); // intel moved off players onto League.user (R3); first, since the rest read it
-      // Saves from before coaching staffs get theirs generated from the league seed.
-      if (league) ensureStaff(league);
-      if (league) ensureMakeup(league); // and makeup traits / development curves
-      if (league) ensureScouts(league); // and the user club's scouts (PLAN §4.5)
-      if (league) upgradeOwnerSave(league);
       invalidateCaches();
       dirty = false;
       liveSim = null;
@@ -185,7 +174,7 @@ export const useStore = create<AppState>((set, get) => {
       const game = l.games.find((g) => g.id === l.live!.gameId && !g.played);
       if (liveSim && game) return { sim: liveSim, game };
       if (game) {
-        const sim = createSim(l, game, { interactive: l.settings.coachMoments, recordLog: true, playCalls: l.settings.playCalls !== false });
+        const sim = createSim(l, game, { interactive: l.settings.coachMoments, recordLog: true, playCalls: l.settings.playCalls });
         if (sim.restore(l.live)) {
           liveSim = sim;
           return { sim, game };

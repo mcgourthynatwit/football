@@ -10,23 +10,6 @@ import type { TeamId } from './ids';
 
 const K = CONFIG.makeup;
 
-/** Older saves predate makeup traits and development curves: fill them in deterministically. Returns true if anything changed. */
-export function ensureMakeup(l: League): boolean {
-  let changed = false;
-  for (const id in l.players) {
-    const p = l.players[id]!;
-    if (MAKEUP_TRAITS.some((k) => p.traits[k] === undefined)) {
-      p.traits = { ...randomMakeup(new Rng(l.seed).fork('makeup', p.id)), ...p.traits };
-      changed = true;
-    }
-    if (!p.dev) {
-      p.dev = randomDevCurve(new Rng(l.seed).fork('devcurve', p.id));
-      changed = true;
-    }
-  }
-  return changed;
-}
-
 /** The six core hidden traits for a new player. */
 export function randomTraits(rng: Rng): Record<CoreTraitKey, number> {
   const C = K.coreTraits;

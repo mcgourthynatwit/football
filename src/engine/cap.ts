@@ -28,7 +28,7 @@ export const capModel = (l: League): CapModel => sportOf(l).cap;
 /** This league year's charge for a deal. */
 export function capHit(c: Contract | null): number {
   if (!c || c.yearsLeft <= 0) return 0;
-  return c.salary - (c.baseCut ?? 0) + c.proration;
+  return c.salary - c.baseCut + c.proration;
 }
 
 export function makeContract(sport: Sport, aav: number, years: number, season: number, opts: { rookie?: boolean; bonusShare?: number } = {}): Contract {
@@ -36,7 +36,7 @@ export function makeContract(sport: Sport, aav: number, years: number, season: n
   const y = Math.max(1, Math.round(years));
   // Bonus is prorated across min(years, 5) — with our flat model, proration per year is share * aav.
   const proration = Math.round(aav * share);
-  return { salary: Math.round(aav) - proration, proration, yearsLeft: y, rookie: !!opts.rookie, signedSeason: season };
+  return { salary: Math.round(aav) - proration, proration, yearsLeft: y, rookie: !!opts.rookie, baseCut: 0, signedSeason: season };
 }
 
 /**
@@ -62,13 +62,13 @@ export const restructure = (league: League, p: Player): number => capModel(leagu
 
 /** Cheat: extra cap room for this league year only (cleared at the rollover with dead money). */
 export function applyCapBonus(team: Team, amount: number) {
-  team.capBonus = (team.capBonus ?? 0) + amount;
+  team.capBonus += amount;
 }
 
 /** A hard cap with flat proration: remaining bonus accelerates on a release or trade, and restructures push it out. */
 export const hardCap: CapModel = {
   id: 'hardCap',
-  room: (l, team) => l.cap - payroll(l, team.id) - team.deadCap + (team.capBonus ?? 0),
+  room: (l, team) => l.cap - payroll(l, team.id) - team.deadCap + team.capBonus,
   draftYearRoom(l, team) {
     if (l.season === l.draftClassSeason) return this.room(l, team);
     let committed = 0;
@@ -94,11 +94,11 @@ export const hardCap: CapModel = {
   restructure(l, p) {
     const c = p.contract;
     if (!c || c.yearsLeft < 2 || c.rookie || c.tagged) return 0;
-    const X = Math.max(0, c.salary - (c.baseCut ?? 0) - minSalary(sportOf(l), p.experience));
+    const X = Math.max(0, c.salary - c.baseCut - minSalary(sportOf(l), p.experience));
     if (X <= 0) return 0;
     const n = Math.min(c.yearsLeft, rulesOf(l).maxProrationYears);
     const added = Math.round(X / n);
-    c.baseCut = (c.baseCut ?? 0) + X;
+    c.baseCut += X;
     c.proration += added;
     return X - added;
   },

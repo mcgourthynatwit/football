@@ -49,11 +49,11 @@ export function adjustCeiling(l: League, delta: number): number {
   const p = careerPlayer(l);
   if (!c || !p || p.age + 1 >= sportOf(l).peakAge[p.pos]) return 0;
   const C = K.ceiling;
-  const d = delta > 0 ? Math.min(delta, Math.max(0, C.lifetimeCap - (c.ceilingGain ?? 0))) : delta;
+  const d = delta > 0 ? Math.min(delta, Math.max(0, C.lifetimeCap - c.ceilingGain)) : delta;
   const before = p.potential;
   p.potential = clamp(p.potential + d, posOverall(sportOf(l), p.ratings, p.pos), CONFIG.dev.ratingMax);
   const applied = p.potential - before;
-  if (applied > 0) c.ceilingGain = (c.ceilingGain ?? 0) + applied;
+  if (applied > 0) c.ceilingGain += applied;
   return applied;
 }
 
@@ -75,6 +75,8 @@ export function newCareer(playerId: PlayerId, season: number, fame: number): Car
     counts: {},
     log: [],
     grades: [],
+    recent: [],
+    ceilingGain: 0,
     level: 'key',
     timer: true,
   };

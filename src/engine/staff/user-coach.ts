@@ -86,7 +86,7 @@ function splitName(name: string): { first: string; last: string } {
 /** Put the user in the head-coach chair, built from `b`. The incumbent goes to the pool; the team, not the user, pays him off. */
 export function applyUserCoach(l: League, b: CoachBuild): string | null {
   if (!isCoachMode(l)) return 'Only a head coach and GM builds his own coach.';
-  if (!l.staff || !l.teams[l.userTeamId]) return 'No team to coach.';
+  if (!l.teams[l.userTeamId]) return 'No team to coach.';
   const st = sportOf(l).staff;
   const problem = buildProblem(st, b);
   if (problem) return problem;

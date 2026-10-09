@@ -195,7 +195,7 @@ export function makePick(league: League, playerId: PlayerId): void {
   team.depth[p.pos].push(p.id);
   d.log.push({ pickId: pick.id, playerId, teamId: pick.owner, overall });
   // Trade history shows who a traded pick became.
-  for (const t of league.trades ?? []) for (const side of t.sent) for (const a of side) if (a.kind === 'pick' && a.id === pick.id) Object.assign(a, { overall, playerId });
+  for (const t of league.trades) for (const side of t.sent) for (const a of side) if (a.kind === 'pick' && a.id === pick.id) Object.assign(a, { overall, playerId });
   d.index++;
   if (pick.owner === league.userTeamId) addNews(league, `Drafted ${p.pos} ${p.first} ${p.last} (${p.college}) — Round ${pick.round}, #${overall}.`, 'transaction', 'graduation');
 }

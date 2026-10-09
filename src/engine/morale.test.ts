@@ -64,7 +64,7 @@ describe('morale drivers', () => {
     for (const p of [a!, b!]) p.prefs.winning = 0.5;
     a!.age = 33;
     b!.age = 23;
-    l.teams[l.userTeamId]!.history.push({ season: l.season - 1, w: 2, l: 15, t: 0, result: '' });
+    l.teams[l.userTeamId]!.history.push({ season: l.season - 1, w: 2, l: 15, t: 0, result: '', pf: 0, pa: 0 });
     const hurt = (p: Player) => moodReport(l, p).drivers.find((d) => d.key === 'winning')!.delta;
     expect(hurt(a!)).toBeLessThan(hurt(b!));
     expect(hurt(b!)).toBeLessThan(0);

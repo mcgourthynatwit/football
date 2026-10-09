@@ -2,14 +2,12 @@
 // owner (the user owns the club and runs the business too) and career (the user is one player). Core never checks
 // which mode is on; it asks the generic questions below, runs the mode's tick handlers and lets the mode wrap the
 // season step.
-import type { FacilityId } from '../types';
-import type { Game, League, Player } from '../types';
+import type { FacilityId, Game, League, ModeId, Player } from '../types';
 import type { PostseasonResult } from '../sport';
 import type { AdvanceResult } from '../season/flow';
 import type { Tick, TickHandler } from '../season/ticks';
 import type { TeamId } from '../ids';
 
-export type ModeId = 'coach' | 'owner' | 'career';
 
 export interface Mode {
   id: ModeId;
@@ -41,15 +39,16 @@ export interface Mode {
 
 // Registered at startup by modes/index.ts (imported with the sports from src/sports/index.ts), like the sports, so
 // this module imports no plugin and core systems can ask it questions without an import cycle.
+export type { ModeId };
 const modes = new Map<ModeId, Mode>();
 
 export function registerMode(m: Mode): void {
   modes.set(m.id, m);
 }
 
-/** The league's mode (fixed at the start of a game; older saves without one are coach mode). */
+/** The league's mode (fixed at the start of a game). */
 export function modeOf(l: League): Mode {
-  const m = modes.get(l.mode === 'owner' ? 'owner' : l.mode === 'player' ? 'career' : 'coach');
+  const m = modes.get(l.mode);
   if (!m) throw new Error('game modes are not registered: import src/sports (which registers them) first');
   return m;
 }

@@ -78,7 +78,7 @@ export function offerUtility(league: League, p: Player, o: FaOffer): number {
   const win = teamWinPct(league, o.teamId);
   const role = roleScore(league, team, p);
   const loyalty = p.teamId === null && p.draft?.teamId === o.teamId ? F.loyalty : 0;
-  const staff = league.staff ? faAppeal(league, p, o.teamId) : 0;
+  const staff = faAppeal(league, p, o.teamId);
   return p.prefs.money * money + p.prefs.winning * (F.winBase + F.winK * win) + p.prefs.role * (F.roleBase + F.roleK * role) + loyalty + staff;
 }
 

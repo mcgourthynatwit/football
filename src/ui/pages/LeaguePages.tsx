@@ -591,7 +591,7 @@ export function SettingsPage() {
               description="Pause for 4th downs, two-point tries and halftime when coaching a game."
             />
             <Switch
-              checked={l.settings.playCalls !== false}
+              checked={l.settings.playCalls}
               onChange={(v) => act((lg) => (lg.settings.playCalls = v), { inGame: true })}
               label="Call plays on key downs"
               description="3rd and 4th downs, red zone and the two-minute drill, when coaching a game."

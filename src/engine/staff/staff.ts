@@ -27,7 +27,7 @@ export const SKILL_LABEL: Record<Skill, string> = { tactics: 'Game planning', de
 export function staffOf(l: League, teamId: TeamId | null, role: StaffRole): Staffer | null {
   if (teamId === null) return null;
   const id = l.teams[teamId]?.staff?.[role];
-  return id === undefined ? null : (l.staff?.[id] ?? null);
+  return id === undefined ? null : (l.staff[id] ?? null);
 }
 
 export function teamStaff(l: League, teamId: TeamId): Partial<Record<StaffRole, Staffer>> {
@@ -45,7 +45,7 @@ export function vacancies(l: League, teamId: TeamId): StaffRole[] {
 
 /** Unemployed coaches, best reputation first. */
 export function staffPool(l: League, role?: StaffRole): Staffer[] {
-  return Object.values(l.staff ?? {})
+  return Object.values(l.staff)
     .filter((s) => s.teamId === null && !s.retired && (!role || s.role === role))
     .sort((a, b) => reputation(l, b) - reputation(l, a) || a.id - b.id);
 }
@@ -160,7 +160,7 @@ function teaches(st: StaffSpec, s: Staffer, pos: Pos, side: Side | null): boolea
 
 /** Development edge a player gets from his coaches (effect units, 0 = typical staff), before scheme fit. */
 export function devEdge(l: League, p: Player, teamId: TeamId | null = p.teamId): number {
-  if (!l.staff || teamId === null || p.status !== 'active') return 0;
+  if (teamId === null || p.status !== 'active') return 0;
   const D = S.dev;
   const st = ST(l);
   const side = st.sideOf[p.pos];
@@ -226,7 +226,7 @@ export function applyFire(l: League, teamId: TeamId, role: StaffRole, opts: { qu
   const s = staffOf(l, teamId, role);
   const t = l.teams[teamId]!;
   if (!s || s.user) return null;
-  if (!opts.noBuyout) t.staffDead = (t.staffDead ?? 0) + buyoutOf(s);
+  if (!opts.noBuyout) t.staffDead += buyoutOf(s);
   delete t.staff![role];
   s.teamId = null;
   s.yearsLeft = 0;
@@ -251,7 +251,7 @@ export function hireProblem(l: League, teamId: TeamId, s: Staffer, role: StaffRo
 
 /** Hire a free-agent coach into `role`, replacing (and paying off) whoever holds it. `force` skips the budget (AI teams must field a staff). */
 export function applyHire(l: League, teamId: TeamId, staffId: StaffId, role?: StaffRole, force = false): string | null {
-  const s = l.staff?.[staffId];
+  const s = l.staff[staffId];
   if (!s) return 'No such coach.';
   const r = role ?? s.role;
   const problem = force ? null : hireProblem(l, teamId, s, r);

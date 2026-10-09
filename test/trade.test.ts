@@ -55,7 +55,7 @@ describe('AI trade valuation resists exploits', () => {
 
   it('rejects a salary dump with no sweetener', () => {
     const scrub = teamPlayers(lg, USER).sort((a, b) => perceivedOverall(lg, AI, a).mean - perceivedOverall(lg, AI, b).mean)[5]!;
-    scrub.contract = { salary: 22_000, proration: 3_000, yearsLeft: 4, rookie: false, signedSeason: lg.season };
+    scrub.contract = { salary: 22_000, proration: 3_000, yearsLeft: 4, rookie: false, baseCut: 0, signedSeason: lg.season };
     const late = lg.picks.find((p) => p.owner === AI && p.round === 7)!;
     expect(evaluateTrade(lg, AI, USER, [P(scrub.id)], [{ kind: 'pick', id: late.id }]).accept).toBe(false);
     expect(playerValue(lg, AI, scrub, true)).toBeLessThan(0);
@@ -223,7 +223,7 @@ describe('salary retention', () => {
 
   it('turns a salary dump from negative value to positive only by paying most of it', () => {
     const scrub = teamPlayers(lg, USER).sort((a, b) => perceivedOverall(lg, AI, a).mean - perceivedOverall(lg, AI, b).mean)[5]!;
-    scrub.contract = { salary: 22_000, proration: 0, yearsLeft: 1, rookie: false, signedSeason: lg.season };
+    scrub.contract = { salary: 22_000, proration: 0, yearsLeft: 1, rookie: false, baseCut: 0, signedSeason: lg.season };
     expect(assetValue(lg, AI, P(scrub.id), true)).toBeLessThan(0);
     expect(assetValue(lg, AI, R(scrub.id, 0.25), true)).toBeLessThan(0);
   });

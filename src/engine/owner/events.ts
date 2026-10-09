@@ -254,11 +254,11 @@ export function generateOwnerEvents(l: League): void {
   const o = ownerOf(l);
   if (!o) return;
   const rng = new Rng(l.seed).fork('owner-ev', l.season, l.week);
-  for (const id of o.pending ?? []) push(l, o, id, rng);
+  for (const id of o.pending) push(l, o, id, rng);
   o.pending = [];
   if (l.phase !== 'regular' || o.forced) return;
   if (rng.chance(O.eventChance)) {
-    const recent = o.recent ?? [];
+    const recent = o.recent;
     const pool = DEFS.filter((d) => !recent.includes(d.id) && !l.events.some((e) => e.defId === d.id));
     const w = pool.map((d) => d.weight(l, o));
     if (!w.some((x) => x > 0)) return;

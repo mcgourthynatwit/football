@@ -92,7 +92,7 @@ describe('game sim', () => {
 
 describe('focal points', () => {
   // Sum one team's stat lines for the given players over N games with an optional featured list.
-  function usage(featured: PlayerId[] | undefined, ids: PlayerId[], n = 400) {
+  function usage(featured: PlayerId[], ids: PlayerId[], n = 400) {
     const lg = testLeague('focal');
     const team = lg.teams[0]!;
     team.plan = { ...team.plan, featured };
@@ -132,7 +132,7 @@ describe('focal points', () => {
       fRec = 0,
       fTg = 0;
     for (const id of [wr1, wr2]) {
-      const base = usage(undefined, [id], 1000);
+      const base = usage([], [id], 1000);
       const feat = usage([id], [id], 1000);
       const b = base.tot[0]!;
       const f = feat.tot[0]!;
@@ -148,7 +148,7 @@ describe('focal points', () => {
 
   it('featuring an RB moves carries toward them', () => {
     const [rb1, rb2] = testLeague('focal').teams[0]!.depth.RB as [PlayerId, PlayerId];
-    const base = usage(undefined, [rb1, rb2]).tot;
+    const base = usage([], [rb1, rb2]).tot;
     const f2 = usage([rb2], [rb1, rb2]).tot;
     const f1 = usage([rb1], [rb1, rb2]).tot;
     const share = (t: typeof base) => t[1]!.ra / (t[0]!.ra + t[1]!.ra);
@@ -157,7 +157,7 @@ describe('focal points', () => {
   });
 
   it('ignores featured players who are not dressed', () => {
-    const a = usage(undefined, [], 20);
+    const a = usage([], [], 20);
     const b = usage([asPlayerId(999999)], [], 20);
     expect(b.teamTg).toBe(a.teamTg);
   });

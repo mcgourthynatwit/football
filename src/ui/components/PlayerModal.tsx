@@ -373,7 +373,7 @@ function ContractTab({ l, p }: { l: League; p: Player }) {
       <KV
         items={[
           ['Cap hit this year', money(capHit(c))],
-          ['Base salary', money(c.salary - (c.baseCut ?? 0))],
+          ['Base salary', money(c.salary - c.baseCut)],
           ['Prorated bonus / yr', money(c.proration)],
           ['Years remaining', `${c.yearsLeft}${c.rookie ? ' · rookie deal' : ''}${c.tagged ? ' · franchise tag' : ''}`],
           ['Dead money if released', money(deadMoneyIfReleased(l, c))],

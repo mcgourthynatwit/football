@@ -127,7 +127,7 @@ export function MyPlayer() {
                 <span className="mb-1 block text-muted">Which snaps pause for your read</span>
                 <Segmented<MomentLevel>
                   full
-                  value={c.level ?? 'key'}
+                  value={c.level}
                   onChange={(v) => act((lg) => (lg.career!.level = v), { inGame: true })}
                   options={[
                     { value: 'key', label: 'Key snaps' },
@@ -138,7 +138,7 @@ export function MyPlayer() {
                 <span className="mt-1 block text-xs text-faint">Key snaps: 3rd and 4th down, the red zone, and the two-minute drill. Takes effect next game.</span>
               </div>
               <Switch
-                checked={c.timer !== false}
+                checked={c.timer}
                 onChange={(v) => act((lg) => (lg.career!.timer = v), { inGame: true })}
                 label="Decision clock"
                 description="Real time pressure. Better readers get more time; when it runs out you hold the ball too long."

@@ -8,7 +8,8 @@ import { settleMorale } from '../morale';
 import { advance, applyCutDown, preparePreseason } from '../season/flow';
 import { leagueName, teamColors, teamIdentities } from './names';
 import { generateStaff } from '../staff/carousel';
-import { applyStaffClubScouts, ensureScouts } from '../scouts';
+import { openScouting } from '../scouts';
+import { SAVE_VERSION } from '../schema';
 import { isSpecialist, rulesOf, type Sport, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract, payroll } from '../cap';
@@ -72,13 +73,16 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       depth: emptyDepth(sp),
       plan: sp.plans.initial(),
       deadCap: 0,
+      capBonus: 0,
       mode: 'balanced',
+      staff: {},
+      staffDead: 0,
       history: [],
     };
   });
 
   const league: League = {
-    version: 1,
+    version: SAVE_VERSION,
     id: `lg-${seed}`,
     sport: sp.id,
     name: ln.name,
@@ -95,6 +99,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     nextPickId: 1,
     nextEventId: 1,
     userTeamId: NO_USER,
+    mode: 'coach',
     user: { intel: {} },
     coach: {
       name: coachName,
@@ -127,11 +132,14 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       watchSpeed: 3,
       playCalls: true,
       autoScout: { ...CONFIG.scouting.defaults },
-      ...(tune.draftStrength ? { draftStrength: tune.draftStrength } : {}),
+      draftStrength: tune.draftStrength,
     },
     weekBoosts: {},
     staff: {},
     nextStaffId: 1,
+    scouts: [],
+    nextScoutId: 1,
+    scoutRecords: [],
   };
   generateStaff(league);
 
@@ -224,8 +232,7 @@ export function setUserTeam(league: League, teamId: TeamId) {
     p.onBlock = false;
     p.blockReason = undefined;
   }
-  ensureScouts(league);
-  applyStaffClubScouts(league, teamId);
+  openScouting(league);
   invalidateCaches();
   setOwnerGoal(league);
   fixDepth(league, league.teams[teamId]!);

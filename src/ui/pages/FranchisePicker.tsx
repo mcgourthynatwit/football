@@ -254,7 +254,7 @@ function TeamPreview({
                 ? ([
                     [`${h.season} record`, `${h.w}-${h.l}${h.t ? `-${h.t}` : ''}${h.seed ? ` · #${h.seed} seed` : ''}`],
                     [`${h.season} finish`, h.result],
-                    ['Points for / against', h.pf !== undefined ? `${h.pf} / ${h.pa}` : '—'],
+                    ['Points for / against', `${h.pf} / ${h.pa}`],
                   ] as [ReactNode, ReactNode][])
                 : []),
             ]}

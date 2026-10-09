@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CONFIG } from '../../engine/config/balance';
 import { aiSelect, consensusBoard, currentPick, makePick, projectedDraftOrder, prospects, runDraftUntilUser, simOnePick, type DraftOrderBasis } from '../../engine/offseason/draft';
 import { applyPickDeal, pickName, remainingDraftPicks, tradeDownOffers, tradeUpOffers, type PickDeal } from '../../engine/trade/draft-trade';
-import { applyAutoScout, applyScout, autoScoutSettings, pickInRange, setAutoScout, userPickWindows } from '../../engine/scouting';
+import { applyAutoScout, applyScout, pickInRange, setAutoScout, userPickWindows } from '../../engine/scouting';
 import { advance, autoScoutBeforeDraft } from '../../engine/season/flow';
 import { computeStandings, recordStr } from '../../engine/season/standings';
 import { rookieSalary } from '../../engine/ratings';
@@ -200,7 +200,7 @@ function AutoScoutCard() {
   const l = useLeague();
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
-  const cfg = autoScoutSettings(l);
+  const cfg = l.settings.autoScout;
   const set = (patch: Partial<AutoScoutSettings>) => act((lg) => setAutoScout(lg, patch));
   const spendable = Math.max(0, l.scoutPoints - cfg.reserve);
   return (

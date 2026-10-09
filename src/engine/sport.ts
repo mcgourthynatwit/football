@@ -228,7 +228,7 @@ export function registerSport(s: Sport): void {
   registry.set(s.id, s);
 }
 
-/** The league's sport. A league from before multi-sport has no `sport` and plays the first registered one. */
+/** The league's sport (or, for new-league options without one, the first registered). */
 export function sportOf(l: { sport?: string }): Sport {
   const s = l.sport !== undefined ? registry.get(l.sport) : registry.values().next().value;
   if (!s) throw new Error(l.sport === undefined ? 'No sport registered: import src/sports first.' : `Unknown sport "${l.sport}".`);

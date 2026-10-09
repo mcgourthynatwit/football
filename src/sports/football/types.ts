@@ -52,7 +52,7 @@ export interface GamePlan {
   focus: 'none' | 'doubleWR1' | 'stopRun' | 'spyQB';
   concepts: { quick: number; medium: number; deep: number; screen: number; playAction: number };
   runMix: { inside: number; outside: number };
-  featured?: PlayerId[]; // focal-point skill players (WR/TE/RB); absent in older saves
+  featured: PlayerId[]; // focal-point skill players (WR/TE/RB)
 }
 
 export interface TeamBox {
@@ -148,8 +148,8 @@ export interface FootballPlayerFields {
   forty: number;
   bench: number;
   vertical: number;
-  drills?: Drills; // absent in older saves
-  learned?: FootballPos[]; // other positions he has played (no learning cost to move back); absent in older saves
+  drills: Drills;
+  learned: FootballPos[]; // other positions he has played (no learning cost to move back)
   posPenalty?: number; // contact-skill points docked for being undersized at his current position (restored if he moves)
 }
 

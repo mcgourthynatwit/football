@@ -36,7 +36,7 @@ export function fixDepth(league: League, team: Team): void {
   for (const p of roster) {
     if (!team.depth[p.pos].includes(p.id)) team.depth[p.pos].push(p.id);
   }
-  if (team.plan.featured) team.plan.featured = team.plan.featured.filter((id) => ids.has(id));
+  team.plan.featured = team.plan.featured.filter((id) => ids.has(id));
 }
 
 const REPLACEMENT_OVR = 48;

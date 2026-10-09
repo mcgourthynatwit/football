@@ -16,6 +16,7 @@ export function defaultPlan(): GamePlan {
     focus: 'none',
     concepts: { quick: 1.2, medium: 1.2, deep: 0.55, screen: 0.35, playAction: 0.6 },
     runMix: { inside: 1, outside: 1 },
+    featured: [],
   };
 }
 

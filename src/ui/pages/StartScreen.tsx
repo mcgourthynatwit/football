@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { CONFIG } from '../../engine/config/balance';
 import { generateLeague, setUserTeam, type GenTuning } from '../../engine/gen/league';
 import { startOwner } from '../../engine/owner/owner';
+import { saveProblem } from '../../engine/schema';
 import { applyUserCoach, type CoachBuild } from '../../engine/staff/user-coach';
 import type { League } from '../../engine/types';
 import { saves as saveStore, type SaveMeta } from '../../store/saves';
@@ -153,13 +154,17 @@ export function StartScreen() {
 
   const load = async (id: string) => {
     const row = await saveStore.get(id);
-    if (row) setLeague(row.data, row.id);
+    if (!row) return;
+    const problem = saveProblem(row.data);
+    if (problem) return setErr(problem);
+    setLeague(row.data, row.id);
   };
 
   const importFile = async (f: File) => {
     try {
       const data = JSON.parse(await f.text()) as League;
-      if (!data || !Array.isArray(data.teams) || typeof data.players !== 'object' || data.version !== 1) throw new Error('Not a valid save file.');
+      const problem = saveProblem(data);
+      if (problem) throw new Error(problem);
       const id = `save-${Date.now()}`;
       await saveStore.put({ id, name: `${data.coach.name} (imported)`, updatedAt: Date.now(), summary: 'Imported', data });
       setLeague(data, id);

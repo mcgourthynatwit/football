@@ -29,7 +29,7 @@ const teamName = (l: League, id: number) => `${l.teams[id]!.city} ${l.teams[id]!
 /** Turn a generated league into a player career for `playerId`: every front office goes to the AI. */
 export function startCareer(l: League, playerId: PlayerId, fame?: number): void {
   const p = l.players[playerId]!;
-  l.mode = 'player';
+  l.mode = 'career';
   l.userTeamId = NO_USER;
   l.career = newCareer(playerId, l.season, fame ?? takeoverFame(l, p));
   l.events = [];

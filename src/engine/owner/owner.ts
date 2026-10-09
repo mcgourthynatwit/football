@@ -68,50 +68,6 @@ const SPONSOR_NAMES: Record<Sponsor['kind'], string[]> = {
   pouring: ['Summit Cola', 'Glacier Springs', 'Old Mill Brewing', 'Redline Energy', 'Orchard Row Cider'],
 };
 
-/** Owner events that went with the old off-book schemes; dropped from older saves. */
-const RETIRED_EVENTS: ReadonlySet<string> = new Set(['ow_probe', 'ow_whistle', 'ow_kickback_offer', 'ow_syndicate']);
-
-/** Saves from before the schemes were removed: fold off-book money into "other", drop heat and scheme state. */
-export function upgradeOwnerSave(l: League): void {
-  const o = l.owner as (OwnerState & Record<string, unknown>) | undefined;
-  if (!o) return;
-  for (const f of ['heat', 'schemes', 'unlocked', 'take', 'sideYear', 'banned', 'strikes']) delete o[f];
-  // Before facilities: the medical, facilities and scouting budgets and the one-off training complex.
-  if (!o.facilities) {
-    const old = o.budgets as Record<string, number | undefined>;
-    const complex = (o.stadium as { complex?: boolean }).complex ? 1 : 0;
-    const f = facilitiesAt(l, o.teamId);
-    const nudge = (b: number | undefined) => (b ?? 1) - 1;
-    o.facilities = {
-      training: clamp(f.training + complex, 0, CONFIG.facilities.maxLevel),
-      medical: clamp(f.medical + nudge(old.medical) + complex, 0, CONFIG.facilities.maxLevel),
-      players: clamp(f.players + nudge(old.facilities), 0, CONFIG.facilities.maxLevel),
-      scouting: clamp(f.scouting + nudge(old.scouting), 0, CONFIG.facilities.maxLevel),
-    };
-    o.projects = o.projects.map((p) => ((p.id as string) === 'complex' ? { ...p, id: 'training' } : p));
-  }
-  delete (o.stadium as { complex?: boolean }).complex;
-  o.budgets = { marketing: o.budgets.marketing ?? 1 };
-  if ((o.suppliers.merch as string) === 'sweatshop') o.suppliers.merch = 'discount';
-  if ((o.forced as string | undefined) === 'banned') o.forced = 'insolvent';
-  for (const s of [...o.sponsors, ...o.offers]) delete (s as Sponsor & { shady?: boolean }).shady;
-  const fold = (lines: Record<string, number | undefined>, from: string[]) => {
-    for (const k of from) {
-      if (lines[k] === undefined) continue;
-      lines.other = (lines.other ?? 0) + lines[k]!;
-      delete lines[k];
-    }
-  };
-  for (const row of [o, ...o.history]) {
-    fold(row.rev as Record<string, number | undefined>, ['dark']);
-    fold(row.cost as Record<string, number | undefined>, ['fines', 'offbook']);
-    delete (row as { heat?: number }).heat;
-  }
-  o.recent = o.recent?.filter((id) => !RETIRED_EVENTS.has(id));
-  o.pending = o.pending?.filter((id) => !RETIRED_EVENTS.has(id));
-  l.events = l.events.filter((e) => !RETIRED_EVENTS.has(e.defId));
-}
-
 /** Turn a coach-mode league into owner mode for the user's team. */
 export function startOwner(l: League, teamId = l.userTeamId): void {
   l.mode = 'owner';
@@ -143,6 +99,8 @@ export function newOwner(l: League, teamId: TeamId): OwnerState {
     gates: [],
     history: [],
     log: [],
+    recent: [],
+    pending: [],
   };
   // The previous owner's deals: every slot filled, with a year or few left.
   const rng = new Rng(l.seed).fork('owner-start', teamId);
@@ -391,7 +349,6 @@ function applyGate(l: League, o: OwnerState, g: Game, rng: Rng) {
 export function queueOwnerEvent(l: League, id: string) {
   const o = l.owner;
   if (!o) return;
-  o.pending ??= [];
   if (!o.pending.includes(id)) o.pending.push(id);
 }
 

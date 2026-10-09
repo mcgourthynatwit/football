@@ -27,7 +27,7 @@ function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: S
   let form = rng.normal(0, sd);
   if (playoff) form += (p.traits.clutch - 50) * FB.sim.clutchPlayoffScale;
   form += gameForm(league, p); // the mode's game-day form (career: his health and happiness)
-  if (league.staff) form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
+  form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
   const r: Ratings = { ...p.ratings };
   for (const a of ATTRS) r[a] = clamp(r[a] + form, 1, 110);
   return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: p.pos, r, t: p.traits };
@@ -69,13 +69,13 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
   }
   let boost = league.weekBoosts[team.id] ?? 0;
   if (opts.isUser) boost += (league.coach.chemistry - 50) * FB.sim.chemistryScale;
-  const coaching = league.staff ? simCoaching(league, team.id) : undefined;
+  const coaching = simCoaching(league, team.id);
   return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(team.plan), g, boost, coaching };
 }
 
 // Per-game copy so in-game adjustments never touch the saved league.
 function copyPlan(p: Team['plan']): Team['plan'] {
-  return { ...p, concepts: { ...p.concepts }, runMix: { ...p.runMix }, featured: p.featured ? [...p.featured] : undefined };
+  return { ...p, concepts: { ...p.concepts }, runMix: { ...p.runMix }, featured: [...p.featured] };
 }
 
 export function gameWeather(rng: Rng, team: Team, week: number): Weather {

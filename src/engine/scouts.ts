@@ -23,15 +23,15 @@ export const scoutGroup = (sport: Sport, pos: Pos): string | null => sport.scout
 const BIASES: ScoutBias[] = ['athletes', 'polish', 'upside', 'smallSchool', 'harsh'];
 
 export function scoutById(l: League, id: number): Scout | undefined {
-  return l.scouts?.find((s) => s.id === id);
+  return l.scouts.find((s) => s.id === id);
 }
 
 export function teamScouts(l: League, teamId = l.userTeamId): Scout[] {
-  return (l.scouts ?? []).filter((s) => s.teamId === teamId);
+  return l.scouts.filter((s) => s.teamId === teamId);
 }
 
 export function scoutMarket(l: League): Scout[] {
-  return (l.scouts ?? []).filter((s) => s.teamId === null);
+  return l.scouts.filter((s) => s.teamId === null);
 }
 
 /** What the league thinks of a scout: his skill through a stable veil of noise. */
@@ -58,7 +58,7 @@ export function lookQuality(sport: Sport, s: Scout, p: Player): number {
   return (lo + (hi - lo) * t) * (s.specialty && s.specialty === scoutGroup(sport, p.pos) ? S.specialtyMult : 1);
 }
 
-/** Scouting points on a player, weighted by who looked. Points with no scout attached (events, older saves) count as plain looks. */
+/** Scouting points on a player, weighted by who looked. Points with no scout attached (events) count as plain looks. */
 export function weightedLooks(l: League, p: Player): number {
   const sp = sportOf(l);
   let total = 0;
@@ -119,7 +119,7 @@ export function pickScout(l: League, p: Player): Scout | null {
 function newScout(l: League, rng: Rng, teamId: TeamId | null): Scout {
   const { first, last } = randomName(rng);
   const s: Scout = {
-    id: asScoutId(l.nextScoutId!++),
+    id: asScoutId(l.nextScoutId++),
     first,
     last,
     age: rng.int(S.ages[0], S.ages[1]),
@@ -138,22 +138,18 @@ function newScout(l: League, rng: Rng, teamId: TeamId | null): Scout {
 export function applyStaffClubScouts(l: League, teamId: TeamId): void {
   if (teamId < 0 || teamScouts(l, teamId).length) return;
   const rng = new Rng(l.seed).fork('scouts-club', teamId, l.season);
-  for (let i = 0; i < S.start; i++) l.scouts!.push(newScout(l, rng.fork(i), teamId));
+  for (let i = 0; i < S.start; i++) l.scouts.push(newScout(l, rng.fork(i), teamId));
 }
 
-/** New league year (or first load): unsigned scouts leave the market and a fresh group arrives. */
+/** New league year: unsigned scouts leave the market and a fresh group arrives. */
 export function applyRefreshScoutMarket(l: League): void {
-  l.scouts = (l.scouts ?? []).filter((s) => s.teamId !== null);
+  l.scouts = l.scouts.filter((s) => s.teamId !== null);
   const rng = new Rng(l.seed).fork('scout-market', l.season);
   for (let i = 0; i < S.pool; i++) l.scouts.push(newScout(l, rng.fork(i), null));
 }
 
-/** Older saves and new leagues: give the user's club its scouts and open the market. */
-export function ensureScouts(l: League): void {
-  if (l.scouts && l.nextScoutId) return;
-  l.scouts = [];
-  l.nextScoutId = 1;
-  l.scoutRecords ??= [];
+/** The user takes a club: its scouts come with it, and the scout market opens. */
+export function openScouting(l: League): void {
   applyStaffClubScouts(l, l.userTeamId);
   applyRefreshScoutMarket(l);
 }
@@ -165,7 +161,7 @@ export function scoutPayroll(l: League, teamId: TeamId): number {
 
 /** New league year: deals run down; expiring scouts leave. Returns their names for the news. */
 export function applyScoutYear(l: League): string[] {
-  if (!l.scouts) return [];
+  if (!l.scouts.length) return []; // no scouting department until the user takes a club
   const left: string[] = [];
   for (const s of l.scouts) {
     if (s.teamId === null || s.teamId === SCOUT_GONE) continue;

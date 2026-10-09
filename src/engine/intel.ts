@@ -21,30 +21,3 @@ export const intelOf = (l: League, playerId: PlayerId): Readonly<Intel> => l.use
 
 /** The user's intel on a player, for writing (created on first use). */
 export const intelFor = (l: League, playerId: PlayerId): Intel => (l.user.intel[playerId] ??= { points: 0, revealed: {} });
-
-type LegacyIntel = {
-  userScout?: number;
-  looks?: Record<number, number>;
-  workout?: boolean;
-  medical?: boolean;
-  interviewed?: boolean;
-  userRevealed?: Intel['revealed'];
-  tag?: string;
-};
-
-/** Saves from before `League.user`: lift each player's intel fields onto the league. Removed with save compat in R4. */
-export function upgradeIntel(l: League): void {
-  if (l.user) return;
-  l.user = { intel: {} };
-  for (const id in l.players) {
-    const p = l.players[id] as unknown as LegacyIntel;
-    const it: Intel = { points: p.userScout ?? 0, revealed: p.userRevealed ?? {} };
-    if (p.looks) it.looks = p.looks;
-    if (p.workout) it.workout = p.workout;
-    if (p.medical) it.medical = p.medical;
-    if (p.interviewed) it.interviewed = p.interviewed;
-    if (p.tag !== undefined) it.tag = p.tag;
-    if (it.points || it.looks || it.workout || it.medical || it.interviewed || it.tag !== undefined || Object.keys(it.revealed).length) l.user.intel[Number(id)] = it;
-    for (const k of ['userScout', 'looks', 'workout', 'medical', 'interviewed', 'userRevealed', 'tag'] as const) delete p[k];
-  }
-}

@@ -11,7 +11,7 @@ import { buildSimTeam } from '../../sports/football/match/build';
 import { GameSim } from '../../sports/football/match/game';
 import { NO_USER, type League, type Player } from '../types';
 import { STAFF_ROLES } from '../../sports/football/keys';
-import { advanceStaffYear, ensureStaff, generateStaff } from './carousel';
+import { advanceStaffYear, generateStaff } from './carousel';
 import { COACH_ARCHETYPES, DEF_SCHEMES, OFF_SCHEMES } from '../../sports/football/staff-defs';
 import {
   applyFire,
@@ -87,17 +87,6 @@ describe('coaching staff generation', () => {
     }
     expect(legendary / top).toBeGreaterThan(0.005);
     expect(legendary / top).toBeLessThan(0.08);
-  });
-
-  it('backfills older saves the same way a new league is staffed', () => {
-    const l = fresh('staff-backfill');
-    const want = JSON.stringify(l.staff);
-    delete l.staff;
-    l.nextStaffId = 1;
-    for (const t of l.teams) delete t.staff;
-    expect(ensureStaff(l)).toBe(true);
-    expect(JSON.stringify(l.staff)).toEqual(want);
-    expect(ensureStaff(l)).toBe(false);
   });
 
   it('every scheme has fits, and every fit names a real player archetype', () => {
@@ -239,7 +228,7 @@ describe('the coaching carousel', () => {
     for (let year = 0; year < 4; year++) {
       for (const t of l.teams) {
         const w = rng.int(1, 16);
-        t.history.push({ season: l.season, w, l: 17 - w, t: 0, result: 'Missed playoffs' });
+        t.history.push({ season: l.season, w, l: 17 - w, t: 0, result: 'Missed playoffs', pf: 0, pa: 0 });
       }
       advanceStaffYear(l);
       l.season++;
@@ -264,7 +253,7 @@ describe('the coaching carousel', () => {
     const run = () => {
       const l = fresh('staff-carousel-det');
       l.userTeamId = NO_USER;
-      for (const t of l.teams) t.history.push({ season: l.season, w: t.id % 17, l: 17 - (t.id % 17), t: 0, result: '' });
+      for (const t of l.teams) t.history.push({ season: l.season, w: t.id % 17, l: 17 - (t.id % 17), t: 0, result: '', pf: 0, pa: 0 });
       advanceStaffYear(l);
       return JSON.stringify(l.staff);
     };

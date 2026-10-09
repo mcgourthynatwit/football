@@ -185,7 +185,7 @@ export function PlayGame() {
         </Card>
 
         {sim.pending ? (
-          <MomentCard key={`${sim.moments.length}|${sim.pending.kind}|${sim.clock}`} d={sim.pending} timer={l.career!.timer !== false} onPick={choose} />
+          <MomentCard key={`${sim.moments.length}|${sim.pending.kind}|${sim.clock}`} d={sim.pending} timer={l.career!.timer} onPick={choose} />
         ) : (
           <Card>
             <p className="text-[13px] text-muted">

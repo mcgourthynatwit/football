@@ -51,8 +51,8 @@ export function FinalStandings({ l, season, onTeam, highlight }: { l: League; se
                     <td className="num">
                       {r.w}-{r.l}-{r.t}
                     </td>
-                    <td className="num text-muted">{r.pf ?? '—'}</td>
-                    <td className="num text-muted">{r.pa ?? '—'}</td>
+                    <td className="num text-muted">{r.pf}</td>
+                    <td className="num text-muted">{r.pa}</td>
                     <td className={cx('truncate', r.result === 'Champion' ? 'font-medium text-warn' : r.result === 'Missed playoffs' ? 'text-faint' : 'text-muted')}>{r.result}</td>
                   </tr>
                 ))}
@@ -66,7 +66,7 @@ export function FinalStandings({ l, season, onTeam, highlight }: { l: League; se
 }
 
 export function PlayoffResults({ l, h, onTeam }: { l: League; h: SeasonHistory } & Nav) {
-  const games = h.playoffs ?? [];
+  const games = h.playoffs;
   const champ = l.teams[h.champion]!;
   const runner = l.teams[h.runnerUp]!;
   const final = games.find((g) => g.round === 4);

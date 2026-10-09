@@ -44,7 +44,7 @@ describe('player career', () => {
   it('a created rookie joins a team on a rookie deal, and every front office goes to the AI', () => {
     const l = rookieLeague();
     const p = careerPlayer(l)!;
-    expect(l.mode).toBe('player');
+    expect(l.mode).toBe('career');
     expect(l.userTeamId).toBe(NO_USER);
     expect(p.teamId).not.toBeNull();
     expect(p.contract?.rookie).toBe(true);

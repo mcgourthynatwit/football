@@ -207,7 +207,7 @@ export function GamePlanPage() {
             />
             <div className="mt-3">
               <Switch
-                checked={l.settings.playCalls !== false}
+                checked={l.settings.playCalls}
                 onChange={(v) => act((lg) => (lg.settings.playCalls = v), { inGame: true })}
                 label="Call plays on key downs"
                 description="3rd and 4th downs, red zone and the two-minute drill, on both sides of the ball."
@@ -240,13 +240,13 @@ const FOCAL_SLOTS = [
 ] as const;
 
 function FocalPoints({ l, team, set }: { l: League; team: Team; set: (fn: (p: GamePlan) => void) => void }) {
-  const featured = team.plan.featured ?? [];
+  const featured = team.plan.featured;
   const max = FB.sim.featured.maxPlayers;
   const slotIds: PlayerId[] = FOCAL_SLOTS.flatMap(([pos, n]) => team.depth[pos].slice(0, n));
   const ids = [...slotIds, ...featured.filter((id) => !slotIds.includes(id))];
   const toggle = (id: PlayerId) =>
     set((p) => {
-      const cur = p.featured ?? [];
+      const cur = p.featured;
       p.featured = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
     });
   return (

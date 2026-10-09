@@ -13,7 +13,7 @@ function fitNotes(p: Player, f: PositionFit): string[] {
   if (w >= 3) out.push(`Adds ~${w} lbs: stronger, a step slower`);
   else if (w <= -3) out.push(`Sheds ~${-w} lbs: quicker, less power`);
   if (f.conv.undersized > 0.05) out.push('Still undersized there; contact skills suffer');
-  out.push(f.conv.learnCost ? `Learning curve: ${f.conv.learnCost} awareness` : p.learned?.includes(f.to) ? `Has played ${f.to} before` : 'No learning curve');
+  out.push(f.conv.learnCost ? `Learning curve: ${f.conv.learnCost} awareness` : p.learned.includes(f.to) ? `Has played ${f.to} before` : 'No learning curve');
   return out;
 }
 

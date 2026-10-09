@@ -86,7 +86,6 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
 export function generateStaff(l: League) {
   const rng = new Rng(l.seed).fork('staff-gen');
   l.staff = {};
-  l.nextStaffId = l.nextStaffId ?? 1;
   const st = ST(l);
   for (const t of l.teams) {
     t.staff = {};
@@ -116,16 +115,8 @@ function poolTier(rng: Rng): CoachTier {
   return rng.chance(S.tierWeights.elite * 0.6) ? 'elite' : 'pro';
 }
 
-/** Older saves have no coaches: staff them the same way a new league would. */
-export function ensureStaff(l: League): boolean {
-  if (l.staff && l.teams.every((t) => t.staff)) return false;
-  generateStaff(l);
-  return true;
-}
-
 /** Season-end: write each coach's line (team record by role). Called once the final standings are in. */
 export function recordStaffSeason(l: League) {
-  if (!l.staff) return;
   for (const t of l.teams) {
     const h = t.history.find((x) => x.season === l.season);
     if (!h) continue;
@@ -156,7 +147,6 @@ function tenure(s: Staffer, season: number): number {
  * coordinator and assistant hires, then top the pool back up.
  */
 export function advanceStaffYear(l: League) {
-  if (!l.staff) return;
   const rng = new Rng(l.seed).fork('staff-year', l.season);
   const season = l.season;
   const user = l.userTeamId;
@@ -246,7 +236,7 @@ function retireCoach(l: League, s: Staffer) {
   }
   s.teamId = null;
   s.retired = true;
-  delete l.staff![s.id];
+  delete l.staff[s.id];
 }
 
 function topUpPool(l: League, rng: Rng) {
@@ -260,7 +250,7 @@ function topUpPool(l: League, rng: Rng) {
 function addPoolCoach(l: League, rng: Rng, role: StaffRole): Staffer {
   const s = createStaffer(l, rng, role, { teamId: null, young: true, tier: roleGroup(ST(l), role) === 'assistant' ? undefined : poolTier(rng.fork('tier')) });
   s.since = l.season;
-  l.staff![s.id] = s;
+  l.staff[s.id] = s;
   return s;
 }
 
@@ -342,7 +332,7 @@ export function schemeRosterFit(l: League, t: Team, schemeId: string | undefined
 
 /** Before the season opens, any chair the user left empty gets the staff's pick (the best affordable free agent). */
 export function fillUserVacancies(l: League) {
-  if (l.userTeamId === NO_USER || !l.staff) return;
+  if (l.userTeamId === NO_USER) return;
   const t = l.teams[l.userTeamId];
   if (!t) return;
   for (const role of vacancies(l, t.id)) {

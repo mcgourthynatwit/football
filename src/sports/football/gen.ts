@@ -134,11 +134,14 @@ export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, targe
     injury: null,
     suspension: 0,
     morale: Math.round(clamp(rng.normal(65, 12), 20, 95)),
+    moodLog: [],
+    moodMemory: 0,
     experience: opts.experience ?? Math.max(0, age - 22),
     yearsWithTeam: 0,
     draft: null,
     stats: {},
     awards: [],
+    learned: [],
   };
 }
 

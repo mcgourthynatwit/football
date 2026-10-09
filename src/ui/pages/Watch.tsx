@@ -49,7 +49,7 @@ export function Watch() {
         simRef.current = createSim(l, g, {
           interactive: l.settings.coachMoments,
           recordLog: true,
-          playCalls: l.settings.playCalls !== false,
+          playCalls: l.settings.playCalls,
         });
         simRef.current.linePrior = lineRef.current.homeMargin;
       }

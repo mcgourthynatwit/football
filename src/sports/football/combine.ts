@@ -26,7 +26,7 @@ export const DRILLS: DrillDef[] = [
   { key: 'hand', label: 'Hand size', short: 'Hand', lowerBetter: false, athletic: false },
 ];
 
-/** The measured value, or undefined before the combine (or for older saves without the drill). */
+/** The measured value, or undefined before the combine. */
 export function drillValue(p: Player, key: DrillKey): number | undefined {
   if (!p.measured) return undefined;
   switch (key) {
@@ -37,7 +37,7 @@ export function drillValue(p: Player, key: DrillKey): number | undefined {
     case 'bench':
       return p.bench;
     default:
-      return p.drills?.[key];
+      return p.drills[key];
   }
 }
 

@@ -195,7 +195,6 @@ function chemistryDriver(l: League, p: Player): MoodDriver | null {
 }
 
 function coachDriver(l: League, p: Player): MoodDriver | null {
-  if (!l.staff) return null;
   const delta = hcMorale(l, p.teamId!);
   if (Math.abs(delta) < 1) return null;
   const hc = staffOf(l, p.teamId!, sportOf(l).staff.head);
@@ -216,7 +215,6 @@ function coachDriver(l: League, p: Player): MoodDriver | null {
 }
 
 function schemeDriver(l: League, p: Player): MoodDriver | null {
-  if (!l.staff) return null;
   const fit = playerFit(l, p);
   if (fit === 0) return null;
   const scheme = schemeFor(l, p.teamId, p.pos);
@@ -313,9 +311,9 @@ export function moodHalfLifeWeeks(): number {
 export function moodReport(l: League, p: Player): MoodReport {
   const drivers = structuralDrivers(l, p);
   const target = moraleTarget(l, p, drivers);
-  const memory = p.moodMemory ?? 0;
+  const memory = p.moodMemory;
   if (Math.abs(memory) >= M.noteMin) {
-    const recent = (p.moodLog ?? []).filter((n) => Math.sign(n.delta) === Math.sign(memory)).slice(0, 2);
+    const recent = p.moodLog.filter((n) => Math.sign(n.delta) === Math.sign(memory)).slice(0, 2);
     const because = recent.length ? ` Mostly: ${recent.map((n) => n.why).join('; ')}.` : '';
     drivers.push(
       memory < 0
@@ -379,9 +377,9 @@ export function applyMoraleChange(l: League, p: Player, delta: number, why: stri
 /** Record a morale change that already happened as a lingering, fading memory. */
 export function rememberMorale(l: League, p: Player, delta: number, why: string) {
   if (delta === 0) return;
-  p.moodMemory = (p.moodMemory ?? 0) + delta;
+  p.moodMemory += delta;
   if (Math.abs(delta) < M.noteMin) return;
-  p.moodLog = [{ season: l.season, week: l.week, delta: Math.round(delta), why }, ...(p.moodLog ?? [])].slice(0, M.logSize);
+  p.moodLog = [{ season: l.season, week: l.week, delta: Math.round(delta), why }, ...p.moodLog].slice(0, M.logSize);
 }
 
 /** Weekly: morale drifts toward its drivers' target plus fading memories of recent events. */
@@ -390,10 +388,10 @@ export function advanceMorale(l: League) {
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'active' || p.teamId === null) continue;
-    const memory = p.moodMemory ?? 0;
+    const memory = p.moodMemory;
     const goal = clamp(moraleTarget(l, p, structuralDrivers(l, p, memo)) + memory, 0, 100);
     p.morale = clamp(p.morale + (goal - p.morale) * M.driftPerWeek, 0, 100);
-    if (memory !== 0) p.moodMemory = Math.abs(memory) < 0.5 ? undefined : memory * (1 - M.driftPerWeek);
+    if (memory !== 0) p.moodMemory = Math.abs(memory) < 0.5 ? 0 : memory * (1 - M.driftPerWeek);
   }
 }
 
@@ -404,6 +402,6 @@ export function settleMorale(l: League) {
     const p = l.players[id]!;
     if (p.status !== 'active' || p.teamId === null) continue;
     p.morale = moraleTarget(l, p, structuralDrivers(l, p, memo));
-    p.moodMemory = undefined;
+    p.moodMemory = 0;
   }
 }

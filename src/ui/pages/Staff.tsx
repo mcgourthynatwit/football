@@ -21,7 +21,7 @@ import {
   staffRankings,
   teamSchemes,
 } from '../../engine/staff/staff';
-import { applyUserCoach, applyUserSchemes, buildLeft, buildProblem, canChangeSchemes, defaultBuild, isCoachMode, userCoach, type CoachBuild } from '../../engine/staff/user-coach';
+import { applyUserSchemes, canChangeSchemes, userCoach, type CoachBuild } from '../../engine/staff/user-coach';
 import type { League, Player, Staffer, StaffRole } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { CoachBuilder } from '../components/CoachBuilder';
@@ -52,7 +52,6 @@ export function StaffPage() {
         actions={me && <SystemsButton l={l} me={me} />}
       />
       <div className="flex flex-col gap-4">
-        {isCoachMode(l) && !me && <TakeOverCard l={l} />}
         <StaffTable l={l} tid={l.userTeamId} editable />
         <SchemeFitCard l={l} tid={l.userTeamId} />
         <PoolCard l={l} />
@@ -82,7 +81,7 @@ export function StaffTable({ l, tid, editable }: { l: League; tid: TeamId; edita
   const [pending, setPending] = useState<Pending | null>(null);
   const budget = staffBudget(l);
   const pay = staffPayroll(l, tid);
-  const dead = l.teams[tid]?.staffDead ?? 0;
+  const dead = l.teams[tid]!.staffDead;
   const rank = useDerived(() => staffRankings(l).find((r) => r.teamId === tid)!, [tid]);
   const run = (fn: (lg: League) => string | null | void) => {
     const err = act((lg) => fn(lg));
@@ -710,49 +709,5 @@ function SystemsButton({ l, me }: { l: League; me: Staffer }) {
         </Modal>
       )}
     </>
-  );
-}
-
-/** Coach-mode saves from before the user was the head coach: build the coach and take over the chair. */
-function TakeOverCard({ l }: { l: League }) {
-  const act = useStore((s) => s.act);
-  const notify = useStore((s) => s.notify);
-  const [open, setOpen] = useState(false);
-  const [build, setBuild] = useState<CoachBuild>(() => defaultBuild(STAFF));
-  const problem = buildProblem(STAFF, build);
-  const hc = staffOf(l, l.userTeamId, 'hc');
-  return (
-    <Card title="You're the head coach now">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-[13px] text-muted">
-          As head coach and GM you build your own coach: skills from a pool of points, an archetype, and the offense and defense you install.
-          {hc && ` ${staffName(hc)} steps aside; the owner covers what's left on his deal.`}
-        </p>
-        <Button variant="primary" onClick={() => setOpen(true)}>
-          Build your coach
-        </Button>
-      </div>
-      {open && (
-        <Modal title="Build your head coach" width="max-w-5xl" onClose={() => setOpen(false)}>
-          <CoachBuilder l={l} teamId={l.userTeamId} value={build} onChange={setBuild} />
-          <div className="mt-4 flex items-center justify-end gap-2">
-            {buildLeft(STAFF, build) > 0 && <span className="mr-auto text-[13px] text-warn">{buildLeft(STAFF, build)} points unspent</span>}
-            <Button onClick={() => setOpen(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              disabled={!!problem}
-              title={problem ?? undefined}
-              onClick={() => {
-                const err = act((lg) => applyUserCoach(lg, build));
-                if (typeof err === 'string') notify(err);
-                setOpen(false);
-              }}
-            >
-              Take over
-            </Button>
-          </div>
-        </Modal>
-      )}
-    </Card>
   );
 }

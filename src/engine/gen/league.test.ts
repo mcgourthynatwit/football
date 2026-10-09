@@ -129,7 +129,7 @@ describe('generation tuning', () => {
     const pot = (lg: League) => mean(prospects(lg).map((p) => p.potential));
     const base = gen({});
     const loaded = gen({ draftStrength: 6 });
-    expect(base.settings.draftStrength).toBeUndefined();
+    expect(base.settings.draftStrength).toBe(0);
     expect(loaded.settings.draftStrength).toBe(6);
     expect(pot(loaded)).toBeGreaterThan(pot(base) + 4);
     expect(pot(gen({ draftStrength: -3 }))).toBeLessThan(pot(base) - 2);

@@ -5,7 +5,7 @@ import { Rng } from './core/rng';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { createPlayer } from '../sports/football/gen';
-import { ensureMakeup, injuryWeeksFor, mentorGrowth, perceivedDev, personas } from './makeup';
+import { injuryWeeksFor, mentorGrowth, perceivedDev, personas } from './makeup';
 import { progressPlayer } from './offseason/progression';
 import { playerGrade } from './ratings';
 import { MAKEUP_TRAITS, type League, type Player } from './types';
@@ -44,20 +44,6 @@ describe('makeup and development curves', () => {
     const mean = lead.reduce((s, x) => s + x, 0) / lead.length;
     expect(Math.abs(mean - CONFIG.makeup.traitMean.leadership)).toBeLessThan(2);
     expect(new Set(pa.map((p) => p.dev.peak)).size).toBeGreaterThanOrEqual(5);
-  });
-
-  it('are backfilled into older saves', () => {
-    const lg = league('backfill');
-    const p = Object.values(lg.players)[0]!;
-    const before = { ...p.traits };
-    const loose = p as unknown as { traits: Record<string, number | undefined>; dev?: unknown };
-    for (const k of MAKEUP_TRAITS) delete loose.traits[k];
-    delete loose.dev;
-    expect(ensureMakeup(lg)).toBe(true);
-    expect(p.dev).toBeDefined();
-    for (const k of MAKEUP_TRAITS) expect(p.traits[k]).toBeGreaterThan(0);
-    expect(p.traits.workEthic).toBe(before.workEthic); // core traits untouched
-    expect(ensureMakeup(lg)).toBe(false);
   });
 
   it('bend development: fast growers grow more, early decliners fall faster', () => {

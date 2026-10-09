@@ -49,7 +49,7 @@ export function retainedSalary(league: League, a: Asset): number {
   if (a.kind !== 'player' || !a.retain) return 0;
   const c = league.players[a.id]?.contract;
   if (!c || c.yearsLeft <= 0) return 0;
-  return Math.round(Math.max(0, c.salary - (c.baseCut ?? 0)) * Math.min(1, Math.max(0, a.retain)));
+  return Math.round(Math.max(0, c.salary - c.baseCut) * Math.min(1, Math.max(0, a.retain)));
 }
 
 export function pickSlotValue(overall: number): number {
@@ -93,7 +93,7 @@ export function playerValue(league: League, valuer: TeamId, p: Player, incoming:
   // Contract surplus over the next few years.
   if (p.contract) {
     const yrs = Math.min(T.surplusYears, p.contract.yearsLeft);
-    const hit = incoming ? p.contract.salary - (p.contract.baseCut ?? 0) : capHit(p.contract);
+    const hit = incoming ? p.contract.salary - p.contract.baseCut : capHit(p.contract);
     v += (marketValue(sportOf(league), eff, p.pos, p.age) - hit) * yrs * T.contractK;
     // Salary the old team keeps is one season of cap relief, valued like any other surplus.
     if (incoming) v += retained * T.contractK;
@@ -170,7 +170,7 @@ function capDelta(league: League, out: Asset[], inn: Asset[]): number {
   for (const a of inn)
     if (a.kind === 'player') {
       const c = league.players[a.id]!.contract;
-      if (c) d -= c.salary - (c.baseCut ?? 0) - retainedSalary(league, a);
+      if (c) d -= c.salary - c.baseCut - retainedSalary(league, a);
     }
   return d;
 }
@@ -204,7 +204,7 @@ export function tradeCapImpact(league: League, teamId: TeamId, out: Asset[], inn
   for (const a of inn) {
     const c = a.kind === 'player' ? league.players[a.id]!.contract : null;
     if (!c) continue;
-    taken += c.salary - (c.baseCut ?? 0) - retainedSalary(league, a);
+    taken += c.salary - c.baseCut - retainedSalary(league, a);
     if (c.yearsLeft >= 2) nextYear -= c.salary;
   }
   return { before, after: before + capDelta(league, out, inn), sent, dead, retained, taken, nextYear };
@@ -273,7 +273,7 @@ export function rosterLimit(league: League): number {
 
 export function executeTrade(league: League, teamA: TeamId, teamB: TeamId, aGives: Asset[], bGives: Asset[]) {
   // Snapshot before anything moves: retention and cap hits read the pre-trade contracts.
-  (league.trades ??= []).push({
+  league.trades.push({
     season: league.season,
     phase: league.phase,
     week: league.week,
@@ -307,7 +307,7 @@ function moveAsset(league: League, a: Asset, to: TeamId) {
     const retained = retainedSalary(league, a);
     if (retained > 0 && p.teamId !== null && p.contract) {
       league.teams[p.teamId]!.deadCap += retained;
-      p.contract.baseCut = (p.contract.baseCut ?? 0) + retained; // cleared at the rollover like a restructure's
+      p.contract.baseCut += retained; // cleared at the rollover like a restructure's
     }
     transferPlayer(league, p, to);
   }

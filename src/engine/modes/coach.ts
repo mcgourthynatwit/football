@@ -115,7 +115,7 @@ export function jobOffers(l: League): TeamId[] {
 export function startJob(l: League, teamId: TeamId, takeOver: () => void, text: string) {
   moveUserCoach(l, l.userTeamId, teamId);
   l.userTeamId = teamId;
-  if (l.scouts) applyStaffClubScouts(l, teamId);
+  applyStaffClubScouts(l, teamId);
   takeOver();
   const J = O.newJob;
   l.coach.trust = J.trust;

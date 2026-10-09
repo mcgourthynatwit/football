@@ -105,7 +105,7 @@ export function createCareerSim(l: League, g: Game): GameSim {
   const p = careerPlayer(l)!;
   const c = l.career!;
   const sim = createSim(l, g, { interactive: false, recordLog: true });
-  sim.focus = { playerId: p.id, read: readFor(l, g), level: c.level ?? 'key', side: g.home === p.teamId ? 0 : 1 };
+  sim.focus = { playerId: p.id, read: readFor(l, g), level: c.level, side: g.home === p.teamId ? 0 : 1 };
   return sim;
 }
 

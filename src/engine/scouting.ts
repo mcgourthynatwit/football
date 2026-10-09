@@ -14,12 +14,8 @@ import type { ScoutId, TeamId } from './ids';
 
 const S = CONFIG.scouting;
 
-export function autoScoutSettings(league: League): AutoScoutSettings {
-  return { ...S.defaults, ...league.settings.autoScout };
-}
-
 export function setAutoScout(league: League, patch: Partial<AutoScoutSettings>): void {
-  league.settings.autoScout = { ...autoScoutSettings(league), ...patch };
+  league.settings.autoScout = { ...league.settings.autoScout, ...patch };
 }
 
 /** Spend points on a player. The look goes to `scoutId` if given, else to the best-placed scout (a specialist, or a cross-check). */
@@ -118,7 +114,6 @@ export function applyExtendScout(l: League, id: number): string | null {
 
 /** After the draft (before any development): each scout's read on every drafted player he looked at enough, for his track record. */
 export function applyRecordScoutReads(l: League, season: number): void {
-  l.scoutRecords ??= [];
   if (l.scoutRecords.some((r) => r.season === season)) return;
   for (const p of Object.values(l.players)) {
     const looks = intelOf(l, p.id).looks;
@@ -142,7 +137,7 @@ export interface TrackRow {
 /** A scout's drafted players: what he said on draft day next to what we see now. */
 export function scoutTrackRecord(l: League, scoutId: ScoutId): TrackRow[] {
   const out: TrackRow[] = [];
-  for (const rec of l.scoutRecords ?? []) {
+  for (const rec of l.scoutRecords) {
     if (rec.scoutId !== scoutId) continue;
     const p = l.players[rec.playerId];
     if (!p || !p.draft) continue;
@@ -157,7 +152,7 @@ export function scoutTrackRecord(l: League, scoutId: ScoutId): TrackRow[] {
  */
 export function scoutLean(l: League, scoutId: ScoutId, minSeasons: number = CONFIG.scouts.leanSeasons, minPlayers: number = CONFIG.scouts.leanPlayers): { n: number; lean: number } | null {
   const gaps = new Map<number, number[]>();
-  for (const rec of l.scoutRecords ?? []) {
+  for (const rec of l.scoutRecords) {
     const p = l.players[rec.playerId];
     if (!p || !p.draft || p.experience < minSeasons) continue;
     const g = perceivedOverall(l, l.userTeamId, p).mean - rec.ovr;
@@ -255,7 +250,7 @@ export interface AutoScoutResult {
 
 /** Spend the user's points above the reserve on the current draft class. Deterministic; no RNG. */
 export function applyAutoScout(league: League): AutoScoutResult {
-  const cfg = autoScoutSettings(league);
+  const cfg = league.settings.autoScout;
   const res: AutoScoutResult = { points: 0, prospects: 0, interviews: 0 };
   let budget = league.scoutPoints - cfg.reserve;
   if (budget <= 0) return res;

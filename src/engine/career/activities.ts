@@ -50,7 +50,7 @@ export function applyTraining(l: League, p: Player, attrs: readonly Attr[], scal
   const c = l.career!;
   const sp = sportOf(l);
   const room = Math.max(0, p.potential + T.ceilingOverPot - posOverall(sp, p.ratings, p.pos));
-  const coaching = l.staff ? trainingMult(l, p) : 1;
+  const coaching = trainingMult(l, p);
   const base = T.rate * Math.pow(room / 10, T.roomExp) * scale * coaching * (c.owned.includes('gym') ? T.gymMult : 1);
   let total = 0;
   for (const a of attrs) {

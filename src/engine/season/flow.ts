@@ -20,7 +20,7 @@ import { progressPlayer, retire, retirementChance } from '../offseason/progressi
 import { clearPerceptionCache, perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
 import { activeRosterCount, rosterChanged, teamPlayers } from '../roster';
-import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
+import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
 import { rulesOf, sportOf, type MatchResult, type Sport } from '../sport';
 import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
@@ -170,7 +170,7 @@ const REGULAR_WEEK: readonly TickHandler[] = [
     run(l) {
       if (!hasUser(l)) return;
       l.scoutPoints = Math.max(0, l.scoutPoints + L.scoutPointsPerWeek + facilityScoutPoints(l));
-      if (autoScoutSettings(l).enabled) applyAutoScout(l);
+      if (l.settings.autoScout.enabled) applyAutoScout(l);
     },
   },
   { id: 'injury-signings', order: 20, run: (l) => applyInjurySignings(l).forEach((h) => news(l, h, 'transaction', 'sign')) },
@@ -422,7 +422,7 @@ export function updateTeamModes(l: League) {
 
 /** The user skipped draft prep: let the staff spend what's left before it picks for them. */
 export function autoScoutBeforeDraft(l: League) {
-  if (!hasUser(l) || !autoScoutSettings(l).enabled) return;
+  if (!hasUser(l) || !l.settings.autoScout.enabled) return;
   const r = applyAutoScout(l);
   if (r.points > 0)
     news(l, `Your scouts spent ${r.points} points on ${r.prospects} prospects before the draft${r.interviews ? ` (${r.interviews} interviews)` : ''}.`, 'league', 'search');
@@ -465,7 +465,7 @@ function rollPicks(l: League) {
 function generateNextClass(l: League) {
   const rng = rngFor(l, 'preseason', l.season);
   const sp = sportOf(l);
-  const cls = sp.gen.draftClass(sp, rng.fork('class'), l.nextPlayerId, l.settings.draftStrength ?? 0);
+  const cls = sp.gen.draftClass(sp, rng.fork('class'), l.nextPlayerId, l.settings.draftStrength);
   for (const p of cls) l.players[p.id] = p;
   rosterChanged(l);
   l.nextPlayerId += cls.length;

@@ -26,7 +26,6 @@ import {
   sumLines,
   threatenRelocation,
   upgradeFacility,
-  upgradeOwnerSave,
 } from './owner';
 import { football } from '../../sports/football';
 import { applyFacilityMedical, facilityBaseline, facilityGrowth, facilityLevel } from '../club/facilities';
@@ -146,35 +145,6 @@ describe('owner mode', () => {
     expect(l.owner!.history.at(-1)!.cost.players).toBe(Math.round(l.cap * O.salaryFloor));
   });
 
-  it('older saves lose the off-book schemes: money folds into "other", heat and scheme state go', () => {
-    const l = ownerLeague('legacy');
-    const o = ownerOf(l)!;
-    const legacy = o as unknown as Record<string, unknown>;
-    Object.assign(legacy, { heat: 40, schemes: ['skim'], unlocked: ['intel'], take: { skim: 900 }, strikes: 2, forced: 'banned' });
-    (o.budgets as Record<string, number>).legal = 2;
-    (o.suppliers as Record<string, string>).merch = 'sweatshop';
-    (o.rev as Record<string, number>).dark = 700;
-    o.rev.other = 100;
-    (o.cost as Record<string, number>).fines = 300;
-    (o.cost as Record<string, number>).offbook = 50;
-    o.history.push({ season: 1999, rev: { dark: 10 } as never, cost: { fines: 5 } as never, profit: 5, value: 1, attendance: 1, fans: 50, heat: 12 } as never);
-    (o.sponsors[0] as unknown as Record<string, unknown>).shady = true;
-    l.events.push({ uid: l.nextEventId++, defId: 'ow_probe', title: 't', icon: 'shield', body: '', choices: [], ctx: {} });
-    upgradeOwnerSave(l);
-    for (const f of ['heat', 'schemes', 'unlocked', 'take', 'strikes']) expect(legacy[f]).toBeUndefined();
-    expect(o.forced).toBe('insolvent');
-    expect(o.budgets).not.toHaveProperty('legal');
-    expect(o.suppliers.merch).toBe('discount');
-    expect(o.rev).toEqual(expect.objectContaining({ other: 800 }));
-    expect(o.rev).not.toHaveProperty('dark');
-    expect(o.cost.other).toBe(350);
-    expect(o.history.at(-1)!.rev.other).toBe(10);
-    expect(o.history.at(-1)!.cost.other).toBe(5);
-    expect(o.history.at(-1)).not.toHaveProperty('heat');
-    expect(o.sponsors[0]).not.toHaveProperty('shady');
-    expect(l.events.some((e) => e.defId === 'ow_probe')).toBe(false);
-  });
-
   it('every club has facilities: a stable hidden level around average, higher in big markets', () => {
     const l = testLeague('fac', 'Me', { priorSeason: false });
     const F = CONFIG.facilities;
@@ -262,21 +232,6 @@ describe('owner mode', () => {
     // Same players, same luck: only the facility differs. Top vs bottom should be several overall points.
     expect(gain(5) - gain(2)).toBeGreaterThan(2);
     expect(gain(2) - gain(0)).toBeGreaterThan(1.5);
-  });
-
-  it('older saves get facilities from their old budgets and training complex', () => {
-    const l = ownerLeague('legacy-fac');
-    const o = ownerOf(l)!;
-    const base = facilityBaseline(l, o.teamId, 'medical');
-    delete (o as unknown as Record<string, unknown>).facilities;
-    Object.assign(o.budgets, { medical: 3, facilities: 0, scouting: 1 });
-    (o.stadium as unknown as Record<string, unknown>).complex = true;
-    upgradeOwnerSave(l);
-    expect(o.facilities.medical).toBe(Math.min(CONFIG.facilities.maxLevel, base + 2 + 1));
-    expect(o.facilities.training).toBe(Math.min(CONFIG.facilities.maxLevel, facilityBaseline(l, o.teamId, 'training') + 1));
-    expect(o.facilities.players).toBe(Math.max(0, facilityBaseline(l, o.teamId, 'players') - 1));
-    expect(o.budgets).toEqual({ marketing: 1 });
-    expect(o.stadium).not.toHaveProperty('complex');
   });
 
   it('insolvency forces a sale at season’s end; a bailout keeps the club', () => {

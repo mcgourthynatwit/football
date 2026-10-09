@@ -86,7 +86,7 @@ export function TradeCenter() {
         tabs={[
           { value: 'block', label: 'Trade block', count: blockedPlayers(l).length },
           { value: 'build', label: 'Build a trade' },
-          { value: 'history', label: 'History', count: l.trades?.length ?? 0 },
+          { value: 'history', label: 'History', count: l.trades.length },
         ]}
       />
       <div className="mt-4">
@@ -394,7 +394,7 @@ function RetainPanel({ l, give, onChange }: { l: League; give: Asset[]; onChange
   const rows = give.flatMap((a) => {
     if (a.kind !== 'player') return [];
     const p = l.players[a.id];
-    const base = p?.contract && p.contract.yearsLeft > 0 ? p.contract.salary - (p.contract.baseCut ?? 0) : 0;
+    const base = p?.contract && p.contract.yearsLeft > 0 ? p.contract.salary - p.contract.baseCut : 0;
     return p && base > 0 ? [{ a, p, base }] : [];
   });
   if (!rows.length) return null;
@@ -580,7 +580,7 @@ const PHASE_WHEN: Record<TradeRecord['phase'], string> = {
 
 function TradeHistory({ l }: { l: League }) {
   const [team, setTeam] = useState<TeamId>(asTeamId(-1));
-  const trades = (l.trades ?? []).filter((t) => team < 0 || t.teams.includes(team)).reverse();
+  const trades = l.trades.filter((t) => team < 0 || t.teams.includes(team)).reverse();
   return (
     <Card
       title="Trade history"

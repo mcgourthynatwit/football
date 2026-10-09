@@ -285,7 +285,7 @@ export class GameSim implements MatchSim {
     return arr[Math.min(i, arr.length - 1)] ?? this.dummy(t, pos);
   }
   private isFeatured(t: SimTeam, p: SimPlayer): boolean {
-    return p.id >= 0 && !!t.plan.featured?.includes(p.id);
+    return p.id >= 0 && t.plan.featured.includes(p.id);
   }
   /** Defenses roll coverage toward a focal player the more the offense feeds them this game. */
   private keyPenalty(p: SimPlayer): number {

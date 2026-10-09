@@ -20,7 +20,7 @@ import { Watch } from './pages/Watch';
 
 export function App() {
   const hasLeague = useStore((s) => s.league !== null);
-  const playerMode = useStore((s) => s.league?.mode === 'player');
+  const playerMode = useStore((s) => s.league?.mode === 'career');
   const ownerMode = useStore((s) => s.league?.mode === 'owner' && !!s.league.owner);
   if (!hasLeague) return <StartScreen />;
   if (playerMode) return <CareerApp />;

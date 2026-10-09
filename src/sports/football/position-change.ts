@@ -99,12 +99,12 @@ export function applyPositionChange(l: League, p: Player, to: Pos): string | nul
   const after = posOverall(sp, p.ratings, to);
   // Potential is a peak position overall, so it moves with the re-weighting.
   p.potential = clamp(p.potential + (after - before), after, 99);
-  p.learned = [...new Set([...(p.learned ?? []), from])].filter((x) => x !== to);
+  p.learned = [...new Set([...p.learned, from])].filter((x) => x !== to);
   p.pos = to;
   const team = l.teams[p.teamId]!;
   team.depth[from] = team.depth[from].filter((id) => id !== p.id);
   if (!team.depth[to].includes(p.id)) team.depth[to].push(p.id);
-  if (team.plan.featured && !SKILL.includes(to)) team.plan.featured = team.plan.featured.filter((id) => id !== p.id);
+  if (!SKILL.includes(to)) team.plan.featured = team.plan.featured.filter((id) => id !== p.id);
   if (team.id === l.userTeamId) addNews(l, `Moved ${p.first} ${p.last} from ${from} to ${to}.`, 'transaction', 'clipboard');
   return null;
 }

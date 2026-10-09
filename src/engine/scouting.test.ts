@@ -4,7 +4,7 @@ import { invalidateCaches } from './core/cache';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { consensusBoard, projectedDraftOrder, projectedPicks } from './offseason/draft';
-import { applyAutoScout, autoScoutSettings, pickInRange, setAutoScout, userPickWindows } from './scouting';
+import { applyAutoScout, pickInRange, setAutoScout, userPickWindows } from './scouting';
 import { advance } from './season/flow';
 import { computeStandings, pct } from './season/standings';
 import type { League } from './types';
@@ -107,12 +107,11 @@ describe('projected slot ranges and cap', () => {
 });
 
 describe('auto scouting', () => {
-  it('fills defaults for saves that predate the setting', () => {
+  it('starts from the configured defaults, and a change keeps the rest', () => {
     const lg = league('as-defaults');
-    delete lg.settings.autoScout;
-    expect(autoScoutSettings(lg)).toEqual(CONFIG.scouting.defaults);
+    expect(lg.settings.autoScout).toEqual(CONFIG.scouting.defaults);
     setAutoScout(lg, { reserve: 0 });
-    expect(autoScoutSettings(lg)).toEqual({ ...CONFIG.scouting.defaults, reserve: 0 });
+    expect(lg.settings.autoScout).toEqual({ ...CONFIG.scouting.defaults, reserve: 0 });
   });
 
   it('spends exactly the points above the reserve, deterministically', () => {
