@@ -1,0 +1,224 @@
+import { aiPlan, autoDepth, defaultPlan, emptyDepth, fixDepth } from '../ai/depth';
+import { CONFIG } from '../config/balance';
+import { invalidateCaches } from '../core/cache';
+import { clamp, Rng } from '../core/rng';
+import { capHit, makeContract, payroll, teamPlayers } from '../contracts';
+import { marketValue, posOverall, rookieSalary } from '../ratings';
+import { NO_USER, POSITIONS, type League, type Player, type Pos, type Team } from '../types';
+import { createPlayer } from './players';
+import { settleMorale } from '../morale';
+import { advance, applyCutDown, preparePreseason, setOwnerGoal } from '../season/flow';
+import { leagueName, teamColors, teamIdentities } from './names';
+import { generateStaff } from '../staff/carousel';
+import { applyStaffClubScouts, ensureScouts } from '../scouts';
+
+/** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
+export interface GenTuning {
+  /** Sd of each team's talent offset (overall points). Lower means more parity. */
+  teamTalentSd: number;
+  /** Overall points added to every generated player's target. */
+  talentShift: number;
+  /** Chance a starter gets a star bump. */
+  starChance: number;
+  /** Years added to the mean roster age. */
+  ageShift: number;
+  /** Payroll is scaled down to a random share of the cap in [lo, hi]. */
+  capFill: readonly [number, number];
+  /** Overall points added to every draft prospect, including the prior-season draft. Persists as `settings.draftStrength`. */
+  draftStrength: number;
+}
+
+export function defaultTuning(): GenTuning {
+  const G = CONFIG.gen;
+  return { teamTalentSd: G.teamTalentSd, talentShift: 0, starChance: G.starChance, ageShift: 0, capFill: G.capFill, draftStrength: 0 };
+}
+
+export interface GenerateOptions {
+  /** Play one full AI-only season and offseason first so the league starts with real standings, a draft and free agency behind it. */
+  priorSeason?: boolean;
+  tuning?: Partial<GenTuning>;
+}
+
+/** A league in the preseason of `CONFIG.league.startSeason`, waiting for `setUserTeam`. */
+export function generateLeague(seed: string, coachName = 'You', opts: GenerateOptions = {}): League {
+  // Engine caches key on player ids, which every generated league reuses.
+  invalidateCaches();
+  const prior = opts.priorSeason ?? true;
+  const firstSeason = CONFIG.league.startSeason - (prior ? 1 : 0);
+  const rng = new Rng(seed);
+  const G = CONFIG.gen;
+  const tune: GenTuning = { ...defaultTuning(), ...opts.tuning };
+  const ln = leagueName(rng.fork('name'));
+  const ids = teamIdentities(rng.fork('teams'), 32);
+  const teams: Team[] = ids.map((idn, i) => {
+    const [c1, c2] = teamColors(rng.fork('color', i));
+    const climate = rng.weighted(['warm', 'mild', 'cold'] as const, [1, 1.2, 1]);
+    return {
+      id: i,
+      city: idn.city,
+      name: idn.name,
+      abbrev: idn.abbrev,
+      color1: c1,
+      color2: c2,
+      conf: (i < 16 ? 0 : 1) as 0 | 1,
+      div: (Math.floor(i / 4) % 4) as 0 | 1 | 2 | 3,
+      roof: rng.chance(climate === 'cold' ? 0.3 : 0.18) ? 'dome' : 'open',
+      climate,
+      depth: emptyDepth(),
+      plan: defaultPlan(),
+      deadCap: 0,
+      mode: 'balanced',
+      history: [],
+    };
+  });
+
+  const league: League = {
+    version: 1,
+    id: `lg-${seed}`,
+    name: ln.name,
+    champName: ln.champ,
+    seed,
+    season: firstSeason,
+    phase: 'preseason',
+    week: 0,
+    cap: CONFIG.league.cap,
+    teams,
+    players: {},
+    nextPlayerId: 1,
+    nextGameId: 1,
+    nextPickId: 1,
+    nextEventId: 1,
+    userTeamId: NO_USER,
+    coach: {
+      name: coachName,
+      age: 42,
+      trust: CONFIG.owner.startTrust,
+      fans: 55,
+      chemistry: 55,
+      careerW: 0,
+      careerL: 0,
+      careerT: 0,
+      titles: 0,
+      playoffApps: 0,
+      seasons: 0,
+      teamsCoached: [],
+      goal: { text: '', wins: 0, kind: 'wins' },
+    },
+    games: [],
+    picks: [],
+    draftClassSeason: firstSeason + 1,
+    draft: null,
+    faDay: 0,
+    faOffers: [],
+    news: [],
+    trades: [],
+    events: [],
+    scoutPoints: 0,
+    history: [],
+    settings: {
+      coachMoments: true,
+      watchSpeed: 3,
+      playCalls: true,
+      autoScout: { ...CONFIG.scouting.defaults },
+      ...(tune.draftStrength ? { draftStrength: tune.draftStrength } : {}),
+    },
+    weekBoosts: {},
+    staff: {},
+    nextStaffId: 1,
+  };
+  generateStaff(league);
+
+  for (const team of teams) {
+    const trng = rng.fork('roster', team.id);
+    const talent = trng.normal(0, tune.teamTalentSd);
+    for (const pos of POSITIONS) {
+      const n = CONFIG.rosterTemplate[pos];
+      for (let k = 0; k < n; k++) {
+        const starter = k < CONFIG.starters[pos];
+        let target = starter
+          ? trng.normal(G.starterMean + tune.talentShift + talent, G.starterSd)
+          : trng.normal(G.backupMean + tune.talentShift + talent * G.backupTalentShare, G.backupSd) - k;
+        if (starter && trng.chance(tune.starChance)) target += trng.float(G.starBumpMin, G.starBumpMax);
+        target = clamp(target, G.ovrMin, G.ovrMax);
+        const a = starter ? G.starterAge : G.backupAge;
+        const age = clamp(Math.round(trng.normal(a.mean + tune.ageShift, a.sd)), a.min, a.max);
+        const p = createPlayer(trng, league.nextPlayerId++, pos, target, age, { teamId: team.id });
+        p.experience = clamp(age - 22 + trng.int(-1, 1), 0, 16);
+        p.yearsWithTeam = clamp(trng.int(0, p.experience), 0, 8);
+        p.contract = initialContract(trng, p, league.season);
+        league.players[p.id] = p;
+      }
+    }
+    // Keep everyone under the cap.
+    const target = league.cap * trng.float(tune.capFill[0], tune.capFill[1]);
+    const pay = payroll(league, team.id);
+    if (pay > target) {
+      const f = target / pay;
+      for (const id in league.players) {
+        const p = league.players[id]!;
+        if (p.teamId !== team.id || !p.contract) continue;
+        p.contract.salary = Math.max(CONFIG.league.minSalary - p.contract.proration, Math.round(p.contract.salary * f));
+        p.contract.proration = Math.round(p.contract.proration * f);
+        p.contract.salary = Math.max(p.contract.salary, CONFIG.league.minSalary - p.contract.proration);
+      }
+    }
+    autoDepth(league, team);
+    team.plan = aiPlan(league, team);
+  }
+  // Free-agent pool
+  const frng = rng.fork('fa');
+  for (let i = 0; i < G.faPoolSize; i++) {
+    const pos = frng.pick(POSITIONS.filter((p) => p !== 'K' && p !== 'P')) as Pos;
+    const age = frng.int(G.faPoolAgeMin, G.faPoolAgeMax);
+    const p = createPlayer(frng, league.nextPlayerId++, pos, frng.normal(G.faPoolMean + tune.talentShift, G.faPoolSd), age, { status: 'fa' });
+    league.players[p.id] = p;
+  }
+  preparePreseason(league);
+  if (prior) playPriorSeason(league);
+  invalidateCaches();
+  return league;
+}
+
+function playPriorSeason(l: League) {
+  for (let guard = 0; guard < 200; guard++) {
+    if (l.season === CONFIG.league.startSeason && l.phase === 'preseason') break;
+    const r = advance(l);
+    if (!r.ok) throw new Error(`Prior season stalled in ${l.phase}: ${r.message ?? ''}`);
+  }
+  // The user arrives after camp cuts, so the team they take over is a legal 53.
+  for (const t of l.teams) applyCutDown(l, t);
+  l.scoutPoints = 0;
+}
+
+function initialContract(rng: Rng, p: Player, season: number) {
+  const ovr = posOverall(p.ratings, p.pos);
+  if (p.experience <= 3 && p.age <= 25) {
+    const pick = clamp(Math.round(260 - (ovr - 45) * 5 + rng.normal(0, 30)), 1, 256);
+    const aav = rookieSalary(pick);
+    const c = makeContract(aav, 4 - p.experience, season - p.experience, { rookie: true, bonusShare: pick <= 64 ? 0.45 : 0.15 });
+    c.yearsLeft = Math.max(1, 4 - p.experience);
+    return c;
+  }
+  const aav = Math.round(marketValue(ovr, p.pos, p.age, p.experience) * rng.float(0.75, 1.2));
+  const years = rng.int(1, p.age >= 31 ? 2 : 5);
+  return makeContract(aav, years, season - rng.int(0, 2));
+}
+
+export function setUserTeam(league: League, teamId: number) {
+  league.userTeamId = teamId;
+  league.coach.teamsCoached = [teamId];
+  // The previous front office's trade block doesn't carry over.
+  for (const p of teamPlayers(league, teamId)) {
+    p.onBlock = false;
+    p.blockReason = undefined;
+  }
+  ensureScouts(league);
+  applyStaffClubScouts(league, teamId);
+  invalidateCaches();
+  setOwnerGoal(league);
+  fixDepth(league, league.teams[teamId]!);
+  settleMorale(league);
+  invalidateCaches();
+}
+
+export { capHit };

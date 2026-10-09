@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Semantic tokens. Components only use these (bg-surface, text-muted, border-line, …). */
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+  --color-good-soft: var(--good-soft);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn-soft: var(--warn-soft);
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0f11;
+  --surface: #151518;
+  --elevated: #1c1c20;
+  --hover: #1f1f24;
+  --line: #26262b;
+  --line-strong: #34343a;
+  --fg: #ececee;
+  --muted: #9c9ca5;
+  --faint: #6c6c75;
+  --accent: #6e79d6;
+  --accent-hover: #7f89e0;
+  --accent-soft: rgb(110 121 214 / 0.16);
+  --on-accent: #ffffff;
+  --good: #4cb782;
+  --bad: #eb6a6a;
+  --warn: #d9a93b;
+  --info: #6aa5e8;
+  --good-soft: rgb(76 183 130 / 0.14);
+  --bad-soft: rgb(235 106 106 / 0.14);
+  --warn-soft: rgb(217 169 59 / 0.14);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --elevated: #f6f6f4;
+  --hover: #f1f1ef;
+  --line: #ebebe9;
+  --line-strong: #dcdcd9;
+  --fg: #1f1f1e;
+  --muted: #6b6b67;
+  --faint: #9b9a97;
+  --accent: #5e6ad2;
+  --accent-hover: #4f5bc4;
+  --accent-soft: rgb(94 106 210 / 0.1);
+  --on-accent: #ffffff;
+  --good: #2f8f5b;
+  --bad: #d44c47;
+  --warn: #b7791f;
+  --info: #2f6fcf;
+  --good-soft: rgb(47 143 91 / 0.1);
+  --bad-soft: rgb(212 76 71 / 0.1);
+  --warn-soft: rgb(183 121 31 / 0.12);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dense data tables */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--faint);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tbl td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: none;
+}
+.tbl tr.row-click {
+  cursor: pointer;
+}
+.tbl tr.row-click:hover td {
+  background: var(--hover);
+}
+.tbl tr.row-selected td {
+  background: var(--accent-soft);
+}
+.tbl tr.starter-cut td {
+  border-bottom: 1px solid var(--line-strong);
+}
+.tbl .num {
+  text-align: right;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 8px;
+  border: 3px solid var(--bg);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}

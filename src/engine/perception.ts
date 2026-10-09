@@ -1,0 +1,199 @@
+// Hidden truth vs. perceived truth. Every team sees every player through its own noisy lens.
+// Noise is a stable hash per (team, player, attribute) scaled by how much that team knows,
+// plus a league-wide shared "tape illusion" for prospects that only NFL film dispels.
+import { CONFIG } from './config/balance';
+import { registerCache } from './core/cache';
+import { clamp, hashNormal, hashUniform } from './core/rng';
+import { facilityAiScoutInfo } from './owner/hooks';
+import { keyAttrs, PHYSICAL, POS_WEIGHTS } from './ratings';
+import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
+import type { Attr, League, Player, Pos, Scout, TraitKey } from './types';
+
+const P = CONFIG.perception;
+export const MEDIA = -1; // the public consensus "team"
+
+export function infoLevel(league: League, teamId: number, p: Player): number {
+  if (p.status === 'prospect') {
+    let info = P.prospectBase;
+    if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0);
+    else if (teamId === MEDIA) info += 16;
+    else info += aiScoutInfo(league, teamId, p);
+    return clamp(info, 0, 92);
+  }
+  if (p.teamId === teamId && p.teamId !== null) {
+    const base = P.ownBase + P.ownPerYear * p.yearsWithTeam + (teamId === league.userTeamId ? weightedLooks(league, p) * 2 : 0);
+    return clamp(base, 0, 97);
+  }
+  let info = P.otherBase + P.otherPerExp * p.experience;
+  if (teamId === league.userTeamId) info += weightedLooks(league, p) * 3;
+  return clamp(info, 0, P.otherMax + (teamId === league.userTeamId ? 10 : 0));
+}
+
+function aiScoutInfo(league: League, teamId: number, p: Player): number {
+  return hashUniform(league.seed, 'aiscout', teamId, p.id) * P.aiScoutMax + facilityAiScoutInfo(league, teamId);
+}
+
+export function sdFromInfo(info: number): number {
+  return P.minSd + (P.maxSd - P.minSd) * (1 - info / 100);
+}
+
+function illusionFactor(league: League, teamId: number, p: Player): number {
+  // A private workout lets our staff see past some of the college tape (PLAN §4.2: the only pre-draft crack in the shared misread).
+  const seen = teamId === league.userTeamId && p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1;
+  if (p.status === 'prospect') return seen;
+  let f = Math.max(0, 1 - p.experience / P.illusionFadeYears);
+  if (p.teamId === teamId) f *= Math.max(0, 1 - 0.5 * p.yearsWithTeam);
+  return Math.min(f, seen);
+}
+
+export interface Estimate {
+  mean: number;
+  sd: number;
+}
+
+export function perceivedAttr(league: League, teamId: number, p: Player, attr: Attr, info?: number): Estimate {
+  const inf = info ?? infoLevel(league, teamId, p);
+  let sd = sdFromInfo(inf);
+  const physical = PHYSICAL.includes(attr);
+  if (physical && p.measured) sd = Math.min(sd, P.combineSd);
+  const noise = sd * hashNormal(league.seed, teamId, p.id, attr);
+  const ill = physical && p.measured ? 0 : p.illusion * illusionFactor(league, teamId, p);
+  const bias = teamId === league.userTeamId ? userBiasShift(league, p, attr) : 0;
+  return { mean: clamp(p.ratings[attr] + noise + ill + bias, 1, 99), sd };
+}
+
+// Cache for the current step; callers clear it whenever ratings or rosters change.
+const ovrCache = new Map<string, Estimate>();
+export function clearPerceptionCache() {
+  ovrCache.clear();
+}
+registerCache('perception', clearPerceptionCache);
+
+export function perceivedOverall(league: League, teamId: number, p: Player, pos: Pos = p.pos): Estimate {
+  const info = infoLevel(league, teamId, p);
+  const key = `${league.id}|${teamId}|${p.id}|${pos}|${info}|${p.status}|${p.measured ? 1 : 0}`;
+  const hit = ovrCache.get(key);
+  if (hit) return hit;
+  const res = perceivedOverallUncached(league, teamId, p, pos, info);
+  if (ovrCache.size > 400_000) ovrCache.clear();
+  ovrCache.set(key, res);
+  return res;
+}
+
+function perceivedOverallUncached(league: League, teamId: number, p: Player, pos: Pos, info: number): Estimate {
+  return perceivedOverallWith(league, teamId, p, pos, {}, info);
+}
+
+/** Perceived overall at `pos` if the player's ratings shifted by `delta` (a known change, like a position move). */
+export function perceivedOverallWith(league: League, teamId: number, p: Player, pos: Pos, delta: Partial<Record<Attr, number>>, info?: number): Estimate {
+  const inf = info ?? infoLevel(league, teamId, p);
+  const w = POS_WEIGHTS[pos];
+  let s = 0;
+  let t = 0;
+  let sdAcc = 0;
+  for (const k in w) {
+    const wt = w[k as Attr] ?? 0;
+    const e = perceivedAttr(league, teamId, p, k as Attr, inf);
+    s += clamp(e.mean + (delta[k as Attr] ?? 0), 1, 99) * wt;
+    sdAcc += e.sd * wt;
+    t += wt;
+  }
+  // Errors are partly independent across attributes, so the overall is tighter than each attribute.
+  return { mean: s / t, sd: (sdAcc / t) * 0.6 };
+}
+
+export function perceivedPotential(league: League, teamId: number, p: Player): Estimate {
+  const info = infoLevel(league, teamId, p);
+  const ovr = perceivedOverall(league, teamId, p);
+  const ageFactor = clamp((28 - p.age) / 6, 0, 1);
+  const sd = sdFromInfo(info) * P.potSdMult * (0.3 + 0.7 * ageFactor);
+  const noise = sd * hashNormal(league.seed, teamId, p.id, 'pot');
+  const ill = p.illusion * illusionFactor(league, teamId, p) * 1.2;
+  const bias = teamId === league.userTeamId ? userBiasShift(league, p, 'pot') : 0;
+  const mean = Math.max(ovr.mean, clamp(p.potential + noise + ill + bias, 1, 99));
+  return { mean, sd: Math.max(ovr.sd, sd) };
+}
+
+export function perceivedTrait(league: League, teamId: number, p: Player, trait: TraitKey): number | null {
+  const info = infoLevel(league, teamId, p);
+  const revealed = teamId === league.userTeamId && p.userRevealed[trait];
+  if (!revealed && info < P.traitRevealInfo) return null;
+  const sd = revealed ? 6 : 10;
+  return clamp(p.traits[trait] + sd * hashNormal(league.seed, teamId, p.id, trait), 1, 99);
+}
+
+const SIGNALS: Record<TraitKey, [string, string]> = {
+  workEthic: ['Film-room junkie; first in, last out', 'Coaches question his work habits'],
+  injuryProne: ['Durability concerns', 'Iron man; rarely misses time'],
+  consistency: ['Steady, week-to-week reliable', 'Boom-or-bust performer'],
+  clutch: ['Rises in big moments', 'Has shrunk in big games'],
+  coachability: ['Sponge for coaching', 'Resistant to coaching'],
+  character: ['Model citizen off the field', 'Off-field red flags'],
+  leadership: ['Natural leader; teammates follow him', 'Not a vocal leader'],
+  ego: ['Big ego; wants the ball and the spotlight', 'Team-first; no ego'],
+  loyalty: ['Loyal; values staying put', 'Will chase the best offer'],
+  toughness: ['Plays through pain', 'Slow to come back from injuries'],
+  competitiveness: ['Fierce competitor; hates to lose', 'Motor runs hot and cold'],
+};
+
+// Traits where a high reading is the bad news (the first signal text is the concern).
+const HIGH_IS_BAD = new Set<TraitKey>(['injuryProne', 'ego']);
+
+export function traitSignals(league: League, teamId: number, p: Player): { trait: TraitKey; text: string; good: boolean }[] {
+  const out: { trait: TraitKey; text: string; good: boolean }[] = [];
+  for (const t of Object.keys(SIGNALS) as TraitKey[]) {
+    const v = perceivedTrait(league, teamId, p, t);
+    if (v === null) continue;
+    const [hi, lo] = SIGNALS[t];
+    if (t === 'injuryProne') {
+      if (v >= 68) out.push({ trait: t, text: hi, good: false });
+      else if (v <= 25) out.push({ trait: t, text: lo, good: true });
+    } else if (v >= CONFIG.makeup.signalHigh) out.push({ trait: t, text: hi, good: !HIGH_IS_BAD.has(t) });
+    else if (v <= CONFIG.makeup.signalLow) out.push({ trait: t, text: lo, good: HIGH_IS_BAD.has(t) });
+  }
+  return out;
+}
+
+/** 1–5 confidence dots from sd. */
+export function confidenceDots(sd: number): number {
+  if (sd <= 2) return 5;
+  if (sd <= 4) return 4;
+  if (sd <= 6.5) return 3;
+  if (sd <= 9) return 2;
+  return 1;
+}
+
+export function range80(e: Estimate): [number, number] {
+  return [Math.round(clamp(e.mean - 1.28 * e.sd, 1, 99)), Math.round(clamp(e.mean + 1.28 * e.sd, 1, 99))];
+}
+
+export function displayAttrs(p: Player): Attr[] {
+  return keyAttrs(p.pos);
+}
+
+// ---------- one scout's read (PLAN §4.5) ----------
+
+/** One scout's own report on a prospect: only his looks, his noise and his full bias (plus the tape everyone sees). */
+export function scoutRead(league: League, s: Scout, p: Player): { ovr: Estimate; pot: Estimate } {
+  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, 92);
+  const base = sdFromInfo(info);
+  const ill = p.illusion * (p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1);
+  const w = POS_WEIGHTS[p.pos];
+  let sum = 0;
+  let tw = 0;
+  let sdAcc = 0;
+  for (const k in w) {
+    const a = k as Attr;
+    const wt = w[a] ?? 0;
+    const physical = PHYSICAL.includes(a);
+    const sd = physical && p.measured ? Math.min(base, P.combineSd) : base;
+    const mean = p.ratings[a] + sd * hashNormal(league.seed, 'scout', s.id, p.id, a) + (physical && p.measured ? 0 : ill) + biasShift(s, p, a);
+    sum += clamp(mean, 1, 99) * wt;
+    sdAcc += sd * wt;
+    tw += wt;
+  }
+  const ovr = { mean: sum / tw, sd: (sdAcc / tw) * 0.6 };
+  const potSd = base * P.potSdMult * (0.3 + 0.7 * clamp((28 - p.age) / 6, 0, 1));
+  const potMean = clamp(p.potential + potSd * hashNormal(league.seed, 'scout', s.id, p.id, 'pot') + ill * 1.2 + biasShift(s, p, 'pot'), 1, 99);
+  return { ovr, pot: { mean: Math.max(ovr.mean, potMean), sd: Math.max(ovr.sd, potSd) } };
+}

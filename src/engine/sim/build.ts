@@ -1,0 +1,79 @@
+import { careerForm } from '../career/hooks';
+import { CONFIG } from '../config/balance';
+import { clamp, type Rng } from '../core/rng';
+import { teamPlayers } from '../contracts';
+import { posOverall } from '../ratings';
+import { fitInScheme, fitRatingBonus, simCoaching, teamSchemes } from '../staff/staff';
+import { sideOf, type Scheme } from '../staff/defs';
+import { ATTRS, POSITIONS, type League, type Player, type Pos, type Ratings, type Team, type Weather } from '../types';
+import type { SimPlayer, SimTeam } from './game';
+
+const NEED: Record<Pos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
+
+export function available(p: Player): boolean {
+  return p.status === 'active' && !(p.injury && p.injury.weeks > 0) && p.suspension <= 0;
+}
+
+type Schemes = { off: Scheme | null; def: Scheme | null };
+
+function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: Schemes): SimPlayer {
+  const sd = CONFIG.sim.formSdBase + CONFIG.sim.formSdConsistency * (1 - p.traits.consistency / 100);
+  let form = rng.normal(0, sd);
+  if (playoff) form += (p.traits.clutch - 50) * CONFIG.sim.clutchPlayoffScale;
+  if (league.career) form += careerForm(league, p);
+  if (league.staff) form += fitRatingBonus(league, fitInScheme(p, schemeOn(schemes, p.pos)), p.pos);
+  const r = {} as Ratings;
+  for (const a of ATTRS) r[a] = clamp(p.ratings[a] + form, 1, 110);
+  return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: p.pos, r, t: p.traits };
+}
+
+function schemeOn(s: Schemes, pos: Pos): Scheme | null {
+  const side = sideOf(pos);
+  return side === 'off' ? s.off : side === 'def' ? s.def : null;
+}
+
+export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUser: boolean; playoff: boolean }): SimTeam {
+  const roster = teamPlayers(league, team.id).filter(available);
+  const schemes = teamSchemes(league, team.id);
+  const used = new Set<number>();
+  const g = {} as Record<Pos, SimPlayer[]>;
+  for (const pos of POSITIONS) {
+    const ids = team.depth[pos].filter((id) => {
+      const p = league.players[id];
+      return p && p.teamId === team.id && available(p);
+    });
+    g[pos] = ids.map((id) => toSim(league, league.players[id]!, rng, opts.playoff, schemes));
+    ids.slice(0, CONFIG.starters[pos]).forEach((id) => used.add(id));
+  }
+  // Fill thin positions with the best available teammates from elsewhere.
+  for (const pos of POSITIONS) {
+    if (g[pos].length >= NEED[pos]) continue;
+    const extras = roster
+      .filter((p) => !used.has(p.id) && p.pos !== pos)
+      .sort((a, b) => posOverall(b.ratings, pos) - posOverall(a.ratings, pos));
+    for (const p of extras) {
+      if (g[pos].length >= NEED[pos]) break;
+      const sp = toSim(league, p, rng, opts.playoff, schemes);
+      sp.pos = pos;
+      g[pos].push(sp);
+      used.add(p.id);
+    }
+  }
+  let boost = league.weekBoosts[team.id] ?? 0;
+  if (opts.isUser) boost += (league.coach.chemistry - 50) * CONFIG.sim.chemistryScale;
+  const coaching = league.staff ? simCoaching(league, team.id) : undefined;
+  return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(team.plan), g, boost, coaching };
+}
+
+// Per-game copy so in-game adjustments never touch the saved league.
+function copyPlan(p: Team['plan']): Team['plan'] {
+  return { ...p, concepts: { ...p.concepts }, runMix: { ...p.runMix }, featured: p.featured ? [...p.featured] : undefined };
+}
+
+export function gameWeather(rng: Rng, team: Team, week: number): Weather {
+  if (team.roof === 'dome') return 'dome';
+  const late = week >= 12;
+  if (team.climate === 'cold' && late) return rng.weighted<Weather>(['clear', 'snow', 'wind', 'rain'], [55, 18, 15, 12]);
+  if (team.climate === 'warm' && week <= 5) return rng.weighted<Weather>(['clear', 'heat', 'rain'], [70, 20, 10]);
+  return rng.weighted<Weather>(['clear', 'rain', 'wind'], [78, 12, 10]);
+}

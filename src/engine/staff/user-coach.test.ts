@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { CONFIG } from '../config/balance';
+import { generateLeague, setUserTeam } from '../gen/league';
+import { takeJob } from '../season/flow';
+import { STAFF_ROLES } from '../types';
+import { advanceStaffYear } from './carousel';
+import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES } from './defs';
+import { applyExtend, applyFire, hireProblem, reputation, staffOf, staffPool, staffPayroll, teamSchemes } from './staff';
+import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, defaultBuild, userCoach, userCoachSalary, type CoachBuild } from './user-coach';
+
+const U = CONFIG.staff.userCoach;
+
+function coachLeague(seed = 'uc') {
+  const l = generateLeague(seed, 'Pat Doe', { priorSeason: false });
+  setUserTeam(l, 3);
+  return l;
+}
+
+const build = (over: Partial<CoachBuild> = {}): CoachBuild => ({ ...defaultBuild(), ...over });
+
+describe('building the user coach', () => {
+  it('the default build is valid and spends every point', () => {
+    expect(buildProblem(defaultBuild())).toBeNull();
+    expect(buildLeft(defaultBuild())).toBe(0);
+  });
+
+  it('an archetype tier costs points from the same pool', () => {
+    const legend = 'off-savant';
+    expect(coachArchetype(legend)?.tier).toBe('legendary');
+    expect(archCost(legend)).toBe(U.archCost.legendary);
+    expect(buildProblem(build({ arch: legend }))).toMatch(/over/);
+    const b = build({ arch: legend, tactics: U.base, develop: U.base, lead: U.base + U.points - U.archCost.legendary });
+    expect(buildProblem(b)).toBeNull();
+  });
+
+  it('rejects skills out of range and schemes on the wrong side', () => {
+    expect(buildProblem(build({ tactics: U.max + 1, develop: U.base, lead: U.base }))).toMatch(/between/);
+    expect(buildProblem(build({ tactics: U.base - 1 }))).toMatch(/between/);
+    expect(buildProblem(build({ off: DEF_SCHEMES[0]!.id }))).toMatch(/offensive/);
+    expect(buildProblem(build({ def: OFF_SCHEMES[0]!.id }))).toMatch(/defensive/);
+  });
+});
+
+describe('the user as head coach', () => {
+  it('takes the chair; the incumbent goes to the pool with no buyout', () => {
+    const l = coachLeague();
+    const old = staffOf(l, 3, 'hc')!;
+    const b = build({ off: 'power-run', def: 'tampa-2' });
+    expect(applyUserCoach(l, b)).toBeNull();
+    const me = userCoach(l)!;
+    expect(me.user).toBe(true);
+    expect(me.first).toBe('Pat');
+    expect(me.last).toBe('Doe');
+    expect([me.tactics, me.develop, me.lead]).toEqual([b.tactics, b.develop, b.lead]);
+    expect(me.salary).toBe(userCoachSalary(l));
+    expect(old.teamId).toBeNull();
+    expect(staffPool(l, 'hc')).toContain(old);
+    expect(l.teams[3]!.staffDead ?? 0).toBe(0);
+    expect(staffPayroll(l, 3)).toBeLessThanOrEqual(CONFIG.staff.budget);
+    expect(applyUserCoach(l, b)).toMatch(/already/);
+  });
+
+  it('installs his own schemes over the coordinators', () => {
+    const l = coachLeague();
+    applyUserCoach(l, build({ off: 'air-raid', def: 'press-man' }));
+    const s = teamSchemes(l, 3);
+    expect(s.off?.id).toBe('air-raid');
+    expect(s.def?.id).toBe('press-man');
+  });
+
+  it("can't be fired, extended or replaced, and his reputation is what he built", () => {
+    const l = coachLeague();
+    applyUserCoach(l, build());
+    const me = userCoach(l)!;
+    expect(applyFire(l, 3, 'hc')).toBeNull();
+    expect(userCoach(l)).toBe(me);
+    expect(applyExtend(l, 3, 'hc')).toMatch(/yourself/);
+    expect(hireProblem(l, 3, staffPool(l, 'hc')[0]!, 'hc')).toMatch(/head coach/);
+    expect(reputation(l, me)).toBeCloseTo(me.tactics * 0.4 + me.develop * 0.3 + me.lead * 0.3, 6);
+  });
+
+  it('changes schemes only in the offseason', () => {
+    const l = coachLeague();
+    applyUserCoach(l, build());
+    l.phase = 'regular';
+    expect(applyUserSchemes(l, 'wide-zone', 'multiple')).toMatch(/offseason/);
+    l.phase = 'resign';
+    expect(applyUserSchemes(l, 'wide-zone', 'multiple')).toBeNull();
+    expect(teamSchemes(l, 3).off?.id).toBe('wide-zone');
+  });
+
+  it('survives the carousel year after year with the skills he built', () => {
+    const l = coachLeague();
+    const b = build({ tactics: 90, develop: 70, lead: 65 });
+    applyUserCoach(l, b);
+    const me = userCoach(l)!;
+    const age = me.age;
+    for (let y = 0; y < 8; y++) {
+      advanceStaffYear(l);
+      l.season++;
+    }
+    expect(userCoach(l)).toBe(me);
+    expect(me.retired).toBeFalsy();
+    expect([me.tactics, me.develop, me.lead]).toEqual([90, 70, 65]);
+    expect(me.age).toBe(age + 8);
+    for (const t of l.teams) for (const r of STAFF_ROLES) if (t.id !== 3) expect(staffOf(l, t.id, r)).not.toBeNull();
+  });
+
+  it('follows the user to a new job; his old team hires a head coach', () => {
+    const l = coachLeague();
+    applyUserCoach(l, build());
+    const me = userCoach(l)!;
+    takeJob(l, 9);
+    expect(staffOf(l, 9, 'hc')).toBe(me);
+    expect(me.teamId).toBe(9);
+    expect(staffOf(l, 3, 'hc')).toBeNull();
+    advanceStaffYear(l);
+    expect(staffOf(l, 3, 'hc')?.user).toBeFalsy();
+    expect(staffOf(l, 3, 'hc')).not.toBeNull();
+  });
+
+  it('is only for coach mode', () => {
+    const l = coachLeague();
+    l.mode = 'owner';
+    expect(applyUserCoach(l, build())).toMatch(/head coach and GM/);
+  });
+});

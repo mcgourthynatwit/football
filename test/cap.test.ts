@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { applyCapBonus, applyExtension, capHit, capSpace, deadMoneyIfReleased, makeContract, releasePlayer, restructure, transferPlayer, teamPlayers } from '../src/engine/contracts';
+import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { rookieSalary } from '../src/engine/ratings';
+import { Rng } from '../src/engine/core/rng';
+import { advance } from '../src/engine/season/flow';
+
+describe('cap math', () => {
+  it('cap bonus cheat adds space for the current league year only', () => {
+    const lg = generateLeague('cap-bonus');
+    setUserTeam(lg, 2);
+    const t = lg.teams[2]!;
+    const before = capSpace(lg, t);
+    applyCapBonus(t, 10_000);
+    applyCapBonus(t, 10_000);
+    expect(capSpace(lg, t)).toBe(before + 20_000);
+    lg.phase = 'seasonEnd';
+    lg.events = [];
+    advance(lg);
+    expect(t.capBonus).toBe(0);
+  });
+
+  it('cap hit equals AAV and stays integer', () => {
+    const rng = new Rng('c');
+    for (let i = 0; i < 500; i++) {
+      const aav = rng.int(795, 60_000);
+      const c = makeContract(aav, rng.int(1, 5), 2027);
+      expect(capHit(c)).toBe(aav);
+      expect(Number.isInteger(c.salary) && Number.isInteger(c.proration)).toBe(true);
+    }
+  });
+
+  it('an extension adds years after the running contract year and charges the new AAV now', () => {
+    const lg = generateLeague('cap-ext');
+    setUserTeam(lg, 0);
+    const team = lg.teams[0]!;
+    const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.yearsLeft === 1)!;
+    const before = capSpace(lg, team);
+    const oldHit = capHit(p.contract);
+    const aav = oldHit + 5000;
+    applyExtension(p, aav, 1, lg.season);
+    expect(p.contract!.yearsLeft).toBe(2);
+    expect(capSpace(lg, team)).toBe(before - (aav - oldHit));
+    // Expired deal in the re-sign window: just the new years.
+    p.contract!.yearsLeft = 0;
+    applyExtension(p, aav, 3, lg.season);
+    expect(p.contract!.yearsLeft).toBe(3);
+  });
+
+  it('releasing accelerates remaining proration as dead money', () => {
+    const lg = generateLeague('cap');
+    setUserTeam(lg, 0);
+    const team = lg.teams[0]!;
+    const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.proration > 0 && x.contract.yearsLeft >= 2)!;
+    const before = capSpace(lg, team);
+    const hit = capHit(p.contract);
+    const dead = deadMoneyIfReleased(p.contract);
+    expect(dead).toBe(p.contract!.proration * p.contract!.yearsLeft);
+    releasePlayer(lg, p);
+    expect(capSpace(lg, team)).toBe(before + hit - dead);
+    expect(p.teamId).toBeNull();
+  });
+
+  it('trading leaves proration with the trading team; the new team carries only base salary', () => {
+    const lg = generateLeague('cap2');
+    setUserTeam(lg, 0);
+    const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.proration > 0)!;
+    const c = { ...p.contract! };
+    const a0 = capSpace(lg, lg.teams[0]!);
+    const b0 = capSpace(lg, lg.teams[1]!);
+    transferPlayer(lg, p, 1);
+    expect(capSpace(lg, lg.teams[0]!)).toBe(a0 + c.salary + c.proration - c.proration * c.yearsLeft);
+    expect(capSpace(lg, lg.teams[1]!)).toBe(b0 - c.salary);
+  });
+
+  it('restructure saves X - X/n this year and preserves total cash', () => {
+    const lg = generateLeague('cap3');
+    setUserTeam(lg, 0);
+    const p = teamPlayers(lg, 0).find((x) => x.contract && !x.contract.rookie && x.contract.yearsLeft >= 3 && x.contract.salary > 5000)!;
+    const c0 = { ...p.contract! };
+    const hit0 = capHit(p.contract);
+    const n = Math.min(c0.yearsLeft, 5);
+    const savings = restructure(p);
+    const X = hit0 - capHit(p.contract) + Math.round(savings / (n - 1)) * 0; // placeholder for clarity
+    void X;
+    expect(capHit(p.contract)).toBe(hit0 - savings);
+    // Cash over the deal: base this year drops by X (paid as bonus instead), total unchanged within rounding.
+    const cash0 = (c0.salary + c0.proration) * c0.yearsLeft;
+    const c1 = p.contract!;
+    const cash1 = (c1.salary + c1.proration) * c1.yearsLeft - (c1.baseCut ?? 0) + (c1.baseCut ?? 0);
+    const extraProrationTotal = (c1.proration - c0.proration) * c1.yearsLeft;
+    expect(Math.abs(cash1 - cash0 - extraProrationTotal)).toBe(0);
+    expect(Math.abs(extraProrationTotal - (c1.baseCut ?? 0))).toBeLessThanOrEqual(n);
+  });
+
+  it('rookie scale decreases with pick number', () => {
+    for (let i = 1; i < 224; i++) expect(rookieSalary(i)).toBeGreaterThanOrEqual(rookieSalary(i + 1));
+    expect(rookieSalary(1)).toBeGreaterThan(rookieSalary(32) * 2);
+  });
+});
