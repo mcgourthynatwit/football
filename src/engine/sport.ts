@@ -59,8 +59,19 @@ export interface LeagueRules {
   faPoolSize: number; // unsigned veterans at generation
   initialSlotMax: number; // latest draft slot a generated young player's rookie deal is priced at
   goalWins: { high: number; low: number }; // an owner's win targets for mid and weak clubs
-  farmMax: number; // players a club keeps in its farm system off the active roster (0: the sport has no farm)
-  farmAgeMax: number; // oldest a player may be sent down (stands in for option years)
+  /** The farm system: prospects a club controls off the active roster, placed in levels by their club's read and
+   * developed without the user managing games. Null: the sport has no farm. */
+  farm: {
+    max: number; // prospects a club keeps
+    optionAge: number; // oldest a player may be sent down (stands in for option years)
+    ready: number; // overall at which a prospect is ready for the majors (the ETA's target)
+    levels: readonly { name: string; gap: number }[]; // lowest first: he plays at the highest level within `gap` points of ready
+    priorityMax: number; // prospects a club may mark to play every day
+    share: { normal: number; priority: number }; // share of a full minor-league season he plays
+    rushGap: number; // a player on the active roster this far below ready before his peak is rushed...
+    rushGrowth: number; // ...losing this much growth rate...
+    rushPotential: number; // ...and up to this many points of ceiling a season
+  } | null;
   /** Club control by service time (seasons on an active roster): an expiring player with fewer than `years` is the
    * club's to renew for one year (near the minimum before `arbFrom`, then `arbShare[k]` × his market value in
    * arbitration year k) or to let go. Null: every expiring contract goes to free agency. */
@@ -255,7 +266,12 @@ export interface SportSpec<K extends KeySet = Keys> {
     columns(pos: K['pos']): readonly StatColumn<K['stat']>[];
     leaders: readonly StatLeader<K['stat']>[];
     line(pos: K['pos'], s: Record<K['stat'], number>): string;
+    /** Share of a full season's playing time a line represents (0–1): feeds development. */
+    playingShare(pos: K['pos'], s: Record<K['stat'], number>): number;
   };
+  /** A farm season for a prospect at a level (index into rules.farm.levels), playing `share` of the time: his stat
+   * line, from a statistical model rather than simulated games. Sports with a farm only. */
+  farmSeason?(l: League, p: Player, level: number, share: number, rng: Rng): Record<K['stat'], number>;
   /** The sport's words for the calendar and a contest (football: "Week", "game"; soccer: "Matchday", "match"). */
   terms: { week: string; game: string; coach: string; semifinal: string }; // coach: the bench boss's title; semifinal: the round before the final
   /** Position names ("Quarterback") and the groups positions are listed in (offense, defense, special teams). */

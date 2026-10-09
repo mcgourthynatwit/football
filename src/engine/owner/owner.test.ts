@@ -223,7 +223,7 @@ describe('owner mode', () => {
         p.teamId = o.teamId;
         const before = posOverall(football, p.ratings, p.pos);
         for (let y = 0; y < 3; y++) {
-          progressPlayer(football, p, new Rng('grow').fork(p.id, y), 14, devCoaching(l, p), facilityGrowth(l, o.teamId));
+          progressPlayer(football, p, new Rng('grow').fork(p.id, y), 1, devCoaching(l, p), facilityGrowth(l, o.teamId));
           p.age++;
         }
         d += posOverall(football, p.ratings, p.pos) - before;

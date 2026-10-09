@@ -64,4 +64,3 @@ export function playerGradeOf(v: number): PlayerGrade {
 export function playerGrade(v: number): string {
   return playerGradeOf(v).letter;
 }
-

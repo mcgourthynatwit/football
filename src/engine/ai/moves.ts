@@ -7,13 +7,13 @@ import type { Rng } from '../core/rng';
 import { askingAav, signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { minSalary } from '../ratings';
-import { evaluateTrade, executeTrade, incomingValue, rosterLimit, rosterSize, tradeWindowOpen, whatWouldItTake, type Asset } from '../trade/trade';
+import { evaluateTrade, executeTrade, incomingValue, tradeWindowOpen, whatWouldItTake, type Asset } from '../trade/trade';
 import type { League, Player, Pos, Team, TradedAsset } from '../types';
 import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
 import { indexed, rulesOf, sportOf } from '../sport';
-import { onBlock, onIr, releasePlayer, teamPlayers } from '../roster';
+import { onBlock, onIr, releasePlayer, rosterLimit, rosterSize, teamPlayers } from '../roster';
 import { capSpace, deadMoneyIfReleased } from '../cap';
 import type { TeamId } from '../ids';
 

@@ -25,7 +25,10 @@ export function CompareCheck({ id }: { id: number }) {
         aria-label={on ? 'Remove from compare' : 'Add to compare'}
         title={on ? 'Remove from compare' : 'Add to compare'}
         onClick={() => toggle(id)}
-        className={cx('flex h-4 w-4 items-center justify-center rounded border transition-colors', on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong hover:border-muted')}
+        className={cx(
+          'flex h-4 w-4 items-center justify-center rounded border transition-colors',
+          on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong hover:border-muted',
+        )}
       >
         {on && <Check size={11} strokeWidth={3} />}
       </button>
@@ -220,7 +223,11 @@ export function CompareModal() {
             <Row label="Availability">
               {ps.map((p) => (
                 <td key={p.id} className={cx(p.injury && p.injury.weeks > 0 ? 'text-bad' : p.suspension > 0 ? 'text-warn' : 'text-muted')}>
-                  {p.injury && p.injury.weeks > 0 ? `Injured · ${p.injury.weeks >= 17 ? 'season' : `${p.injury.weeks} wk`}` : p.suspension > 0 ? `Suspended ${p.suspension}` : 'Available'}
+                  {p.injury && p.injury.weeks > 0
+                    ? `Injured · ${p.injury.weeks >= 17 ? 'season' : `${p.injury.weeks} wk`}`
+                    : p.suspension > 0
+                      ? `Suspended ${p.suspension}`
+                      : 'Available'}
                 </td>
               ))}
             </Row>
@@ -276,7 +283,11 @@ export function CompareModal() {
             <Section title="Scouting report (80% ranges)" cols={n} />
             {attrs.map((a) => {
               const est = ps.map((p) => (keyAttrs(sportOf(l), p.pos).includes(a) ? perceivedAttr(l, me, p, a) : null));
-              const b = bestIdx(est.map((e) => e?.mean ?? null), true, 2);
+              const b = bestIdx(
+                est.map((e) => e?.mean ?? null),
+                true,
+                2,
+              );
               return (
                 <Row key={a} label={sportOf(l).attrLabels[a]}>
                   {est.map((e, i) => (
@@ -323,9 +334,10 @@ export function CompareModal() {
             </Row>
           </tbody>
         </table>
-        <p className="px-5 py-3 text-xs text-faint">Highlighted cells are the best of the group by your staff's estimate. Wide ranges mean your read is uncertain. {teamName(l.teams[me]!)} scouts' view.</p>
+        <p className="px-5 py-3 text-xs text-faint">
+          Highlighted cells are the best of the group by your staff's estimate. Wide ranges mean your read is uncertain. {teamName(l.teams[me]!)} scouts' view.
+        </p>
       </div>
     </Modal>
   );
 }
-

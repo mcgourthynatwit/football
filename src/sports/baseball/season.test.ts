@@ -51,7 +51,7 @@ describe('baseball season', () => {
   });
 
   it('stays inside real-league statistical bands (smoke calibration)', () => {
-    const r = runCalibration(2430, 'smoke');
+    const r = runCalibration(4860, 'smoke'); // two seasons: one season's spread of team wins is too noisy for its band;
     expect(r.failures).toEqual([]);
   });
 });

@@ -17,7 +17,8 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; icon?: ReactNode }) {
-  const base = 'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent whitespace-nowrap';
+  const base =
+    'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent whitespace-nowrap';
   const sizes = size === 'sm' ? 'h-7 px-2 text-xs' : 'h-8 px-3 text-[13px]';
   const variants: Record<Variant, string> = {
     primary: 'bg-accent text-on-accent hover:bg-accent-hover',
@@ -47,7 +48,21 @@ export function IconButton({ label, children, className, ...rest }: ButtonHTMLAt
 }
 
 // ---------- Card ----------
-export function Card({ title, subtitle, action, children, className, pad = true }: { title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
+export function Card({
+  title,
+  subtitle,
+  action,
+  children,
+  className,
+  pad = true,
+}: {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  pad?: boolean;
+}) {
   return (
     <section className={cx('rounded-lg border border-line bg-surface', className)}>
       {(title || action) && (
@@ -101,7 +116,15 @@ export function Hover({ content, children, width = 300 }: { content: ReactNode; 
   const hide = () => setPos(null);
   return (
     <>
-      <span ref={ref} tabIndex={0} className="inline-flex cursor-help rounded outline-none focus-visible:outline-2 focus-visible:outline-accent" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+      <span
+        ref={ref}
+        tabIndex={0}
+        className="inline-flex cursor-help rounded outline-none focus-visible:outline-2 focus-visible:outline-accent"
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        onFocus={show}
+        onBlur={hide}
+      >
         {children}
       </span>
       {pos &&
@@ -206,13 +229,23 @@ export function Select<T extends string | number>({
           className,
         )}
         onClick={() => {
-          setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+          setActive(
+            Math.max(
+              0,
+              options.findIndex((o) => o.value === value),
+            ),
+          );
           setOpen((o) => !o);
         }}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+            setActive(
+              Math.max(
+                0,
+                options.findIndex((o) => o.value === value),
+              ),
+            );
             setOpen(true);
           } else if (open) {
             if (e.key === 'ArrowDown') {
@@ -282,7 +315,10 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
           role="tab"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={cx('-mb-px flex h-9 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium transition-colors', value === t.value ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg')}
+          className={cx(
+            '-mb-px flex h-9 items-center gap-1.5 border-b-2 px-3 text-[13px] font-medium transition-colors',
+            value === t.value ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg',
+          )}
         >
           {t.label}
           {t.count !== undefined && <span className="rounded bg-elevated px-1.5 text-[11px] text-muted">{t.count}</span>}
@@ -293,7 +329,17 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
 }
 
 // ---------- Segmented control ----------
-export function Segmented<T extends string>({ value, onChange, options, full }: { value: T | null; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; full?: boolean }) {
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  full,
+}: {
+  value: T | null;
+  onChange: (v: T) => void;
+  options: { value: T; label: ReactNode }[];
+  full?: boolean;
+}) {
   return (
     <div role="radiogroup" className={cx('inline-flex rounded-md border border-line-strong bg-elevated p-0.5', full && 'flex w-full')}>
       {options.map((o) => (
@@ -340,10 +386,7 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={cx(
-        'h-8 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-fg placeholder:text-faint focus:outline-2 focus:outline-accent',
-        props.className,
-      )}
+      className={cx('h-8 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] text-fg placeholder:text-faint focus:outline-2 focus:outline-accent', props.className)}
     />
   );
 }
@@ -358,7 +401,12 @@ export function Modal({ children, onClose, width = 'max-w-lg', title }: { childr
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[8vh] backdrop-blur-[2px]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" className={cx('w-full rounded-xl border border-line-strong bg-surface shadow-2xl shadow-black/40', width)} onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={cx('w-full rounded-xl border border-line-strong bg-surface shadow-2xl shadow-black/40', width)}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         {(title || onClose) && (
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <div className="text-[13px] font-semibold text-fg">{title}</div>
@@ -434,11 +482,7 @@ export function SortTh<K extends string>({
   const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
     <th className={cx(num && 'num', className)} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button
-        type="button"
-        onClick={() => onSort(k)}
-        className={cx('group inline-flex items-center gap-1 rounded hover:text-fg', active && 'text-fg', num && 'flex-row-reverse')}
-      >
+      <button type="button" onClick={() => onSort(k)} className={cx('group inline-flex items-center gap-1 rounded hover:text-fg', active && 'text-fg', num && 'flex-row-reverse')}>
         {children}
         <Icon size={12} className={cx('shrink-0 transition-opacity', active ? 'opacity-100' : 'opacity-0 group-hover:opacity-60')} />
       </button>

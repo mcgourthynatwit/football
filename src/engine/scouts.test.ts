@@ -38,7 +38,19 @@ const staff = (l: League) => teamScouts(l);
 function setStaff(l: League, ...scouts: Partial<Scout>[]): Scout[] {
   for (const s of teamScouts(l)) s.teamId = SCOUT_GONE;
   return scouts.map((x) => {
-    const s: Scout = { id: asScoutId(l.nextScoutId++), first: 'T', last: 'Scout', age: 40, skill: 60, specialty: null, bias: null, salary: 300, years: 3, teamId: l.userTeamId, ...x };
+    const s: Scout = {
+      id: asScoutId(l.nextScoutId++),
+      first: 'T',
+      last: 'Scout',
+      age: 40,
+      skill: 60,
+      specialty: null,
+      bias: null,
+      salary: 300,
+      years: 3,
+      teamId: l.userTeamId,
+      ...x,
+    };
     l.scouts.push(s);
     return s;
   });

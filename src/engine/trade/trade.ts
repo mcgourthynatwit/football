@@ -9,7 +9,7 @@ import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
 import { capIndex, rulesOf, sportOf } from '../sport';
-import { onBlock, onIr, teamPlayers, transferPlayer } from '../roster';
+import { inSeason, onBlock, onIr, rosterLimit, rosterSize, teamPlayers, transferPlayer } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
 import type { Money, PickId, PlayerId, TeamId } from '../ids';
 
@@ -257,19 +257,6 @@ export function evaluateTrade(league: League, aiTeam: TeamId, otherTeam: TeamId,
     return { accept: false, valueIn, valueOut, needed, reason, blockedBy: 'value' };
   }
   return { accept: true, valueIn, valueOut, needed, reason: 'Deal!', blockedBy: null };
-}
-
-const inSeason = (league: League) => league.phase === 'regular' || league.phase === 'playoffs';
-
-/** The count the roster limit applies to: active players in season (IR excluded), everyone in the offseason. */
-export function rosterSize(league: League, teamId: TeamId): number {
-  const r = teamPlayers(league, teamId);
-  return inSeason(league) ? r.filter((p) => !onIr(league, p)).length : r.length;
-}
-
-export function rosterLimit(league: League): number {
-  const L = rulesOf(league);
-  return inSeason(league) ? L.rosterMax : L.offseasonRosterMax;
 }
 
 export function executeTrade(league: League, teamA: TeamId, teamB: TeamId, aGives: Asset[], bGives: Asset[]) {

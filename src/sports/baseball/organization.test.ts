@@ -82,7 +82,7 @@ describe('baseball organization', () => {
     for (const t of l.teams) {
       expect(activeRosterCount(l, t.id)).toBeLessThanOrEqual(R.rosterMax);
       expect(activeRosterCount(l, t.id)).toBeGreaterThanOrEqual(R.rosterMin);
-      expect(farmPlayers(l, t.id).length).toBeLessThanOrEqual(R.farmMax);
+      expect(farmPlayers(l, t.id).length).toBeLessThanOrEqual(R.farm!.max);
     }
     // Farm players stay off the payroll and their deals don't run.
     const f = farmPlayers(l, l.teams[0]!.id)[0]!;

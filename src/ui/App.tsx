@@ -1,3 +1,4 @@
+import { FarmPage, ProspectsPage } from './pages/Farm';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { useStore } from '../store/store';
 import { Layout } from './components/Layout';
@@ -37,6 +38,8 @@ export function CoachRoutes({ owner }: { owner: boolean }) {
     <Routes>
       <Route path="/" element={<Dashboard />} />
       <Route path="/roster" element={<Roster />} />
+      <Route path="/farm" element={<FarmPage />} />
+      <Route path="/prospects" element={<ProspectsPage />} />
       <Route path="/team/:teamId" element={<Roster />} />
       <Route path="/team/:teamId/outlook" element={<Roster />} />
       <Route path="/team/:teamId/schedule" element={<TeamSchedule />} />

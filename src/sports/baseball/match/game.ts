@@ -5,21 +5,17 @@
 // go to the bullpen by pitch count and leverage, and save their closer for the ninth. A watched game pauses for the
 // user's calls (bullpen, steal) when `interactive`.
 import { BB } from '../balance';
-import { clamp, Rng, sigmoid } from '../../../engine/core/rng';
+import { clamp, Rng } from '../../../engine/core/rng';
 import type { LiveMatch, MatchResult } from '../../../engine/sport';
 import type { LiveGame } from '../../../engine/types';
 import type { GameId, PlayerId } from '../../../engine/ids';
 import type { BoxScore, DecisionKind, DecisionRecord, StatLine, TeamBox, Weather } from '../types';
 import type { BaseballPos } from '../keys';
 import type { SimBatter, SimPitcher, SimSide } from './build';
+import { extraBaseShares, hitChance, homerChance, strikeoutChance, walkChance, zb, zf, zp } from './pa';
 
 const S = BB.sim;
 const SNAPSHOT_VERSION = 1;
-const logit = (p: number) => Math.log(p / (1 - p));
-// Ratings in tens of points from the league's typical batter, pitcher and fielder (each moves its PA logit from there).
-const zb = (x: number) => (x - S.center.bat) / 10;
-const zp = (x: number) => (x - S.center.pitch) / 10;
-const zf = (x: number) => (x - S.center.field) / 10;
 
 export interface DecisionOption {
   id: string;
@@ -401,7 +397,7 @@ export class BaseballSim implements LiveMatch {
       this.walk(batter, 'is hit by a pitch');
       return this.pitched(p, pitches);
     }
-    if (r.chance(sigmoid(logit(S.walk) + S.k.eye * zb(batter.eye) - S.k.ctl * zp(p.ctl) - S.k.frame * zf(fld.frame) + edge))) {
+    if (r.chance(walkChance(batter, p, fld, edge))) {
       bl.bb++;
       pl.bba++;
       this.box.teams[b].bb++;
@@ -409,16 +405,7 @@ export class BaseballSim implements LiveMatch {
       return this.pitched(p, pitches + S.pitchesExtra.walk);
     }
     bl.ab++;
-    const kLogit =
-      logit(S.strikeout) -
-      S.so.avk * zb(batter.avk) -
-      S.so.con * zb(batter.con) +
-      S.so.stf * zp(p.stf) +
-      S.so.vel * zp(p.vel) +
-      S.so.frame * zf(fld.frame) -
-      edge -
-      platoon * S.platoonK;
-    if (r.chance(sigmoid(kLogit))) {
+    if (r.chance(strikeoutChance(batter, p, fld, edge, platoon))) {
       bl.so++;
       pl.ka++;
       this.box.teams[b].so++;
@@ -427,7 +414,7 @@ export class BaseballSim implements LiveMatch {
       return this.pitched(p, pitches + S.pitchesExtra.strikeout);
     }
     pitches += S.pitchesExtra.contact;
-    if (r.chance(sigmoid(logit(S.homer) + S.hr.pow * zb(batter.pow) - S.hr.mov * zp(p.mov) - S.hr.stf * zp(p.stf) + wind + edge + platoon))) {
+    if (r.chance(homerChance(batter, p, wind, edge, platoon))) {
       bl.h++;
       bl.hr++;
       pl.ha++;
@@ -442,15 +429,12 @@ export class BaseballSim implements LiveMatch {
       return this.pitched(p, pitches);
     }
     // A ball in play.
-    const hitP = sigmoid(
-      logit(S.babip) + S.bip.con * zb(batter.con) - S.bip.mov * zp(p.mov) - S.bip.stf * zp(p.stf) - S.bip.def * zf(fld.defense) + S.bip.spd * zb(batter.spd) + edge + platoon,
-    );
+    const hitP = hitChance(batter, p, fld, edge, platoon);
     if (r.chance(hitP)) {
       bl.h++;
       pl.ha++;
       this.box.teams[b].h++;
-      const dbl = S.double * Math.exp(S.xbh.pow * zb(batter.pow));
-      const tpl = S.triple * Math.exp(S.xbh.spd * zb(batter.spd));
+      const { double: dbl, triple: tpl } = extraBaseShares(batter);
       const u = r.next();
       if (u < tpl) {
         bl.d3++;

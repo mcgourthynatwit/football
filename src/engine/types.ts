@@ -77,6 +77,7 @@ interface PlayerBase {
   yearsWithTeam: number;
   draft: { season: number; round: number; pick: number; teamId: TeamId } | null;
   stats: Record<number, StatLine & { teamId: TeamId }>; // by season
+  minors: Record<number, { level: number; line: StatLine }>; // farm seasons: the level he played at and his line (sports with a farm)
   awards: string[];
   retiredSeason?: number;
 }
@@ -96,6 +97,7 @@ export interface Team {
   climate: 'warm' | 'mild' | 'cold';
   depth: DepthChart;
   plan: GamePlan;
+  farmPriority: PlayerId[]; // prospects the club wants playing every day (rules.farm.priorityMax)
   block: Record<number, string>; // trade block: PlayerId -> why the club is shopping him ('' = listed by the user)
   deadCap: Money;
   capBonus: Money; // cheat cap credit for the current league year

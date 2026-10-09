@@ -8,7 +8,6 @@ import type { AdvanceResult } from '../season/flow';
 import type { Tick, TickHandler } from '../season/ticks';
 import type { TeamId } from '../ids';
 
-
 export interface Mode {
   id: ModeId;
   /** The player the user plays as (career): core leaves his contract talks, free agency and retirement to the user. */

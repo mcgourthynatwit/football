@@ -71,7 +71,23 @@ export function NeedsBar({ l, active, onPick }: { l: League; active?: Pos | 'ALL
   );
 }
 
-function NeedGroup({ l, title, items, empty, active, onPick, horizon }: { l: League; title: string; items: PosOutlook[]; empty: string; active?: Pos | 'ALL'; onPick: (p: Pos) => void; horizon: 'now' | 'next' }) {
+function NeedGroup({
+  l,
+  title,
+  items,
+  empty,
+  active,
+  onPick,
+  horizon,
+}: {
+  l: League;
+  title: string;
+  items: PosOutlook[];
+  empty: string;
+  active?: Pos | 'ALL';
+  onPick: (p: Pos) => void;
+  horizon: 'now' | 'next';
+}) {
   return (
     <div className="min-w-0">
       <div className="mb-1.5 text-xs font-medium text-faint">{title}</div>
@@ -155,7 +171,15 @@ export function RosterFit({ l, p }: { l: League; p: Player }) {
               <td className="w-44">
                 <Grade e={r.e} />
               </td>
-              <td className="num w-28 text-xs text-muted">{r.cand ? (p.status === 'fa' ? 'Free agent' : p.status === 'prospect' ? 'Prospect' : `${money(capHit(p.contract))} · ${p.contract?.yearsLeft ?? 0}y`) : `${money(capHit(r.p.contract))} · ${r.p.contract?.yearsLeft ?? 0}y`}</td>
+              <td className="num w-28 text-xs text-muted">
+                {r.cand
+                  ? p.status === 'fa'
+                    ? 'Free agent'
+                    : p.status === 'prospect'
+                      ? 'Prospect'
+                      : `${money(capHit(p.contract))} · ${p.contract?.yearsLeft ?? 0}y`
+                  : `${money(capHit(r.p.contract))} · ${r.p.contract?.yearsLeft ?? 0}y`}
+              </td>
             </tr>
           ))}
         </tbody>

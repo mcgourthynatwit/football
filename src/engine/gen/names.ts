@@ -88,7 +88,12 @@ export function teamIdentities(sport: Sport, rng: Rng, n: number): { city: strin
     if (style === 0) city = `${rng.pick(CITY_PRE)} ${root}`;
     else city = `${root}${rng.pick(CITY_SUF)}`;
     const name = nicks[i % nicks.length] as string;
-    let abbrev = city.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).join('').toUpperCase();
+    let abbrev = city
+      .replace(/[^A-Za-z ]/g, '')
+      .split(' ')
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
     if (abbrev.length < 2) abbrev = city.slice(0, 3).toUpperCase();
     if (abbrev.length === 2) abbrev += (city.split(' ').pop() ?? 'X')[1]?.toUpperCase() ?? 'X';
     abbrev = abbrev.slice(0, 3);

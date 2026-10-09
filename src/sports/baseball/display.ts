@@ -6,6 +6,7 @@ import type { League, Player } from '../../engine/types';
 import type { BaseballPos } from './keys';
 import type { BaseballPlayerFields, StatLine } from './types';
 import { isPitcher } from './ratings';
+import { BB } from './balance';
 
 export const POS_NAMES: Record<BaseballPos, string> = {
   C: 'Catcher',
@@ -68,6 +69,14 @@ export const LEADERS: StatLeader<keyof StatLine>[] = [
 ];
 
 const rate = (n: number, d: number) => (d ? (n / d).toFixed(3).replace(/^0/, '') : '.000');
+/** Share of a full season's work a line is, for development: plate appearances for hitters, outs for pitchers. */
+export function playingShare(pos: BaseballPos, s: StatLine): number {
+  const F = BB.fullSeason;
+  if (pos === 'SP') return Math.min(1, s.outs / F.spOuts);
+  if (pos === 'RP') return Math.min(1, s.outs / F.rpOuts);
+  return Math.min(1, s.pa / F.pa);
+}
+
 export const ip = (outs: number) => `${Math.floor(outs / 3)}.${outs % 3}`;
 export const era = (s: StatLine) => (s.outs ? ((27 * s.er) / s.outs).toFixed(2) : '—');
 

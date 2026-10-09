@@ -11,11 +11,12 @@ import { makeSchedule } from './schedule';
 import { seasonAwards } from './awards';
 import { createHeadlessSim, createLiveSim } from './match';
 import { emptyLine } from './match/game';
+import { farmSeason } from './farm';
 import { aiPlan, defaultPlan, keepOnly } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
 import { MIN_ON_ROSTER, PEAK_AGE, PROTECTED_STARTERS, RETIRE_AGE, ROSTER_TEMPLATE, SPECIALISTS, STARTERS, STRUCTURE, VALUE } from './rules';
-import { athleticScore, LEADERS, POS_NAMES, POSITION_GROUPS, seasonLine, statColumns, testPercentile, TESTS, testText, testValue } from './display';
+import { athleticScore, LEADERS, POS_NAMES, POSITION_GROUPS, playingShare, seasonLine, statColumns, testPercentile, TESTS, testText, testValue } from './display';
 import { BB } from './balance';
 import type { StatLine } from './types';
 
@@ -70,10 +71,11 @@ export const baseball = defineSport<SportKeys['baseball']>({
   gen: { createPlayer, draftClass: generateDraftClass },
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
   match: { create: createHeadlessSim, live: createLiveSim },
-  stats: { empty: emptyLine, columns: statColumns, leaders: LEADERS, line: seasonLine },
+  stats: { empty: emptyLine, columns: statColumns, leaders: LEADERS, line: seasonLine, playingShare },
   terms: { week: 'Week', game: 'game', coach: 'Manager', semifinal: 'League Championship Series' },
   posNames: POS_NAMES,
   positionGroups: POSITION_GROUPS,
   measurables: { tests: TESTS, value: testValue, percentile: testPercentile, format: testText },
   plans: { initial: defaultPlan, ai: aiPlan, keepOnly },
+  farmSeason,
 });

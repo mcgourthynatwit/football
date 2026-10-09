@@ -54,7 +54,7 @@ export function teamPlayers(league: League, teamId: TeamId): Player[] {
   return out;
 }
 
-/** A club's farm system: players it controls off the active roster (sports with `rules.farmMax` > 0). */
+/** A club's farm system: players it controls off the active roster (sports with `rules.farm`). */
 export function farmPlayers(league: League, teamId: TeamId): Player[] {
   let byTeam = farmIndex.get(league);
   if (!byTeam) {
@@ -70,8 +70,8 @@ export function farmPlayers(league: League, teamId: TeamId): Player[] {
 
 /** Can his club option him to the farm? Young enough, and the farm has room. */
 export function canSendDown(league: League, p: Player): boolean {
-  const r = rulesOf(league);
-  return p.status === 'active' && p.teamId !== null && p.age <= r.farmAgeMax && farmPlayers(league, p.teamId).length < r.farmMax;
+  const farm = rulesOf(league).farm;
+  return !!farm && p.status === 'active' && p.teamId !== null && p.age <= farm.optionAge && farmPlayers(league, p.teamId).length < farm.max;
 }
 
 /** Option a player to the farm: off the active roster and its payroll, still under his club's control. */
@@ -167,6 +167,21 @@ export function setBlock(league: League, p: Player, reason: string | null): void
 /** Players out `irWeeks`+ are on IR and don't count against the in-season roster limit. */
 export function onIr(league: League, p: Player): boolean {
   return (p.injury?.weeks ?? 0) >= rulesOf(league).irWeeks;
+}
+
+/** The regular season or the postseason: when in-season roster rules apply. */
+export const inSeason = (league: League) => league.phase === 'regular' || league.phase === 'playoffs';
+
+/** The count the roster limit applies to: active players in season (IR excluded), everyone in the offseason. */
+export function rosterSize(league: League, teamId: TeamId): number {
+  const r = teamPlayers(league, teamId);
+  return inSeason(league) ? r.filter((p) => !onIr(league, p)).length : r.length;
+}
+
+/** The active roster limit now: the regular-season one in season, the offseason one otherwise. */
+export function rosterLimit(league: League): number {
+  const L = rulesOf(league);
+  return inSeason(league) ? L.rosterMax : L.offseasonRosterMax;
 }
 
 export function activeRosterCount(league: League, teamId: TeamId): number {

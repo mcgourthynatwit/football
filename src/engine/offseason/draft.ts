@@ -199,7 +199,7 @@ export function makePick(league: League, playerId: PlayerId): void {
   const pick = currentPick(league)!;
   const p = league.players[playerId]!;
   const overall = pick.overall ?? d.index + 1;
-  p.status = rulesOf(league).farmMax > 0 ? 'farm' : 'active'; // a sport with a farm starts its draftees there
+  p.status = rulesOf(league).farm ? 'farm' : 'active'; // a sport with a farm starts its draftees there
   p.teamId = pick.owner;
   rosterChanged(league);
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };

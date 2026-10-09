@@ -99,7 +99,15 @@ describe('cap math', () => {
 
   it('salaries index to the cap: the market, the minimum, the rookie scale and the tag grow with it', () => {
     const l = testLeague('cap-index');
-    const prices = () => [marketValue(l, 85, 'QB', 27), marketValue(l, 70, 'LB', 31, 6), minSalary(l, 0), minSalary(l, 9), rookieSalary(l, 1), rookieSalary(l, 200), tagValue(l, 'WR')];
+    const prices = () => [
+      marketValue(l, 85, 'QB', 27),
+      marketValue(l, 70, 'LB', 31, 6),
+      minSalary(l, 0),
+      minSalary(l, 9),
+      rookieSalary(l, 1),
+      rookieSalary(l, 200),
+      tagValue(l, 'WR'),
+    ];
     const before = prices();
     l.cap *= 3;
     // Each is rounded to $1K once it has grown, so a sum of two parts can be off by one.

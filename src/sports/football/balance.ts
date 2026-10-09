@@ -25,8 +25,7 @@ export const FB = {
     faPoolSize: 90, // unsigned veterans at generation
     initialSlotMax: 256, // latest draft slot a generated young player's rookie deal is priced at
     goalWins: { high: 8, low: 5 }, // of 17
-    farmMax: 0, // no farm system: practice squads aren't modeled
-    farmAgeMax: 0,
+    farm: null, // practice squads aren't modeled
     control: null, // rookie deals, then free agency
     venue: {
       capacity: [62_000, 74_000],
@@ -421,6 +420,9 @@ export const FB = {
     fitHint: 2, // perceived overall gain that earns a suggestion if he'd start there...
     fitHintAny: 4, // ...or this much gain regardless of role
   },
+  // A full season for development's playing-time bonus (sport.stats.playingShare).
+  fullTimeGames: 12,
+
   gen: {
     // Combine drills beyond 40/bench/vertical (true values, exact and public once measured).
     drills: {

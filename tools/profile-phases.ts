@@ -13,9 +13,14 @@ for (let i = 0; i < 60 && lg.history.length < h0 + 2; i++) {
   lg.events = [];
   const ph = lg.phase;
   const t0 = Date.now();
-  if (lg.phase === 'fired') { lg.phase = 'seasonEnd'; }
+  if (lg.phase === 'fired') {
+    lg.phase = 'seasonEnd';
+  }
   const r = advance(lg);
   times[ph] = (times[ph] ?? 0) + Date.now() - t0;
-  if (!r.ok) { console.log(r.message); break; }
+  if (!r.ok) {
+    console.log(r.message);
+    break;
+  }
 }
 console.log(times, Date.now() - t00);

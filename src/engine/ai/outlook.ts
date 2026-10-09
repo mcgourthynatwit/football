@@ -82,7 +82,10 @@ export function teamOutlook(l: League, teamId: TeamId, viewer = teamId): PosOutl
   const O = CONFIG.outlook;
   const leagueAvg = (tid: TeamId, pos: Pos) => {
     const n = sp.starters[pos];
-    return avgEstimate(bestN(l, viewer, byTeamPos.get(tid)!.get(pos) ?? [], n).map((x) => x.e), n).mean;
+    return avgEstimate(
+      bestN(l, viewer, byTeamPos.get(tid)!.get(pos) ?? [], n).map((x) => x.e),
+      n,
+    ).mean;
   };
 
   const mine = teamPlayers(l, teamId);

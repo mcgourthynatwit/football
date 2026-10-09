@@ -1,6 +1,7 @@
 // UI-side helpers. Anything shown about ratings goes through the user's PERCEPTION, never truth.
 import { confidenceDots, MEDIA, perceivedOverall, perceivedPotential, range80, type Estimate } from '../engine/perception';
 import { moodLabel, moodReport, type MoodReport } from '../engine/morale';
+import { eta } from '../engine/club/farm';
 import { perceivedArchetype, projectionTier, scoutingNotes, type Note, type Tier } from '../engine/prospect-report';
 import type { Archetype } from '../engine/archetypes';
 import { perceivedDev, personas, type DevRead, type Persona } from '../engine/makeup';
@@ -180,4 +181,13 @@ export function rosterFitEst(l: League, tid: TeamId, scheme: Scheme | null, by: 
     }
   }
   return out;
+}
+
+/** When a viewer expects a prospect ready for the majors (club/farm.ts): "2029", "2029–30", "Ready", or "—" when it
+ * doesn't project him there. */
+export function etaText(l: League, p: Player, by: TeamId = viewer(l)): string {
+  const e = eta(l, by, p);
+  if (e === 'ready') return 'Ready';
+  if (!e) return '—';
+  return e[0] === e[1] ? String(e[0]) : `${e[0]}–${String(e[1]).slice(-2)}`;
 }

@@ -38,7 +38,9 @@ describe('season loop', () => {
       if (!r.ok) {
         // The only legitimate block is the user roster limit; trim by releasing the lowest-paid extras.
         expect(r.message).toMatch(/roster/i);
-        const extra = teamPlayers(lg, lg.userTeamId).sort((a, b) => a.age - b.age).slice(0, activeRosterCount(lg, lg.userTeamId) - rulesOf(lg).rosterMax);
+        const extra = teamPlayers(lg, lg.userTeamId)
+          .sort((a, b) => a.age - b.age)
+          .slice(0, activeRosterCount(lg, lg.userTeamId) - rulesOf(lg).rosterMax);
         for (const p of extra) {
           p.teamId = null;
           p.status = 'fa';

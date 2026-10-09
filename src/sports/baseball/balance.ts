@@ -26,8 +26,24 @@ export const BB = {
     faPoolSize: 80, // unsigned veterans at generation
     initialSlotMax: 300, // latest draft slot a generated young player's first deal is priced at
     goalWins: { high: 78, low: 66 }, // of 162
-    farmMax: 24, // the farm: drafted and optioned players off the 26 (one tier stands in for the minors)
-    farmAgeMax: 26, // oldest a player may be optioned down
+    // The farm: drafted and optioned players off the 26. Levels are where the club's read places him, not rosters the
+    // user manages.
+    farm: {
+      max: 24,
+      optionAge: 26,
+      ready: 68,
+      levels: [
+        { name: 'Rookie', gap: 99 },
+        { name: 'A', gap: 18 },
+        { name: 'AA', gap: 10 },
+        { name: 'AAA', gap: 4 },
+      ],
+      priorityMax: 6,
+      share: { normal: 0.7, priority: 1 },
+      rushGap: 8,
+      rushGrowth: 0.1,
+      rushPotential: 4,
+    },
     control: { years: 6, arbFrom: 3, arbShare: [0.4, 0.6, 0.8] }, // six years of control, arbitration from year three
     // 81 home games in smaller parks at lower prices; each game moves the fans about a tenth as much as a football Sunday.
     venue: {
@@ -47,6 +63,32 @@ export const BB = {
     },
     // Small-market levers (§16.10): payroll already carries the market, so facilities don't scale with it.
     market: { revenueShare: 0.75, balancePicks: 8, scoutingEdge: 8, facilityMarketK: 0 },
+  },
+
+  // A full season's work for development's playing-time bonus (sport.stats.playingShare): hitters by plate
+  // appearances, starters and relievers by outs.
+  fullSeason: { pa: 450, spOuts: 450, rpOuts: 180 },
+
+  // The farm's season model (farm.ts): no games, a season of plate appearances against the typical player at his
+  // level, through the same chances as the game engine (match/pa.ts).
+  farmSim: {
+    levelDrop: [30, 22, 15, 9] as readonly number[], // rating points the typical player at each level sits below the majors' (Rookie, A, AA, AAA)
+    pa: 520, // plate appearances in a full minor-league season
+    games: 130,
+    spOuts: 420, // outs a full-time starter gets (about 140 innings) over...
+    spGames: 26, // ...this many starts
+    rpOuts: 180,
+    rpGames: 50,
+    // Runs from a line (linear weights): per single, double, triple, homer, walk or HBP.
+    weights: { single: 0.47, double: 0.78, triple: 1.09, homer: 1.4, walk: 0.33 },
+    runScale: 0.7, // those weights overcount without the outs that strand runners: scaled to the league's runs per game
+    runShare: 0.52, // of the runs a hitter produces, those he scores...
+    rbiShare: 0.5, // ...and drives in, plus...
+    rbiPerHomer: 0.5, // ...this per homer
+    earned: 0.92, // share of runs allowed that are earned
+    decisions: 0.62, // decisions per start
+    pythag: 1.83, // exponent of the win-share estimate from runs allowed against the level's typical runs
+    levelRuns: 4.6, // typical runs per nine innings in the minors
   },
 
   gen: {

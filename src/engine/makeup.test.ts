@@ -52,13 +52,13 @@ describe('makeup and development curves', () => {
       for (let i = 0; i < n; i++) s += fn(createPlayer(football, new Rng('dev').fork(i), i, 'WR', 62, 22, { potential: 85 }), i);
       return s / n;
     };
-    const grow = (g: number) => avg((p, i) => ((p.dev = { peak: 0, growth: g, decline: 1 }), progressPlayer(football, p, new Rng('g').fork(i), 16)));
+    const grow = (g: number) => avg((p, i) => ((p.dev = { peak: 0, growth: g, decline: 1 }), progressPlayer(football, p, new Rng('g').fork(i), 1)));
     expect(grow(1.4)).toBeGreaterThan(grow(0.7) + 1);
     const age = (d: number) =>
       avg((p, i) => {
         p.age = 32;
         p.dev = { peak: 0, growth: 1, decline: d };
-        return progressPlayer(football, p, new Rng('d').fork(i), 16);
+        return progressPlayer(football, p, new Rng('d').fork(i), 1);
       });
     expect(age(1.5)).toBeLessThan(age(0.6) - 1);
     // A late bloomer is still growing at an age his position has usually peaked.
@@ -66,7 +66,7 @@ describe('makeup and development curves', () => {
       p.age = football.peakAge.WR;
       p.potential = 88;
       p.dev = { peak: 2, growth: 1, decline: 1 };
-      return progressPlayer(football, p, new Rng('l').fork(i), 16);
+      return progressPlayer(football, p, new Rng('l').fork(i), 1);
     });
     expect(late).toBeGreaterThan(1);
   });

@@ -23,7 +23,6 @@ const SKILL_WHY: Record<Skill, string> = {
 const TIER_LABEL: Record<CoachTier, string> = { legendary: 'Legendary', elite: 'Elite', pro: 'Pro' };
 const TIER_TONE = { legendary: 'accent', elite: 'good', pro: 'neutral' } as const;
 
-
 /** What an archetype does, in words (its public calling card, not numbers). */
 function effectTags(st: StaffSpec, archId: string): { text: string; good: boolean }[] {
   const e = st.effects[archId] ?? {};

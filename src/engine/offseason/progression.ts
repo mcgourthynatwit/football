@@ -15,7 +15,7 @@ export interface DevCoaching {
 }
 
 /** Annual development along his hidden curve (peak age, growth, decline). `mentor` is extra growth rate from a veteran leader. Returns the change in overall. */
-export function progressPlayer(sport: Sport, p: Player, rng: Rng, gamesPlayed: number, coaching: DevCoaching = { edge: 0, fit: 0 }, mentor = 0): number {
+export function progressPlayer(sport: Sport, p: Player, rng: Rng, playing: number, coaching: DevCoaching = { edge: 0, fit: 0 }, mentor = 0): number {
   const before = posOverall(sport, p.ratings, p.pos);
   const peak = peakAgeOf(sport, p);
   let delta: number;
@@ -26,7 +26,7 @@ export function progressPlayer(sport: Sport, p: Player, rng: Rng, gamesPlayed: n
       D.growthRate +
       (D.workEthicGrowth * (p.traits.workEthic - 50)) / 100 +
       (p.traits.coachability - 50) / D.coachabilityPer +
-      D.playingTimeBonus * Math.min(1, gamesPlayed / D.fullTimeGames) +
+      D.playingTimeBonus * playing +
       SD.growthK * coaching.edge +
       (coaching.fit > 0 ? SD.fit : coaching.fit < 0 ? SD.misfit : 0) +
       mentor;
@@ -63,4 +63,3 @@ export function retirementChance(sport: Sport, p: Player): number {
   if (p.injury && p.injury.weeks >= R.injuryWeeks && p.age >= R.injuryAge) x += R.injuryBump;
   return sigmoid(x);
 }
-

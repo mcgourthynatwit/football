@@ -27,6 +27,8 @@ import {
   Ticket,
   TrendingUp,
   Users,
+  Sprout,
+  Star,
   Wallet,
   Whistle,
 } from 'lucide-react';
@@ -48,6 +50,7 @@ import { PlayerModal } from './PlayerModal';
 import { Button, cx, IconButton } from './ui';
 import { capModel, capSpace } from '../../engine/cap';
 import { coachOf } from '../../engine/modes/mode';
+import { rulesOf } from '../../engine/sport';
 
 const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[] = [
   {
@@ -55,6 +58,7 @@ const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[
     items: [
       ['/', LayoutDashboard, 'Dashboard'],
       ['/roster', Users, 'Roster'],
+      ['/farm', Sprout, 'Farm system'],
       ['/depth', ListOrdered, 'Depth chart'],
       ['/plan', ClipboardList, 'Game plan'],
       ['/staff', Whistle, 'Coaching staff'],
@@ -83,6 +87,7 @@ const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[
   {
     group: 'League',
     items: [
+      ['/prospects', Star, 'Prospects'],
       ['/coaches', Award, 'Coach rankings'],
       ['/history', Landmark, 'History'],
     ],
@@ -98,6 +103,8 @@ const BUSINESS: (typeof NAV)[number] = {
     ['/owner/stadium', Building2, 'Stadium & deals'],
   ],
 };
+// Pages only a sport with a farm system has.
+const FARM_PATHS = ['/farm', '/prospects'];
 const navFor = (owner: boolean) => (owner ? [NAV[0]!, BUSINESS, ...NAV.slice(1)] : NAV);
 
 const NAV_ITEMS = [...NAV, BUSINESS].flatMap((g) => g.items);
@@ -149,26 +156,28 @@ export function Layout({ children }: { children: ReactNode }) {
           {navFor(!!owner).map((g) => (
             <div key={g.group} className="mt-3">
               <div className="px-2 pb-1 text-[11px] font-medium text-faint">{g.group}</div>
-              {g.items.map(([to, I, label]) => (
-                <Link
-                  key={to}
-                  to={to}
-                  aria-current={path === to ? 'page' : undefined}
-                  className={cx(
-                    'flex h-7 items-center gap-2 rounded-md px-2 text-[13px] transition-colors',
-                    active === to ? 'bg-hover font-medium text-fg' : 'text-muted hover:bg-hover hover:text-fg',
-                  )}
-                >
-                  <I size={15} strokeWidth={1.75} />
-                  {label}
-                  {to === '/' && l.live && (
-                    <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-bad" title="Game in progress">
-                      <LiveDot />
-                      Live
-                    </span>
-                  )}
-                </Link>
-              ))}
+              {g.items
+                .filter(([to]) => rulesOf(l).farm || !FARM_PATHS.includes(to))
+                .map(([to, I, label]) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    aria-current={path === to ? 'page' : undefined}
+                    className={cx(
+                      'flex h-7 items-center gap-2 rounded-md px-2 text-[13px] transition-colors',
+                      active === to ? 'bg-hover font-medium text-fg' : 'text-muted hover:bg-hover hover:text-fg',
+                    )}
+                  >
+                    <I size={15} strokeWidth={1.75} />
+                    {label}
+                    {to === '/' && l.live && (
+                      <span className="ml-auto flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-bad" title="Game in progress">
+                        <LiveDot />
+                        Live
+                      </span>
+                    )}
+                  </Link>
+                ))}
             </div>
           ))}
         </nav>

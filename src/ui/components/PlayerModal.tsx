@@ -1,4 +1,4 @@
-import { Activity, ArrowLeftRight, ArrowRightLeft, Ban, Tag, Trophy, Wrench, Scissors, Megaphone, FileSignature } from 'lucide-react';
+import { Activity, ArrowLeftRight, ArrowRightLeft, Ban, Tag, Trophy, Wrench, Scissors, Megaphone, FileSignature, ArrowDownToLine, ArrowUpFromLine, Star } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fixDepth } from '../../engine/ai/depth';
@@ -12,7 +12,8 @@ import { tradeInterest, tradeWindowOpen } from '../../engine/trade/trade';
 import { type League, type Player } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { applyMoraleChange } from '../../engine/morale';
-import { archetypeEst, consensusTier, devRead, gradeInfo, money, mood, notesOn, ourTier, ovrEst, personasOf, posName, potEst, teamName, viewer } from '../view';
+import { archetypeEst, consensusTier, devRead, etaText, gradeInfo, money, mood, notesOn, ourTier, ovrEst, personasOf, posName, potEst, teamName, viewer } from '../view';
+import { applyCallUp, applySendDown, farmLevel, isProspect, levelName, setFarmPriority, topProspects } from '../../engine/club/farm';
 import { MoodBadge, MoodTagBadge } from './Mood';
 import { Grade, RangeBar, TeamChip, TeamSwatch, TierBadge } from './bits';
 import { Measurables } from './Combine';
@@ -25,7 +26,7 @@ import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
 import { blockReason, onBlock, releasePlayer, setBlock } from '../../engine/roster';
 import { applyExtension, capHit, capSpace, deadMoneyIfReleased, restructure } from '../../engine/cap';
 import type { TeamId } from '../../engine/ids';
-import { sportOf } from '../../engine/sport';
+import { rulesOf, sportOf } from '../../engine/sport';
 
 export function PlayerModal() {
   const l = useLeague();
@@ -51,7 +52,19 @@ function PlayerCard({ l, p }: { l: League; p: Player }) {
   const prospect = p.status === 'prospect';
   const mine = p.teamId === l.userTeamId;
   const m = mine ? mood(l, p) : null;
-  const status = prospect ? `${l.draftClassSeason} draft prospect` : p.status === 'fa' ? 'Free agent' : p.status === 'retired' ? 'Retired' : team ? teamName(team) : '';
+  const farmed = p.status === 'farm' && team;
+  const status = prospect
+    ? `${l.draftClassSeason} draft prospect`
+    : p.status === 'fa'
+      ? 'Free agent'
+      : p.status === 'retired'
+        ? 'Retired'
+        : farmed
+          ? `${teamName(team)} farm · ${levelName(l, farmLevel(l, team.id, p))}`
+          : team
+            ? teamName(team)
+            : '';
+  const prospectRank = isProspect(l, p) ? topProspects(l).find((r) => r.p.id === p.id)?.rank : undefined;
 
   return (
     <div>
@@ -127,6 +140,15 @@ function PlayerCard({ l, p }: { l: League; p: Player }) {
               <span className="text-muted">Peak years</span>
               <span className="text-fg tabular" title="When our staff expects him to peak. Late and early bloomers are read from how he develops.">
                 ~{dev.peakAge[0]}–{dev.peakAge[1]}
+              </span>
+            </>
+          )}
+          {isProspect(l, p) && (
+            <>
+              <span className="text-muted">ETA</span>
+              <span className="text-fg tabular" title="When our staff expects him ready for the majors, from our read of where he is and how fast he's growing.">
+                {etaText(l, p)}
+                {prospectRank !== undefined && <span className="ml-2 text-xs text-faint">#{prospectRank} prospect</span>}
               </span>
             </>
           )}
@@ -391,6 +413,11 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
   const years = askingYears(p);
   const dead = deadMoneyIfReleased(l, c);
   const canExtend = c && c.yearsLeft <= 1 && !c.tagged && ['regular', 'preseason', 'resign', 'seasonEnd'].includes(l.phase);
+  // A roster move that returns why it can't (or null): report either, unless the store blocked it (a live game).
+  const move = (fn: (lg: League) => string | null, done: string) => {
+    const r = act(fn);
+    if (r !== undefined) notify(r ?? done);
+  };
   const tagUsed = Object.values(l.players).some((x) => x.teamId === l.userTeamId && x.contract?.tagged && x.contract.signedSeason === l.season);
   return (
     <div className="mt-6 border-t border-line pt-4">
@@ -442,6 +469,28 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
             Restructure
           </Button>
         )}
+        {p.status === 'farm' && (
+          <>
+            <Button size="sm" variant="primary" icon={<ArrowUpFromLine size={13} />} onClick={() => move((lg) => applyCallUp(lg, lg.players[p.id]!), `${p.last} is called up.`)}>
+              Call up
+            </Button>
+            <Button
+              size="sm"
+              icon={<Star size={13} />}
+              onClick={() => {
+                const on = l.teams[l.userTeamId]!.farmPriority.includes(p.id);
+                move((lg) => setFarmPriority(lg, lg.teams[lg.userTeamId]!, p.id, !on), on ? `${p.last} goes back to sharing time.` : `${p.last} will play every day.`);
+              }}
+            >
+              {l.teams[l.userTeamId]!.farmPriority.includes(p.id) ? 'Playing every day' : 'Play him every day'}
+            </Button>
+          </>
+        )}
+        {p.status === 'active' && rulesOf(l).farm && (
+          <Button size="sm" icon={<ArrowDownToLine size={13} />} onClick={() => move((lg) => applySendDown(lg, lg.players[p.id]!), `${p.last} is sent down to the farm.`)}>
+            Send down
+          </Button>
+        )}
         <Button size="sm" icon={<Megaphone size={13} />} onClick={() => act((lg) => setBlock(lg, lg.players[p.id]!, onBlock(lg, lg.players[p.id]!) ? null : ''))}>
           {onBlock(l, p) ? 'Remove from trade block' : 'Add to trade block'}
         </Button>
@@ -490,46 +539,68 @@ function StatsTab({ p, l }: { p: Player; l: League }) {
   const seasons = Object.keys(p.stats)
     .map(Number)
     .sort((a, b) => a - b);
-  if (!seasons.length) return <p className="text-[13px] text-muted">No regular-season stats yet.</p>;
+  const minors = Object.keys(p.minors)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const farmLines = minors.length > 0 && (
+    <div className="mt-3 text-[13px]">
+      <div className="mb-1 text-xs font-medium text-faint">Minor leagues</div>
+      {minors.map((y) => (
+        <div key={y} className="text-muted">
+          {y} · {levelName(l, p.minors[y]!.level)} · {sportOf(l).stats.line(p.pos, p.minors[y]!.line)}
+        </div>
+      ))}
+    </div>
+  );
+  if (!seasons.length)
+    return (
+      <div>
+        <p className="text-[13px] text-muted">No big-league stats yet.</p>
+        {farmLines}
+      </div>
+    );
   const cols = sportOf(l).stats.columns(p.pos);
   const tot = cols.map(({ key }) => seasons.reduce((s, y) => s + p.stats[y]![key], 0));
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
-      <table className="tbl">
-        <thead>
-          <tr>
-            <th>Season</th>
-            <th>Team</th>
-            {cols.map((c) => (
-              <th key={c.key} className="num">
-                {c.label}
-              </th>
+    <div>
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th>Season</th>
+              <th>Team</th>
+              {cols.map((c) => (
+                <th key={c.key} className="num">
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {seasons.map((y) => (
+              <tr key={y}>
+                <td>{y}</td>
+                <td className="text-muted">{l.teams[p.stats[y]!.teamId]?.abbrev ?? '—'}</td>
+                {cols.map(({ key }) => (
+                  <td key={key} className="num">
+                    {p.stats[y]![key]}
+                  </td>
+                ))}
+              </tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {seasons.map((y) => (
-            <tr key={y}>
-              <td>{y}</td>
-              <td className="text-muted">{l.teams[p.stats[y]!.teamId]?.abbrev ?? '—'}</td>
-              {cols.map(({ key }) => (
-                <td key={key} className="num">
-                  {p.stats[y]![key]}
+            <tr className="font-medium">
+              <td>Career</td>
+              <td />
+              {tot.map((v, i) => (
+                <td key={i} className="num">
+                  {v}
                 </td>
               ))}
             </tr>
-          ))}
-          <tr className="font-medium">
-            <td>Career</td>
-            <td />
-            {tot.map((v, i) => (
-              <td key={i} className="num">
-                {v}
-              </td>
-            ))}
-          </tr>
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
+      {farmLines}
     </div>
   );
 }

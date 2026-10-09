@@ -13,6 +13,7 @@ import { SAVE_VERSION } from '../schema';
 import { isSpecialist, sportOf } from '../sport';
 import { rosterChanged } from '../roster';
 import { makeContract, payroll } from '../cap';
+import { progressPlayer } from '../offseason/progression';
 import { setOwnerGoal } from '../modes/coach';
 import { coachOf } from '../modes/mode';
 import { asTeamId, type TeamId } from '../ids';
@@ -79,6 +80,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       taxBill: 0,
       mode: 'balanced',
       block: {},
+      farmPriority: [],
       staff: {},
       staffDead: 0,
       history: [],
@@ -185,6 +187,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     autoDepth(league, team);
     team.plan = sp.plans.ai(league, team);
   }
+  generateFarms(league, rng.fork('farms'));
   // Free-agent pool
   const frng = rng.fork('fa');
   for (let i = 0; i < sp.rules.faPoolSize; i++) {
@@ -211,6 +214,40 @@ function playPriorSeason(l: League) {
   l.scoutPoints = 0;
 }
 
+/** Farm systems for a sport that has them: each club gets its limit less one draft's worth of prospects, from past
+ * classes a year to a few into their development, dealt out in snake order by ceiling so no club starts stacked. */
+function generateFarms(l: League, rng: Rng) {
+  const sp = sportOf(l);
+  const farm = sp.rules.farm;
+  if (!farm) return;
+  const per = Math.max(0, farm.max - sp.rules.draftRounds);
+  const pool: Player[] = [];
+  for (let c = 0; pool.length < per * l.teams.length * CONFIG.gen.farmPoolFactor; c++) {
+    const cls = sp.gen.draftClass(sp, rng.fork('class', c), l.nextPlayerId, l.settings.draftStrength);
+    l.nextPlayerId += cls.length;
+    pool.push(...cls);
+  }
+  for (const p of pool) {
+    const years = rng.fork('years', p.id).int(1, CONFIG.gen.farmYearsMax);
+    for (let y = 0; y < years; y++) {
+      progressPlayer(sp, p, rng.fork('dev', p.id, y), 1);
+      p.age++;
+    }
+  }
+  pool.sort((a, b) => b.potential - a.potential || a.id - b.id);
+  for (let i = 0; i < per * l.teams.length; i++) {
+    const round = Math.floor(i / l.teams.length);
+    const k = i % l.teams.length;
+    const team = l.teams[round % 2 === 0 ? k : l.teams.length - 1 - k]!;
+    const p = pool[i]!;
+    p.status = 'farm';
+    p.teamId = team.id;
+    p.contract = initialContract(l, rng.fork('contract', p.id), p);
+    l.players[p.id] = p;
+  }
+  rosterChanged(l);
+}
+
 function initialContract(l: League, rng: Rng, p: Player) {
   const sp = sportOf(l);
   const season = l.season;
@@ -221,7 +258,10 @@ function initialContract(l: League, rng: Rng, p: Player) {
     const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), 1, sp.rules.initialSlotMax);
     const aav = rookieSalary(l, pick);
     const early = pick <= M.rookieBonusShare.earlyRounds * sp.structure.teams;
-    const c = makeContract(sp, aav, sp.rules.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
+    const c = makeContract(sp, aav, sp.rules.rookieYears - p.experience, season - p.experience, {
+      rookie: true,
+      bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late,
+    });
     c.yearsLeft = Math.max(1, sp.rules.rookieYears - p.experience);
     return c;
   }

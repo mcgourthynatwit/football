@@ -131,7 +131,7 @@ describe('coached games', () => {
     expect(s.decisions.some((r) => r.kind === 'halftimeOff' && /after halftime/.test(r.outcome!))).toBe(true);
   });
 
-  it('does not record decisions made on the user\'s behalf', () => {
+  it("does not record decisions made on the user's behalf", () => {
     const s = sim('auto', { interactive: true, playCalls: true });
     s.simToEnd();
     expect(s.decisions).toEqual([]);

@@ -6,7 +6,10 @@ import { Badge, Hover, cx } from './ui';
 function Pips({ delta }: { delta: number }) {
   const n = Math.abs(delta) >= 9 ? 3 : Math.abs(delta) >= 4 ? 2 : 1;
   return (
-    <span className={cx('inline-flex w-9 shrink-0 gap-0.5 pt-1', delta > 0 ? 'text-good' : 'text-bad')} aria-label={`${delta > 0 ? 'lifts' : 'hurts'} mood, ${['slightly', 'moderately', 'strongly'][n - 1]}`}>
+    <span
+      className={cx('inline-flex w-9 shrink-0 gap-0.5 pt-1', delta > 0 ? 'text-good' : 'text-bad')}
+      aria-label={`${delta > 0 ? 'lifts' : 'hurts'} mood, ${['slightly', 'moderately', 'strongly'][n - 1]}`}
+    >
       {[0, 1, 2].map((i) => (
         <span key={i} className={cx('h-1.5 w-2 rounded-sm', i < n ? 'bg-current' : 'bg-line-strong')} />
       ))}
@@ -21,7 +24,12 @@ function DriverRow({ d }: { d: MoodDriver }) {
       <div className="min-w-0">
         <div className="font-medium text-fg">{d.label}</div>
         <div className="text-muted">{d.why}</div>
-        {d.fix && <div className="mt-0.5 text-fg"><span className="text-faint">Fix: </span>{d.fix}</div>}
+        {d.fix && (
+          <div className="mt-0.5 text-fg">
+            <span className="text-faint">Fix: </span>
+            {d.fix}
+          </div>
+        )}
       </div>
     </li>
   );
@@ -74,7 +82,12 @@ export function MoodTagBadge({ t }: { t: MoodTag }) {
         <div>
           <div className="text-[13px] font-semibold">{t.label}</div>
           <div className="mt-0.5 text-muted">{t.why}</div>
-          {t.fix && <div className="mt-1.5"><span className="text-faint">Fix: </span>{t.fix}</div>}
+          {t.fix && (
+            <div className="mt-1.5">
+              <span className="text-faint">Fix: </span>
+              {t.fix}
+            </div>
+          )}
         </div>
       }
     >

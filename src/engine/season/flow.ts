@@ -20,7 +20,8 @@ import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiPromoteFarm, aiTrimFarm, ai
 import { progressPlayer, retirementChance } from '../offseason/progression';
 import { clearPerceptionCache, perceivedOverall } from '../perception';
 import { minSalary, posOverall } from '../ratings';
-import { activeRosterCount, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
+import { activeRosterCount, farmPlayers, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
+import { applyFarmSeason, farmLevel, levelName, rushedBy } from '../club/farm';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
 import { boxLines, indexed, type MatchResult, rulesOf, type Sport, sportOf } from '../sport';
@@ -159,7 +160,7 @@ function aiRosters(l: League) {
     if (t.id === l.userTeamId) continue;
     const active = activeRosterCount(l, t.id);
     if (active < rulesOf(l).rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (rulesOf(l).rosterMax - active));
-    else if (active > rulesOf(l).rosterMax && rulesOf(l).farmMax > 0) aiTrimRoster(l, t, teamPlayers(l, t.id).length - (active - rulesOf(l).rosterMax)); // back from the injured list: someone goes down
+    else if (active > rulesOf(l).rosterMax && rulesOf(l).farm) aiTrimRoster(l, t, teamPlayers(l, t.id).length - (active - rulesOf(l).rosterMax)); // back from the injured list: someone goes down
     autoDepth(l, t);
     if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
   }
@@ -302,13 +303,25 @@ function applyDevelopment(l: League) {
     const p = l.players[id]!;
     if (p.status === 'active') mentor.set(p.id, mentorGrowth(l, p));
   }
+  // The user's farm, level by level before this offseason's development (for the farm report).
+  const userFarm = hasUser(l) && rulesOf(l).farm ? new Map(farmPlayers(l, l.userTeamId).map((p) => [p.id, farmLevel(l, l.userTeamId, p)])) : null;
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'active' && p.status !== 'farm' && p.status !== 'fa') continue;
-    const gp = p.stats[prevSeason]?.gp ?? 0;
+    // Playing time: his big-league line plus his farm line, each as a share of a full season.
+    const big = p.stats[prevSeason];
+    const minors = p.minors[prevSeason];
+    const playing = Math.min(1, (big ? sp.stats.playingShare(p.pos, big) : 0) + (minors ? sp.stats.playingShare(p.pos, minors.line) : 0));
     // Extra growth rate: a veteran mentor, plus the club's training center (§14.3a).
-    const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' || p.status === 'farm' ? facilityGrowth(l, p.teamId) : 0);
-    progressPlayer(sp, p, rng.fork('dev', p.id), gp, devCoaching(l, p), growth);
+    // Rushed: a young big-leaguer well short of ready grows slower and may lose ceiling (rules.farm).
+    const rushed = rushedBy(l, p, posOverall(sp, p.ratings, p.pos));
+    const farm = rulesOf(l).farm;
+    const growth = (mentor.get(p.id) ?? 0) + (p.status === 'active' || p.status === 'farm' ? facilityGrowth(l, p.teamId) : 0) - (rushed && farm ? farm.rushGrowth : 0);
+    progressPlayer(sp, p, rng.fork('dev', p.id), playing, devCoaching(l, p), growth);
+    if (rushed && farm) {
+      const r = rng.fork('rush', p.id);
+      if (r.chance(CONFIG.farm.rushPotentialChance)) p.potential = Math.max(posOverall(sp, p.ratings, p.pos), p.potential - r.float(0, farm.rushPotential));
+    }
     p.age++;
     if (p.status === 'active') {
       p.experience++;
@@ -326,6 +339,22 @@ function applyDevelopment(l: League) {
     }
   }
   clearPerceptionCache();
+  if (userFarm) farmReport(l, userFarm);
+}
+
+/** The offseason farm report: the user's prospects who moved up a level (or slipped). */
+function farmReport(l: League, before: Map<number, number>) {
+  const up: string[] = [];
+  const down: string[] = [];
+  for (const p of farmPlayers(l, l.userTeamId)) {
+    const was = before.get(p.id);
+    if (was === undefined) continue;
+    const now = farmLevel(l, l.userTeamId, p);
+    if (now > was) up.push(`${p.pos} ${p.first} ${p.last} (${levelName(l, now)})`);
+    else if (now < was) down.push(`${p.pos} ${p.first} ${p.last} (${levelName(l, now)})`);
+  }
+  if (up.length) news(l, `Farm report: moving up, ${up.join(', ')}.`, 'transaction', 'trending-up');
+  if (down.length) news(l, `Farm report: sent back a level, ${down.join(', ')}.`, 'transaction', 'trending-down');
 }
 
 /** Club control (rules.control): an expiring player short of free-agent service is renewed for one year at a
@@ -366,6 +395,7 @@ function aiResignings(l: League) {
 /** seasonEnd → resign, in order (owner mode opens the books at 55). */
 const NEW_YEAR: readonly TickHandler[] = [
   { id: 'retirements', order: 10, run: (l) => applyRetirements(l) },
+  { id: 'farm', order: 15, run: (l) => applyFarmSeason(l) }, // the minor-league season, before anyone develops
   { id: 'development', order: 20, run: (l) => applyDevelopment(l) },
   // The coaches who developed this group move on (or don't) only after the development pass.
   { id: 'staff', order: 30, run: (l) => advanceStaffYear(l) },
@@ -456,9 +486,9 @@ export function autoScoutBeforeDraft(l: League) {
 }
 
 export function postDraft(l: League) {
-  // AI teams sign a few undrafted rookies to camp.
+  // AI teams sign a few undrafted rookies to camp (a sport with a farm keeps its draftees there instead).
   for (const t of l.teams) {
-    if (t.id === l.userTeamId) continue;
+    if (t.id === l.userTeamId || rulesOf(l).farm) continue;
     aiFillRoster(l, t, Math.min(rulesOf(l).offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
   }
   preparePreseason(l);
@@ -565,7 +595,7 @@ export function rosterLimitProblem(l: League): string | null {
 
 /** An AI front office's final cuts: down to the roster max, under the cap, holes filled. */
 export function applyCutDown(l: League, t: League['teams'][number]) {
-  if (rulesOf(l).farmMax > 0) aiPromoteFarm(l, t);
+  if (rulesOf(l).farm) aiPromoteFarm(l, t);
   aiTrimRoster(l, t, rulesOf(l).rosterMax);
   aiTrimFarm(l, t);
   const cuts = aiCapCleanup(l, t);
@@ -596,7 +626,7 @@ function beginRegularSeason(l: League): AdvanceResult {
     }
     const dropped = aiTrimFarm(l, userTeam);
     if (dropped.length)
-      news(l, `Your farm was over its limit of ${rulesOf(l).farmMax}; ${dropped.map((p) => `${p.pos} ${p.last}`).join(', ')} released.`, 'transaction', 'scissors');
+      news(l, `Your farm was over its limit of ${rulesOf(l).farm?.max}; ${dropped.map((p) => `${p.pos} ${p.last}`).join(', ')} released.`, 'transaction', 'scissors');
     fixDepth(l, userTeam);
     fillUserVacancies(l);
   }

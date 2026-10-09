@@ -72,7 +72,7 @@ export const football = defineSport<SportKeys['football']>({
   gen: { createPlayer, draftClass: generateDraftClass },
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
   match: { create: createHeadlessSim, live: createLiveSim },
-  stats: { empty: emptyLine, columns: (pos) => STAT_COLUMNS[pos], leaders: LEADERS, line: seasonLine },
+  stats: { empty: emptyLine, columns: (pos) => STAT_COLUMNS[pos], leaders: LEADERS, line: seasonLine, playingShare: (_pos, s) => Math.min(1, s.gp / FB.fullTimeGames) },
   terms: { week: 'Week', game: 'game', coach: 'Head coach', semifinal: 'conference championship' },
   posNames: POS_NAMES,
   positionGroups: POSITION_GROUPS,

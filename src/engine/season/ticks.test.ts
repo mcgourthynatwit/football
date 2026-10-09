@@ -30,7 +30,7 @@ describe('season ticks (§16.3 phase runner)', () => {
     setUserTeam(owner, asTeamId(3));
     startOwner(owner, asTeamId(3));
     expect(ids(owner, 'week')).toEqual(['injuries', 'medical', 'owner-books', 'owner-events']);
-    expect(ids(owner, 'newYear').slice(4, 7)).toEqual(['clock', 'owner-year', 'scouts']);
+    expect(ids(owner, 'newYear').slice(5, 8)).toEqual(['clock', 'owner-year', 'scouts']);
     expect(ids(owner, 'preseason').slice(3, 7)).toEqual(['draft-class', 'owner-goal', 'owner-projects', 'depth']);
   });
 

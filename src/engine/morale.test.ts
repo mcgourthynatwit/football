@@ -104,7 +104,15 @@ describe('morale drift and memory', () => {
   it('event resolutions log morale changes with the event and choice', () => {
     const l = league('mood-event');
     const p = teamPlayers(l, l.userTeamId).find((x) => x.age <= 27)!;
-    l.events.push({ uid: 999, defId: 'workhorse', title: 'First In, Last Out', body: '', icon: 'dumbbell', choices: [{ id: 'praise', label: 'Praise him in front of the team' }], ctx: { pid: p.id } });
+    l.events.push({
+      uid: 999,
+      defId: 'workhorse',
+      title: 'First In, Last Out',
+      body: '',
+      icon: 'dumbbell',
+      choices: [{ id: 'praise', label: 'Praise him in front of the team' }],
+      ctx: { pid: p.id },
+    });
     resolveEvent(l, 999, 'praise');
     expect(p.moodLog?.[0]?.why).toBe('First In, Last Out (praise him in front of the team)');
     expect(p.moodLog?.[0]?.delta).toBeGreaterThan(0);

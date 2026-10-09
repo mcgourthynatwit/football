@@ -107,6 +107,7 @@ export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, targe
     draft: null,
     stats: {},
     awards: [],
+    minors: {},
   };
   return p;
 }

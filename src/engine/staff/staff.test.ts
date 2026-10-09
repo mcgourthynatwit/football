@@ -183,7 +183,7 @@ describe('coaching and development', () => {
       let sum = 0;
       for (const p of youngsters(l)) {
         const c = structuredClone(p) as Player;
-        sum += progressPlayer(football, c, new Rng('dev').fork(p.id), 10, { edge, fit });
+        sum += progressPlayer(football, c, new Rng('dev').fork(p.id), football.stats.playingShare(c.pos, { ...football.stats.empty(), gp: 10 }), { edge, fit });
       }
       return sum / youngsters(l).length;
     };

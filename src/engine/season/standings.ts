@@ -37,8 +37,7 @@ export function computeStandings(league: League): Record<number, Standing> {
 
 function computeStandingsUncached(league: League): Record<number, Standing> {
   const s: Record<number, Standing> = {};
-  for (const t of league.teams)
-    s[t.id] = { teamId: t.id, w: 0, l: 0, t: 0, pf: 0, pa: 0, divW: 0, divL: 0, divT: 0, confW: 0, confL: 0, confT: 0, streak: '', last5: '' };
+  for (const t of league.teams) s[t.id] = { teamId: t.id, w: 0, l: 0, t: 0, pf: 0, pa: 0, divW: 0, divL: 0, divT: 0, confW: 0, confL: 0, confT: 0, streak: '', last5: '' };
   const results: Record<number, string[]> = {};
   for (const g of league.games) {
     if (!g.played || !g.score || g.playoffRound) continue;

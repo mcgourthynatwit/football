@@ -108,6 +108,8 @@ export const CONFIG = {
     faPoolAgeMin: 23,
     faPoolAgeMax: 33,
     // Contracts on the generated rosters. Young players are on rookie deals from an implied draft slot.
+    farmPoolFactor: 1.6, // prospects generated per farm spot at league creation (the best are dealt out)
+    farmYearsMax: 3, // years in the organization a generated prospect has developed (1 to this)
     initialContract: {
       rookieMaxExp: 3, // at most this many seasons in...
       rookieMaxAge: 25, // ...and this young: still on his rookie deal
@@ -410,7 +412,6 @@ export const CONFIG = {
     physicalDeclineMult: 1.4,
     attrNoise: 1.4,
     coachabilityPer: 400, // coachability points from 50 per point of growth rate
-    fullTimeGames: 12, // games played for the full playing-time bonus
     rateRange: [0.05, 0.7] as readonly [number, number], // clamp on the growth rate (share of the gap to potential closed a year)
     plateauYears: 2, // years after peak before decline starts
     plateauDrift: -0.3, // mean overall change a plateau year (before work ethic)
@@ -572,6 +573,21 @@ export const CONFIG = {
   },
 
   // AI roster cuts.
+  // Farm systems (club/farm.ts, sports with rules.farm): prospect rankings and the ETA.
+  farm: {
+    topProspects: 100, // the consensus list's length
+    prospectMaxExp: 0, // big-league seasons a prospect may have behind him
+    prospectMaxAge: 25,
+    score: { pot: 0.7, now: 0.3, agePer: 0.6, ageCenter: 21 }, // prospect value: ceiling and present read, plus this per year under ageCenter
+    orgFloor: 55, // prospect value that adds nothing to a farm ranking
+    orgTop: 15, // a club's best this many prospects make its farm ranking
+    etaMaxYears: 6, // farther out than this, no ETA
+    etaGrowth: { fast: 1.2, normal: 1, slow: 0.8 } as Record<'fast' | 'normal' | 'slow', number>, // read growth rate multiplier
+    etaSureInfo: 70, // knowledge at which the ETA is one season rather than a two-season window
+    aiSkipMargin: 8, // an AI club promotes a prospect who didn't play the top level only on a read this far past ready
+    rushPotentialChance: 0.5, // chance a rushed season costs ceiling at all
+  },
+
   aiRoster: {
     trimPotMaxAge: 24, // camp cuts weigh upside for players this young...
     trimNow: 0.7, // ...as trimNow × read now + trimPot × read ceiling

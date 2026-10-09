@@ -168,9 +168,10 @@ export function resolveOffers(league: League, day: number): string[] {
 /** Fill thin rosters: the best of the club's own farm (a call-up) and minimum-salary free agents. */
 export function aiFillRoster(league: League, team: Team, target: number) {
   const sp = sportOf(league);
-  const fas = [...farmPlayers(league, team.id), ...Object.values(league.players).filter((p) => p.status === 'fa')].sort(
-    (a, b) => posOverall(sp, b.ratings, b.pos) - posOverall(sp, a.ratings, a.pos),
-  );
+  // Farm players come up only when they're close enough to ready that it won't stunt them (rules.farm.rushGap).
+  const farm = rulesOf(league).farm;
+  const callable = farm ? farmPlayers(league, team.id).filter((p) => posOverall(sp, p.ratings, p.pos) >= farm.ready - farm.rushGap) : [];
+  const fas = [...callable, ...Object.values(league.players).filter((p) => p.status === 'fa')].sort((a, b) => posOverall(sp, b.ratings, b.pos) - posOverall(sp, a.ratings, a.pos));
   let n = teamPlayers(league, team.id).length;
   const counts = new Map<Pos, number>();
   for (const p of teamPlayers(league, team.id)) counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
@@ -239,20 +240,24 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
   return cut;
 }
 
-/** Spring training: farm players who now outplay the weakest active player at their position come up to compete
- * (the cut-down that follows options the losers back). */
+/** Spring training: farm players the club reads as ready who now outplay the weakest active player at their position
+ * come up to compete (the cut-down that follows options the losers back). */
 export function aiPromoteFarm(league: League, team: Team): void {
   const read = (p: Player) => perceivedOverall(league, team.id, p).mean;
   const worst = new Map<Pos, number>();
   for (const p of teamPlayers(league, team.id)) worst.set(p.pos, Math.min(worst.get(p.pos) ?? Infinity, read(p)));
-  for (const p of farmPlayers(league, team.id)) if (read(p) > (worst.get(p.pos) ?? -Infinity)) callUp(league, p);
+  const farm = rulesOf(league).farm!;
+  // A prospect comes up through the top level; skipping it takes a read well beyond ready.
+  const top = farm.levels.length - 1;
+  const earned = (p: Player) => p.minors[league.season - 1]?.level === top || read(p) >= farm.ready + CONFIG.farm.aiSkipMargin;
+  for (const p of farmPlayers(league, team.id)) if (read(p) >= farm.ready && earned(p) && read(p) > (worst.get(p.pos) ?? -Infinity)) callUp(league, p);
 }
 
 /** Keep the farm within its limit, releasing the prospects with the lowest ceilings. One whose ceiling is below
  * replacement level leaves the game rather than joining the free-agent pool. */
 export function aiTrimFarm(league: League, team: Team): Player[] {
   const farm = farmPlayers(league, team.id);
-  const over = farm.length - rulesOf(league).farmMax;
+  const over = farm.length - (rulesOf(league).farm?.max ?? 0);
   if (over <= 0) return [];
   const cut = farm
     .map((p) => ({ p, v: perceivedPotential(league, team.id, p).mean }))

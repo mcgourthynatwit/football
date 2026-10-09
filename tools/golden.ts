@@ -243,8 +243,7 @@ if (import.meta.main) {
     console.log(`wrote ${baselineFile(years)}`);
   } else {
     const base = readBaseline(years);
-    if (args.includes('--parts'))
-      for (const r of RUNS) console.log(`${r.name}: ${partDiffs(results[r.name]!, base?.[r.name])?.join(', ') ?? 'identical'}`);
+    if (args.includes('--parts')) for (const r of RUNS) console.log(`${r.name}: ${partDiffs(results[r.name]!, base?.[r.name])?.join(', ') ?? 'identical'}`);
     const diffs = RUNS.map((r) => firstDiff(r.name, results[r.name]!, base?.[r.name])).filter((d): d is string => !!d);
     if (diffs.length) {
       for (const d of diffs) console.log(`DIFF ${d}`);
