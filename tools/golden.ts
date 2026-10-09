@@ -7,6 +7,7 @@
 //   npx tsx tools/golden.ts --write    re-baseline (only in a phase that allows behavior changes)
 //   npx tsx tools/golden.ts --years 3  longer runs (written to / checked against test/golden-<years>y.json)
 //   npx tsx tools/golden.ts --check-rosters   also verify every roster lookup against a full scan
+//   npx tsx tools/golden.ts --parts    list every part that differs at any checkpoint (not just the first difference)
 import '../src/sports';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -203,6 +204,14 @@ export function readBaseline(years: number): Record<string, Checkpoint[]> | null
   return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as Record<string, Checkpoint[]>) : null;
 }
 
+/** Every part that differs at any checkpoint, or null when identical (`--parts`: what a change touched, run-wide). */
+export function partDiffs(got: Checkpoint[], want: Checkpoint[] | undefined): string[] | null {
+  if (!want || got.length !== want.length || got.some((c, i) => c.at !== want[i]!.at)) return ['checkpoints'];
+  const parts = new Set<string>();
+  got.forEach((c, i) => Object.keys({ ...want[i]!.parts, ...c.parts }).forEach((k) => c.parts[k] !== want[i]!.parts[k] && parts.add(k)));
+  return parts.size ? [...parts] : null;
+}
+
 /** The first difference between a run and its baseline, or null when identical. */
 export function firstDiff(name: string, got: Checkpoint[], want: Checkpoint[] | undefined): string | null {
   if (!want) return `${name}: no baseline`;
@@ -232,6 +241,8 @@ if (import.meta.main) {
     console.log(`wrote ${baselineFile(years)}`);
   } else {
     const base = readBaseline(years);
+    if (args.includes('--parts'))
+      for (const r of RUNS) console.log(`${r.name}: ${partDiffs(results[r.name]!, base?.[r.name])?.join(', ') ?? 'identical'}`);
     const diffs = RUNS.map((r) => firstDiff(r.name, results[r.name]!, base?.[r.name])).filter((d): d is string => !!d);
     if (diffs.length) {
       for (const d of diffs) console.log(`DIFF ${d}`);

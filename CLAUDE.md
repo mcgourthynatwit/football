@@ -4,7 +4,7 @@ This is a browser-based American football franchise management sim. It's local-f
 
 ## Multi-sport rewrite
 The rewrite lives on branch `multi-sport-engine` (worktree `../football-multisport`). It turns the engine into a sport-agnostic franchise engine. Football is the first sport plugin, followed by baseball, basketball and soccer. **PLAN.md §16 is the source of truth for this work.** Read §16 before touching engine structure, and tick its R-phase checkboxes as items land. Football feature work happens on `main`. R0–R1 (golden master, fixtures, speedups, config cleanup) are merged there.
-- **Golden master.** `test/golden/*.test.ts` digests seeded coach, owner and career runs against `test/golden.json`. On the rewrite branch, every change until R4 must leave the digest identical; a change meant to alter behavior has to belong to a phase that allows it (R4). On `main`, a deliberate behavior change (tuning, a new feature) re-baselines with `npm run golden -- --write` in the same commit, saying why. When golden fails unexpectedly, the failure names the run, the phase and the parts that diverged.
+- **Golden master.** `test/golden/*.test.ts` digests seeded coach, owner and career runs against `test/golden.json`. On the rewrite branch, R4 (schema v2, unified value tables, cap indexing) re-baselined it; from R5 on, refactors must leave it identical (R5: identical for AI games), and a change meant to alter behavior has to belong to a phase that allows it. `--parts` lists every part a change moved, run-wide. On `main`, a deliberate behavior change (tuning, a new feature) re-baselines with `npm run golden -- --write` in the same commit, saying why. When golden fails unexpectedly, the failure names the run, the phase and the parts that diverged.
 - **Dependency direction.** Core (`src/engine`, PLAN §16.6 R2 kept the name) imports only itself. `src/sports/<sport>` imports core. `src/ui` imports core and the sport registry. Core contains no sport identifiers (`'QB'`, `touchdown`, `'PG'`, …): a sport fact goes on the `Sport` interface or in that sport's `balance.ts`. Never write `if (sport === …)` in core.
 - **One copy of everything.** One positional value table per sport, one need function, one release path, one formatting helper. Before adding a table or helper, search for an existing one.
 - **No save archaeology.** From R4 on there are no "absent in older saves" optionals, backfills, or RNG forks added only to avoid reshuffling old seeds. The schema is v2, and v1 saves stay on `main`.
@@ -19,7 +19,7 @@ Node 26 and npm.
 - `npm run calibrate -- --games 4000 [--seed x]`: calibration report against real-league bands
 - `npx tsx tools/profile-phases.ts`: time spent per season phase
 - `npx tsx tools/bench.ts [--runs 3]`: best-of-N timings for generation, a week, the regular season and each offseason phase (PLAN §16.7)
-- `npx tsx tools/golden.ts [--write] [--years N]`: golden-master check against `test/golden.json` (PLAN §16.5); `--write` re-baselines, which is allowed only in a phase that changes behavior
+- `npx tsx tools/golden.ts [--write] [--years N] [--parts]`: golden-master check against `test/golden.json` (PLAN §16.5); `--write` re-baselines, which is allowed only in a phase that changes behavior; `--parts` lists every differing part at any checkpoint
 - `npm run longevity`: 30-season headless drift check
 - `npm run lint` / `npm run typecheck` / `npm run format`
 
@@ -28,23 +28,24 @@ Before you call a task done, run `npm run typecheck && npm run lint && npm test`
 ## Layout
 ```
 src/engine/            core: sport-neutral game logic (no DOM/React/Dexie, no Math.random, no sport identifiers)
-  sport.ts             the Sport interface, SportKeys augmentation (Pos/Attr/StaffRole/Side), defineSport, registry, sportOf
+  sport.ts             the Sport interface, SportKeys augmentation (Pos/Attr/StaffRole/Side), defineSport, registry, sportOf, capIndex/indexed (money quoted at the starting cap)
   core/rng.ts          seeded sfc32 + hash-derived forks, hashNormal for stable perception noise
   config/balance.ts    every sport-neutral tunable
   types.ts             League/Player/Team/Game/etc. (sport shapes come in through the SportKeys augmentation)
   ids.ts               branded ids (PlayerId, TeamId, GameId, PickId, StaffId, ScoutId) and Money ($K)
   intel.ts             the user's knowledge of players (League.user.intel): looks, workouts, medicals, revealed traits, tags
+  schema.ts            SAVE_VERSION (2) and saveProblem: the start screen refuses v1 and unknown saves
   perception.ts        what a team believes about a player (ranges, confidence, trait signals)
-  ratings.ts           position overalls, market value, rookie scale, letter grades (tables from the sport)
+  ratings.ts           position overalls, market value, rookie scale, letter grades (tables from the sport; money indexed to the cap)
   cap.ts               contract accounting and the CapModel (football: hardCap): room, dead money, trades, rollover, restructure
-  roster.ts            roster index, release and transfer (the only code that moves a player off a roster)
+  roster.ts            roster index, release, transfer and retirement (the only code that moves a player off a roster); trade blocks (Team.block)
   club/                market size and tiers (§16.10), club facilities
   gen/                 names, teams, initial league (players and draft classes come from sport.gen)
   season/              standings/tiebreakers; flow.ts (phase table + core tick handlers), ticks.ts (ordered tick runner)
   modes/               coach, owner and career as plugins (mode.ts: the questions core asks, the registry)
   offseason/           progression/retirement, market (re-sign, FA, AI roster moves), draft
   trade/trade.ts       AI valuation + acceptance, counters
-  events/events.ts     BitLife-style random events (trait-driven; many reveal hidden traits)
+  events/events.ts     BitLife-style random events (trait-driven; many reveal hidden traits): the engine and the common pack; sports add theirs (sport.events)
   ai/depth.ts          depth charts, team strength
   career/              player career scaffolding (PLAN §13): state, activities, player-side events
   owner/               owner mode (PLAN §14): the books, gate model, suppliers, stadium, sponsors; hooks.ts; owner events
@@ -52,6 +53,8 @@ src/engine/            core: sport-neutral game logic (no DOM/React/Dexie, no Ma
 src/sports/            one folder per sport; index.ts registers them (imported by main.tsx, test/setup.ts and every tool)
   football/index.ts    `football = defineSport({...})`: wires everything below
   football/balance.ts  football's tunables (FB): league rules, sim, moments, drills, position changes, coaching effects, created careers
+  football/rules.ts    roster shape, age curves and VALUE (the one positional value table); FB.sim.line.impact is the fitted on-field table
+  football/events.ts   football's event pack
   football/types.ts    football's shapes: stat line, box score, game plan, drills, decisions and moments
   football/keys.ts     positions, attributes, staff roles, sides (and the SportKeys augmentation)
   football/match/      play-by-play GameSim (game.ts), build.ts, calls, line, win probability, moments, coaching.ts

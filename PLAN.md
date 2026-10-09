@@ -1100,6 +1100,8 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 
 *Exit:* all bands green, longevity in band, before/after tables recorded here, and a new golden baseline.
 
+*Exit evidence (2026-10-09):* calibrate 25/25 bands (4000 games); 30-season longevity in the bands above; before/after tables above; `test/golden.json` re-baselined in each behavior-changing slice, with each commit naming the parts it moved (`npx tsx tools/golden.ts --parts` lists them). The suite has 240 tests, all green, in 40 s on a warm fixture cache. Bench R3 vs R4 back to back (below): no slower, and the offseason is a little faster. Size: core 11,128 lines (R3: 11,290) + football 6,356 (R3: 6,257; it gained the event pack and the plan hook). The budget cuts are still ahead in R5 (the match engine split) and R6.
+
 **R5: Football match engine split**
 - [ ] `match/resolve.ts` (plays, clock, scoring, box), `match/coach.ts` (4th down/2-pt/halftime decisions, key-down calls, Monte Carlo odds), `match/moments.ts`; `wp.ts` and `line.ts` stay
 - [ ] Headless/AI games never construct the interactive layers
@@ -1141,6 +1143,8 @@ Baseball goes second because it stresses the most seams at once: a daily calenda
 | Baseball regular season (2,430 games + 26 weekly ticks) | n/a | ≤ 2 s |
 
 Bench results go here as each phase lands.
+
+**R4 vs R3, back to back** (best of 3, seed `bench`, two rounds each, load 4–9 from other work): generate with prior season R3 1,097–1,119 ms, R4 1,054–1,064; regular season 617–630 vs 630–631; free agency 138–140 vs 120–121; draft 224–225 vs 204–206. Absolute numbers are above the quiet-machine R3 line below because of the load; the comparison is the point.
 
 **R3** (best of 3, seed `bench`, a quiet machine at load ~3): generate with prior season 676 ms; one week 25 ms; whole regular season 381 ms; playoffs 11, seasonEnd 36, resign 44, freeAgency 86, draft 135, preseason 28 ms. Regular season and generation are inside their budgets (≤ 0.6 s, ≤ 1.2 s). These are the first numbers from an unloaded machine, so they aren't comparable to the loaded R0/R1 tables below; the R1 speedups were measured back to back. `npm test` on the same machine: 14–33 s wall (warm–cold fixtures), inside the 45 s budget.
 
