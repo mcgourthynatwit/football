@@ -11,7 +11,7 @@ import { hcMorale, playerFit, schemeFor, staffName, staffOf } from './staff/staf
 import type { League, Player } from './types';
 import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLeaders } from './makeup';
 import { fmtM } from './format';
-import { sportOf } from './sport';
+import { rulesOf, sportOf } from './sport';
 import { facilitiesMorale } from './club/facilities';
 
 const M = CONFIG.morale;
@@ -251,13 +251,13 @@ function tenureDriver(p: Player): MoodDriver | null {
   return { key: 'tenure', label: 'Loyalty', delta: M.tenure, why: `${p.yearsWithTeam} seasons with the club. This is home.` };
 }
 
-function injuryDriver(p: Player): MoodDriver | null {
+function injuryDriver(l: League, p: Player): MoodDriver | null {
   if (!p.injury || p.injury.weeks < M.injuryWeeks) return null;
   return {
     key: 'injury',
     label: 'Injury',
     delta: M.injury,
-    why: `Sidelined by a ${p.injury.desc.toLowerCase()} for ${p.injury.weeks >= CONFIG.league.seasonEndingWeeks ? 'the season' : `${p.injury.weeks} more weeks`}.`,
+    why: `Sidelined by a ${p.injury.desc.toLowerCase()} for ${p.injury.weeks >= rulesOf(l).seasonEndingWeeks ? 'the season' : `${p.injury.weeks} more weeks`}.`,
     fix: 'Nothing to do but wait. It lifts once he is healthy.',
   };
 }
@@ -290,7 +290,7 @@ function structuralDrivers(l: League, p: Player, memo?: TeamMemo): MoodDriver[] 
     schemeDriver(l, p),
     facilitiesDriver(l, p),
     tenureDriver(p),
-    injuryDriver(p),
+    injuryDriver(l, p),
     leadersDriver(l, p, memo),
   ]
     .map((d) => withMakeup(p, d))

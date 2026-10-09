@@ -3,6 +3,7 @@
 import { CONFIG } from '../../engine/config/balance';
 import type { Rng } from '../../engine/core/rng';
 import type { Game, League } from '../../engine/types';
+import { rulesOf } from '../../engine/sport';
 
 type Pair = [number, number]; // [home, away]
 
@@ -118,7 +119,7 @@ function balanceHome(league: League, games: Pair[]) {
 
 export function makeSchedule(league: League, rng: Rng): Game[] {
   const pairs = matchups(league);
-  const weeks = CONFIG.league.regularWeeks;
+  const weeks = rulesOf(league).regularWeeks;
   for (let attempt = 0; attempt < 400; attempt++) {
     const r = rng.fork('attempt', attempt);
     const result = tryAssign(pairs, weeks, league.teams.length, r);

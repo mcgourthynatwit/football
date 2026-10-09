@@ -8,7 +8,7 @@ import { minSalary, posOverall } from '../ratings';
 import type { Attr, League, Player } from '../types';
 import { trainingMult } from '../staff/staff';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
-import { sportOf } from '../sport';
+import { rulesOf, sportOf } from '../sport';
 import { activeRosterCount, teamPlayers } from '../roster';
 import { capSpace } from '../cap';
 
@@ -324,11 +324,11 @@ export const ACTIVITIES: Activity[] = [
       const chance = K.agentSignChance * clamp((ovr - 50) / 20, 0.2, 1.5);
       const need = (tid: number) => teamPlayers(l, tid).filter((x) => x.pos === p.pos).length;
       const teams = l.teams
-        .filter((t) => activeRosterCount(l, t.id) < CONFIG.league.rosterMax && capSpace(l, t) >= minSalary(p.experience))
+        .filter((t) => activeRosterCount(l, t.id) < rulesOf(l).rosterMax && capSpace(l, t) >= minSalary(sportOf(l), p.experience))
         .sort((a, b) => need(a.id) - need(b.id));
       const t = teams[0];
       if (!t || !rng.chance(chance)) return { text: 'Your agent made calls all day. Nobody bit this time.', tone: 'bad' };
-      signPlayer(l, p, t.id, minSalary(p.experience), 1);
+      signPlayer(l, p, t.id, minSalary(sportOf(l), p.experience), 1);
       return { text: `Your agent found a home: the ${t.city} ${t.name} signed you to a one-year minimum deal.`, tone: 'good' };
     },
   },

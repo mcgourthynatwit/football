@@ -406,7 +406,7 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
               if (capSpace(l, l.teams[l.userTeamId]!) + capHit(c) < ask) return notify('Not enough cap space.');
               act((lg) => {
                 const x = lg.players[p.id]!;
-                applyExtension(x, ask, years, lg.season);
+                applyExtension(lg, x, ask, years);
                 applyMoraleChange(lg, x, 10, 'Signed an extension');
               });
               notify(`${p.last} signs a ${years}-year extension at ${money(ask)}/yr.`);

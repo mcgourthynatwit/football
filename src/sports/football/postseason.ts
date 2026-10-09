@@ -1,12 +1,10 @@
 // Football's postseason: 7 seeds per conference (4 division winners, 3 wild cards), the top seed on a bye, then
 // re-seeded rounds to a neutral-site final. The season flow calls these through sport.season.
-import { CONFIG } from '../../engine/config/balance';
 import { addNews } from '../../engine/news';
 import { computeStandings, divisionOrder, rankTeams, type Standing } from '../../engine/season/standings';
-import type { PostseasonResult } from '../../engine/sport';
+import { rulesOf, type PostseasonResult } from '../../engine/sport';
 import { NO_USER, type Game, type League } from '../../engine/types';
 
-const L = CONFIG.league;
 /** Wild card, divisional, conference, final. */
 export const ROUNDS = 4;
 
@@ -33,7 +31,7 @@ export function startPostseason(l: League) {
   const st = computeStandings(l);
   l.playoffSeeds = [playoffSeeds(l, 0, st), playoffSeeds(l, 1, st)];
   l.phase = 'playoffs';
-  l.week = L.regularWeeks + 1;
+  l.week = rulesOf(l).regularWeeks + 1;
   const inIt = l.playoffSeeds.some((s) => s.includes(l.userTeamId));
   if (hasUser(l))
     addNews(
@@ -51,13 +49,13 @@ export function startPostseason(l: League) {
       [2, 5],
       [3, 4],
     ] as const)
-      l.games.push({ id: l.nextGameId++, season: l.season, week: L.regularWeeks + 1, home: seeds[a]!, away: seeds[b]!, played: false, playoffRound: 1 });
+      l.games.push({ id: l.nextGameId++, season: l.season, week: rulesOf(l).regularWeeks + 1, home: seeds[a]!, away: seeds[b]!, played: false, playoffRound: 1 });
   }
 }
 
 /** After a playoff week: schedule the next round once this one is played. Returns true when the final is done. */
 export function advancePostseason(l: League): boolean {
-  const round = l.week - L.regularWeeks;
+  const round = l.week - rulesOf(l).regularWeeks;
   const games = l.games.filter((g) => g.playoffRound === round);
   if (games.some((g) => !g.played)) return false;
   const seeds = l.playoffSeeds!;
@@ -75,7 +73,7 @@ export function advancePostseason(l: League): boolean {
     return winners.sort((a, b) => seedOf(a) - seedOf(b));
   };
   const add = (h: number, a: number, r: number, neutral = false) =>
-    l.games.push({ id: l.nextGameId++, season: l.season, week: L.regularWeeks + r, home: h, away: a, played: false, playoffRound: r, neutral });
+    l.games.push({ id: l.nextGameId++, season: l.season, week: rulesOf(l).regularWeeks + r, home: h, away: a, played: false, playoffRound: r, neutral });
   if (round === 1) {
     for (const c of [0, 1]) {
       const w = alive(c);

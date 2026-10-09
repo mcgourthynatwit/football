@@ -10,7 +10,7 @@ import { perceivedOverall } from '../../engine/perception';
 import { minSalary, posOverall, rookieSalary } from '../../engine/ratings';
 import { rosterChanged, teamPlayers } from '../../engine/roster';
 import { applyGame } from '../../engine/season/flow';
-import { sportOf } from '../../engine/sport';
+import { rulesOf, sportOf } from '../../engine/sport';
 import type { Game, League, Player } from '../../engine/types';
 import { FB } from './balance';
 import { createPlayer, makeDrills, makeMeasurables, makeRatings } from './gen';
@@ -69,12 +69,12 @@ export function createRookie(l: League, spec: RookieSpec): Player {
     l.teams.map((t) => Math.exp((K.needBar - weakest(t.id)) / K.needSoftness)),
   );
   const pick = spec.stock === 'udfa' ? 0 : rng.int(st.pick[0], st.pick[1]);
-  const round = pick ? Math.min(CONFIG.league.draftRounds, Math.ceil(pick / l.teams.length)) : 0;
+  const round = pick ? Math.min(rulesOf(l).draftRounds, Math.ceil(pick / l.teams.length)) : 0;
   p.draft = pick ? { season: l.season, round, pick, teamId: team.id } : null;
   p.teamId = team.id;
   p.contract = pick
-    ? makeContract(rookieSalary(pick), M.rookieYears, l.season, { rookie: true, bonusShare: round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late })
-    : makeContract(minSalary(0), K.udfaYears, l.season, { rookie: true });
+    ? makeContract(sportOf(l), rookieSalary(sportOf(l), pick), M.rookieYears, l.season, { rookie: true, bonusShare: round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late })
+    : makeContract(sportOf(l), minSalary(sportOf(l), 0), K.udfaYears, l.season, { rookie: true });
   l.players[id] = p;
   rosterChanged(l);
   team.depth[p.pos].push(id);

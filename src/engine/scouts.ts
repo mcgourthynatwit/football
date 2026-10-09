@@ -8,7 +8,7 @@ import { CONFIG } from './config/balance';
 import { clamp, hashNormal, Rng } from './core/rng';
 import { randomName } from './gen/names';
 import type { Attr, League, Player, Pos, Scout, ScoutBias } from './types';
-import { sportOf, type Sport } from './sport';
+import { rulesOf, type Sport, sportOf } from './sport';
 import { intelOf } from './intel';
 
 const S = CONFIG.scouts;
@@ -47,7 +47,7 @@ export function scoutRepValue(l: League, s: Scout): number {
 export function scoutAsk(l: League, s: Scout): number {
   const [lo, hi] = S.salary;
   const t = clamp((scoutReputation(l, s) - S.skill[0]) / (S.skill[1] - S.skill[0]), 0, 1);
-  return Math.round(((lo + (hi - lo) * t) * (l.cap / CONFIG.league.cap)) / 10) * 10;
+  return Math.round(((lo + (hi - lo) * t) * (l.cap / rulesOf(l).cap)) / 10) * 10;
 }
 
 /** Info per point this scout's look is worth on this player, relative to a plain look. */

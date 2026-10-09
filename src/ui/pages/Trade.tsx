@@ -28,6 +28,7 @@ import { FitHint } from '../components/PositionChange';
 import { addNews } from '../../engine/news';
 import { teamPlayers } from '../../engine/roster';
 import { capHit, capSpace } from '../../engine/cap';
+import { rulesOf } from '../../engine/sport';
 
 const key = (a: Asset) => `${a.kind}:${a.id}`;
 
@@ -66,7 +67,7 @@ export function TradeCenter() {
         description="Teams value players through their own scouting, protect their cap and roster, and won't take a lopsided deal. Players on a team's block come a little cheaper."
         actions={
           <Badge tone={open ? 'good' : 'bad'}>
-            {open ? (l.phase === 'regular' ? `Deadline after week ${CONFIG.league.tradeDeadlineWeek}` : 'Trade window open') : 'Trade window closed'}
+            {open ? (l.phase === 'regular' ? `Deadline after week ${rulesOf(l).tradeDeadlineWeek}` : 'Trade window open') : 'Trade window closed'}
           </Badge>
         }
       />

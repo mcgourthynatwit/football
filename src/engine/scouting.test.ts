@@ -12,6 +12,7 @@ import { facilityScoutPoints } from './club/facilities';
 import { teamPlayers } from './roster';
 import { capSpace, draftYearCapSpace } from './cap';
 import { intelFor, intelOf } from './intel';
+import { rulesOf } from './sport';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league
@@ -98,7 +99,7 @@ describe('projected slot ranges and cap', () => {
     const committed = teamPlayers(lg, team.id)
       .filter((p) => p.contract && p.contract.yearsLeft >= 2)
       .reduce((s, p) => s + p.contract!.salary + p.contract!.proration, 0);
-    expect(draftYearCapSpace(lg, team)).toBe(Math.round(lg.cap * (1 + CONFIG.league.capGrowth)) - committed);
+    expect(draftYearCapSpace(lg, team)).toBe(Math.round(lg.cap * (1 + rulesOf(lg).capGrowth)) - committed);
     lg.draftClassSeason = lg.season;
     expect(draftYearCapSpace(lg, team)).toBe(capSpace(lg, team));
   });

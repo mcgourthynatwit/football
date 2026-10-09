@@ -3,7 +3,6 @@
 import { ArrowLeft, Briefcase } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { teamOutlook, type PosOutlook, type Tier } from '../../engine/ai/outlook';
-import { CONFIG } from '../../engine/config/balance';
 import { MEDIA } from '../../engine/perception';
 import { franchiseValue, newOwner } from '../../engine/owner/owner';
 import { perceivedArchetype } from '../../engine/prospect-report';
@@ -23,6 +22,7 @@ import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 import { teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
 import { ownerGoalFor } from '../../engine/modes/coach';
+import { rulesOf } from '../../engine/sport';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 
@@ -278,7 +278,7 @@ function TeamPreview({
               ['Signed in free agency', signed.length],
               ['Re-signed', resigned.length],
               ['Departed', gone.length],
-              ['Roster', `${roster.length} of ${CONFIG.league.rosterMax}`],
+              ['Roster', `${roster.length} of ${rulesOf(l).rosterMax}`],
               ['Avg starter age', row.starterAge.toFixed(1)],
               [`${l.season + 1} draft picks`, `${row.picks}${row.firsts !== 1 ? ` · ${row.firsts} first-rounders` : ''}`],
             ]}

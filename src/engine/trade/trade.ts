@@ -8,7 +8,7 @@ import { marketValue } from '../ratings';
 import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
-import { sportOf } from '../sport';
+import { rulesOf, sportOf } from '../sport';
 import { onIr, teamPlayers, transferPlayer } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
 
@@ -153,7 +153,7 @@ function assetOwner(league: League, a: Asset): number | null {
 }
 
 export function tradeWindowOpen(league: League): boolean {
-  if (league.phase === 'regular') return league.week <= CONFIG.league.tradeDeadlineWeek;
+  if (league.phase === 'regular') return league.week <= rulesOf(league).tradeDeadlineWeek;
   return league.phase === 'resign' || league.phase === 'freeAgency' || league.phase === 'draft' || league.phase === 'preseason';
 }
 
@@ -234,7 +234,7 @@ export function evaluateTrade(league: League, aiTeam: number, otherTeam: number,
   for (const a of aiGets) if (a.kind === 'player' && a.retain && (!shares.includes(a.retain) || !league.players[a.id]!.contract)) return rule('Invalid salary retention.');
   const max = rosterLimit(league);
   // In season, IR players count on neither side of the limit.
-  const counted = (as: Asset[]) => as.filter((a) => a.kind === 'player' && !(inSeason(league) && onIr(league.players[a.id]!))).length;
+  const counted = (as: Asset[]) => as.filter((a) => a.kind === 'player' && !(inSeason(league) && onIr(league, league.players[a.id]!))).length;
   const net = counted(aiGets) - counted(aiGives);
   if (rosterSize(league, aiTeam) + net > max && net > 0) return rule(`That would put them over the ${max}-man roster limit.`);
   if (rosterSize(league, otherTeam) - net > max && net < 0) return rule(`That would put you over the ${max}-man roster limit.`);
@@ -262,11 +262,11 @@ const inSeason = (league: League) => league.phase === 'regular' || league.phase 
 /** The count the roster limit applies to: active players in season (IR excluded), everyone in the offseason. */
 export function rosterSize(league: League, teamId: number): number {
   const r = teamPlayers(league, teamId);
-  return inSeason(league) ? r.filter((p) => !onIr(p)).length : r.length;
+  return inSeason(league) ? r.filter((p) => !onIr(league, p)).length : r.length;
 }
 
 export function rosterLimit(league: League): number {
-  const L = CONFIG.league;
+  const L = rulesOf(league);
   return inSeason(league) ? L.rosterMax : L.offseasonRosterMax;
 }
 

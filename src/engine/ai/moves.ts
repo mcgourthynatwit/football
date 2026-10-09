@@ -12,7 +12,7 @@ import type { League, Player, Pos, Team, TradedAsset } from '../types';
 import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
-import { sportOf } from '../sport';
+import { rulesOf, sportOf } from '../sport';
 import { onIr, releasePlayer, teamPlayers } from '../roster';
 import { capSpace, deadMoneyIfReleased } from '../cap';
 
@@ -124,7 +124,7 @@ export function applyInjurySignings(l: League): string[] {
     if (!isAi(l, team.id)) continue;
     let roster = teamPlayers(l, team.id);
     if (!roster.some(outLong)) continue; // the common case: nobody out long
-    let active = roster.filter((p) => !onIr(p)).length;
+    let active = roster.filter((p) => !onIr(l, p)).length;
     let changed = false;
     for (const pos of sp.positions) {
       const lineup = roster
@@ -144,9 +144,9 @@ export function applyInjurySignings(l: League): string[] {
         .filter((x) => x.e >= bar)
         .sort((a, b) => b.e - a.e || a.p.id - b.p.id)[0];
       if (!best) continue;
-      const aav = Math.max(minSalary(best.p.experience), Math.round((askingAav(l, best.p) * M.signDiscount) / 5) * 5);
+      const aav = Math.max(minSalary(sportOf(l), best.p.experience), Math.round((askingAav(l, best.p) * M.signDiscount) / 5) * 5);
       if (capSpace(l, team) - aav < M.capReserve) continue;
-      if (active < CONFIG.league.rosterMax) active++;
+      if (active < rulesOf(l).rosterMax) active++;
       else if (!openRosterSpot(l, team)) continue;
       signPlayer(l, best.p, team.id, aav, 1);
       roster = teamPlayers(l, team.id);

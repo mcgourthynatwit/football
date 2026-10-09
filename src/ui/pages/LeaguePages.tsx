@@ -18,6 +18,7 @@ import { teamPlayers } from '../../engine/roster';
 import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
 import { stayOnJob, takeJob } from '../../engine/modes/mode';
+import { rulesOf } from '../../engine/sport';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
 
@@ -687,7 +688,7 @@ export function FiredPage() {
           }}
         >
           {owner
-            ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(Math.round(CONFIG.ownerMode.bailout * (l.cap / CONFIG.league.cap)))} of your own)`
+            ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(Math.round(CONFIG.ownerMode.bailout * (l.cap / rulesOf(l).cap)))} of your own)`
             : `Go back to the ${l.teams[l.userTeamId]!.name}`}
         </Button>
         <Button variant="ghost" onClick={() => setLeague(null, null)}>

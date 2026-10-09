@@ -22,7 +22,7 @@ import { posOverall } from '../ratings';
 import { activeRosterCount, rosterChanged, teamPlayers } from '../roster';
 import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../scouting';
 import { applyScoutYear } from '../scouts';
-import { sportOf, type MatchResult, type Sport } from '../sport';
+import { rulesOf, sportOf, type MatchResult, type Sport } from '../sport';
 import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff/carousel';
 import { devCoaching } from '../staff/staff';
 import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
@@ -93,7 +93,7 @@ export function applyGame(l: League, g: Game, res: MatchResult) {
     const weeks = injuryWeeksFor(p, inj.weeks);
     p.injury = { weeks: Math.max(weeks, p.injury?.weeks ?? 0), desc: inj.desc, fresh: true };
     if (p.teamId === l.userTeamId)
-      news(l, `${p.pos} ${p.first} ${p.last} suffered a ${inj.desc} — out ${weeks >= L.seasonEndingWeeks ? 'for the season' : `~${weeks} wk`}.`, 'injury', 'injury');
+      news(l, `${p.pos} ${p.first} ${p.last} suffered a ${inj.desc} — out ${weeks >= rulesOf(l).seasonEndingWeeks ? 'for the season' : `~${weeks} wk`}.`, 'injury', 'injury');
   }
   delete l.weekBoosts[g.home];
   delete l.weekBoosts[g.away];
@@ -149,7 +149,7 @@ function tickInjuries(l: League) {
 function aiRosters(l: League) {
   for (const t of l.teams) {
     if (t.id === l.userTeamId) continue;
-    if (activeRosterCount(l, t.id) < L.rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (L.rosterMax - activeRosterCount(l, t.id)));
+    if (activeRosterCount(l, t.id) < rulesOf(l).rosterMax) aiFillRoster(l, t, teamPlayers(l, t.id).length + (rulesOf(l).rosterMax - activeRosterCount(l, t.id)));
     autoDepth(l, t);
     if (l.week % OFF.aiPlanEveryWeeks === 0) t.plan = sportOf(l).plans.ai(l, t);
   }
@@ -180,11 +180,11 @@ const REGULAR_WEEK: readonly TickHandler[] = [
     id: 'trade-market',
     order: 60,
     run(l) {
-      if (l.week <= L.tradeDeadlineWeek) {
+      if (l.week <= rulesOf(l).tradeDeadlineWeek) {
         refreshTradeBlocks(l);
         aiTrades(l, l.week);
       }
-      if (l.week === L.tradeDeadlineWeek) news(l, 'The trade deadline has passed.', 'league', 'clock');
+      if (l.week === rulesOf(l).tradeDeadlineWeek) news(l, 'The trade deadline has passed.', 'league', 'clock');
     },
   },
 ];
@@ -194,7 +194,7 @@ function endWeek(l: League) {
   if (l.phase === 'regular') {
     runTick(l, 'regularWeek', REGULAR_WEEK);
     l.week++;
-    if (l.week > L.regularWeeks) {
+    if (l.week > rulesOf(l).regularWeeks) {
       sportOf(l).season.startPostseason(l);
       return;
     }
@@ -431,7 +431,7 @@ export function postDraft(l: League) {
   // AI teams sign a few undrafted rookies to camp.
   for (const t of l.teams) {
     if (t.id === l.userTeamId) continue;
-    aiFillRoster(l, t, Math.min(L.offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
+    aiFillRoster(l, t, Math.min(rulesOf(l).offseasonRosterMax, teamPlayers(l, t.id).length + OFF.campSignings));
   }
   preparePreseason(l);
   aiTrades(l, 'preseason'); // not in preparePreseason: league generation runs that too, before any front office exists
@@ -451,7 +451,7 @@ function schedulePreseason(l: League) {
 function rollPicks(l: League) {
   for (let s = l.season + 1; s <= l.season + OFF.pickYearsAhead; s++) {
     for (const t of l.teams) {
-      for (let r = 1; r <= L.draftRounds; r++) {
+      for (let r = 1; r <= rulesOf(l).draftRounds; r++) {
         if (!l.picks.some((p) => p.season === s && p.round === r && p.originalTeam === t.id))
           l.picks.push({ id: l.nextPickId++, season: s, round: r, originalTeam: t.id, owner: t.id });
       }
@@ -530,14 +530,14 @@ export interface AdvanceResult {
 
 export function rosterLimitProblem(l: League): string | null {
   const n = activeRosterCount(l, l.userTeamId);
-  if (n > L.rosterMax)
-    return `Your roster has ${n} active players. Cut down to ${L.rosterMax} before the season starts (injured players with ${L.irWeeks}+ weeks go on IR and don't count).`;
+  if (n > rulesOf(l).rosterMax)
+    return `Your roster has ${n} active players. Cut down to ${rulesOf(l).rosterMax} before the season starts (injured players with ${rulesOf(l).irWeeks}+ weeks go on IR and don't count).`;
   return null;
 }
 
 /** An AI front office's final cuts: down to the roster max, under the cap, holes filled. */
 export function applyCutDown(l: League, t: League['teams'][number]) {
-  aiTrimRoster(l, t, L.rosterMax);
+  aiTrimRoster(l, t, rulesOf(l).rosterMax);
   const cuts = aiCapCleanup(l, t);
   if (cuts.some((p) => posOverall(sportOf(l), p.ratings, p.pos) >= OFF.notableCutOvr))
     news(
@@ -549,7 +549,7 @@ export function applyCutDown(l: League, t: League['teams'][number]) {
       'transaction',
       'scissors',
     );
-  aiFillRoster(l, t, L.rosterMax);
+  aiFillRoster(l, t, rulesOf(l).rosterMax);
   autoDepth(l, t);
   t.plan = sportOf(l).plans.ai(l, t);
 }
@@ -560,9 +560,9 @@ function beginRegularSeason(l: League): AdvanceResult {
   for (const t of l.teams) if (t.id !== l.userTeamId) applyCutDown(l, t);
   const userTeam = l.teams[l.userTeamId];
   if (userTeam) {
-    if (teamPlayers(l, l.userTeamId).length < L.rosterMin) {
-      aiFillRoster(l, userTeam, L.rosterMin);
-      news(l, `Your roster was below ${L.rosterMin}; the front office signed minimum-salary depth.`, 'transaction', 'clipboard');
+    if (teamPlayers(l, l.userTeamId).length < rulesOf(l).rosterMin) {
+      aiFillRoster(l, userTeam, rulesOf(l).rosterMin);
+      news(l, `Your roster was below ${rulesOf(l).rosterMin}; the front office signed minimum-salary depth.`, 'transaction', 'clipboard');
     }
     fixDepth(l, userTeam);
     fillUserVacancies(l);

@@ -10,6 +10,7 @@ import { applyTraining, mind } from './activities';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
 import { teamPlayers } from '../roster';
 import { capSpace } from '../cap';
+import { rulesOf } from '../sport';
 
 const K = CONFIG.career;
 const A = K.act;
@@ -311,7 +312,7 @@ const DEFS: CareerEventDef[] = [
   {
     id: 'pc_trade_rumor',
     when: 'season',
-    weight: (l) => (teamOf(l) && l.phase === 'regular' && l.week <= CONFIG.league.tradeDeadlineWeek ? 0.6 : 0),
+    weight: (l) => (teamOf(l) && l.phase === 'regular' && l.week <= rulesOf(l).tradeDeadlineWeek ? 0.6 : 0),
     build: () => ({
       title: 'Trade Rumors',
       icon: 'arrow-left-right',

@@ -9,7 +9,7 @@ import { letterGrade } from '../ratings';
 import type { League, Player, Pos, Side, Staffer, StaffRole } from '../types';
 import { coachArchetype, roleGroup, schemeById, schemeFit, type ArchEffects, type Fit, type Scheme, type StaffSpec } from './model';
 import { addNews } from '../news';
-import { sportOf, type Sport } from '../sport';
+import { rulesOf, type Sport, sportOf } from '../sport';
 import { facilityDevEdge, facilityFaAppeal } from '../club/facilities';
 
 const S = CONFIG.staff;
@@ -101,7 +101,7 @@ export function repConfidence(s: Staffer): number {
   return clamp(Math.round(5 - (repNoiseSd(s) - S.repSd.min) / ((S.repSd.max - S.repSd.min) / 4)), 1, 5);
 }
 
-const capScale = (l: League) => l.cap / CONFIG.league.cap;
+const capScale = (l: League) => l.cap / rulesOf(l).cap;
 
 /** $K a coach asks per league year, from his reputation for that chair. */
 export function askingSalary(l: League, s: Staffer, role: StaffRole = s.role): number {

@@ -3,6 +3,24 @@
 import type { FootballPos } from './keys';
 
 export const FB = {
+  // League rules (sport.rules): the calendar, roster limits, the cap's numbers, the minimum salary and the draft.
+  rules: {
+    cap: 255_000, // $K salary cap in the first league year
+    capGrowth: 0.055, // per league year
+    rosterMax: 53, // active roster limit from the regular season on
+    offseasonRosterMax: 75, // roster limit until the final cuts
+    rosterMin: 46, // fewest players a club may carry
+    irWeeks: 4, // players out at least this many weeks go on IR and don't count against the active roster
+    minSalary: 795, // $K minimum salary for a rookie
+    minSalaryPerExp: 60, // added per accrued season, capped below
+    minSalaryCap: 1_300, // $K: the minimum stops rising here
+    tradeDeadlineWeek: 9, // trades allowed through this week
+    regularWeeks: 18, // regular-season weeks (17 games and a bye); the postseason rounds follow
+    vetBonusShare: 0.3, // share of AAV paid as prorated signing bonus
+    maxProrationYears: 5, // a signing bonus prorates over at most this many years
+    draftRounds: 7, // rounds in the draft
+    seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
+  },
   sim: {
     homeBonus: 0.45, // rating points to home composites
     chemistryScale: 0.08, // rating points per chemistry point above 50

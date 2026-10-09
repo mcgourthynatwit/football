@@ -8,6 +8,8 @@ import { assetValue, evaluateTrade, executeTrade, playerValue, retainedSalary, r
 import type { League } from '../src/engine/types';
 import { releasePlayer, rosterChanged, teamPlayers } from '../src/engine/roster';
 import { capHit, capSpace } from '../src/engine/cap';
+import { rulesOf } from '../src/engine/sport';
+import { football } from '../src/sports/football';
 
 let lg: League;
 const USER = 0;
@@ -87,7 +89,7 @@ describe('AI trade valuation resists exploits', () => {
 
   it('closes the window after the deadline', () => {
     lg.phase = 'regular';
-    lg.week = CONFIG.league.tradeDeadlineWeek + 1;
+    lg.week = rulesOf(lg).tradeDeadlineWeek + 1;
     const pick = lg.picks.find((p) => p.owner === USER && p.round === 1)!;
     const late = lg.picks.find((p) => p.owner === AI && p.round === 7)!;
     expect(evaluateTrade(lg, AI, USER, [{ kind: 'pick', id: pick.id }], [{ kind: 'pick', id: late.id }]).accept).toBe(false);
@@ -150,10 +152,10 @@ describe('in-season roster limit', () => {
     }
   }
   const rosterBlocked = (e: { blockedBy: string | null; reason: string }) => e.blockedBy === 'rule' && /roster limit/.test(e.reason);
-  const ir = { weeks: CONFIG.league.irWeeks + 2, desc: 'torn ACL' };
+  const ir = { weeks: football.rules.irWeeks + 2, desc: 'torn ACL' };
 
   it('IR players do not count: a full team carrying injured players can still swap one for one', () => {
-    const max = CONFIG.league.rosterMax;
+    const max = rulesOf(lg).rosterMax;
     setup(max + 2, max);
     for (const p of nonQb(USER).slice(-2)) p.injury = { ...ir };
     expect(rosterSize(lg, USER)).toBe(max);
@@ -162,7 +164,7 @@ describe('in-season roster limit', () => {
   });
 
   it('still blocks taking on more active players than the limit, but an incoming IR player does not count', () => {
-    const max = CONFIG.league.rosterMax;
+    const max = rulesOf(lg).rosterMax;
     setup(max, max);
     const [a, b] = nonQb(AI);
     const give = [P(nonQb(USER)[0]!.id)];

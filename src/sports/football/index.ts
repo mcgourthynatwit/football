@@ -31,6 +31,7 @@ import {
   TRADE_VALUE,
 } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
+import { FB } from './balance';
 
 export const football = defineSport({
   id: 'football',
@@ -57,6 +58,7 @@ export const football = defineSport({
   athleticScore,
   archetypes: ARCHETYPES,
   scoutGroups: { groups: SCOUT_GROUPS, of: SCOUT_GROUP_OF, label: SCOUT_GROUP_LABEL },
+  rules: FB.rules,
   cap: hardCap,
   staff: STAFF,
   vocab: {

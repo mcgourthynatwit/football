@@ -6,6 +6,7 @@ import { Rng } from '../src/engine/core/rng';
 import { advance } from '../src/engine/season/flow';
 import { releasePlayer, teamPlayers, transferPlayer } from '../src/engine/roster';
 import { applyCapBonus, applyExtension, capHit, capSpace, deadMoneyIfReleased, makeContract, restructure } from '../src/engine/cap';
+import { football } from '../src/sports/football';
 
 describe('cap math', () => {
   it('cap bonus cheat adds space for the current league year only', () => {
@@ -26,7 +27,7 @@ describe('cap math', () => {
     const rng = new Rng('c');
     for (let i = 0; i < 500; i++) {
       const aav = rng.int(795, 60_000);
-      const c = makeContract(aav, rng.int(1, 5), 2027);
+      const c = makeContract(football, aav, rng.int(1, 5), 2027);
       expect(capHit(c)).toBe(aav);
       expect(Number.isInteger(c.salary) && Number.isInteger(c.proration)).toBe(true);
     }
@@ -40,12 +41,12 @@ describe('cap math', () => {
     const before = capSpace(lg, team);
     const oldHit = capHit(p.contract);
     const aav = oldHit + 5000;
-    applyExtension(p, aav, 1, lg.season);
+    applyExtension(lg, p, aav, 1);
     expect(p.contract!.yearsLeft).toBe(2);
     expect(capSpace(lg, team)).toBe(before - (aav - oldHit));
     // Expired deal in the re-sign window: just the new years.
     p.contract!.yearsLeft = 0;
-    applyExtension(p, aav, 3, lg.season);
+    applyExtension(lg, p, aav, 3);
     expect(p.contract!.yearsLeft).toBe(3);
   });
 
@@ -96,7 +97,7 @@ describe('cap math', () => {
   });
 
   it('rookie scale decreases with pick number', () => {
-    for (let i = 1; i < 224; i++) expect(rookieSalary(i)).toBeGreaterThanOrEqual(rookieSalary(i + 1));
-    expect(rookieSalary(1)).toBeGreaterThan(rookieSalary(32) * 2);
+    for (let i = 1; i < 224; i++) expect(rookieSalary(football, i)).toBeGreaterThanOrEqual(rookieSalary(football, i + 1));
+    expect(rookieSalary(football, 1)).toBeGreaterThan(rookieSalary(football, 32) * 2);
   });
 });

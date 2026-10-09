@@ -1,9 +1,9 @@
 // Read-only summaries of what already happened: a finished season's table, a draft class, and how a
 // roster was put together. Used by the franchise picker and the History page.
-import { CONFIG } from '../config/balance';
 import type { League, Player, Team } from '../types';
 import { teamPlayers } from '../roster';
 import { capSpace, payroll } from '../cap';
+import { rulesOf } from '../sport';
 
 export interface FinalRow {
   team: Team;
@@ -107,6 +107,6 @@ export function capSummary(l: League, team: Team): CapSummary {
     dead: team.deadCap,
     space: capSpace(l, team),
     nextYearCommitted: next,
-    nextYearCap: Math.round(l.cap * (1 + CONFIG.league.capGrowth)),
+    nextYearCap: Math.round(l.cap * (1 + rulesOf(l).capGrowth)),
   };
 }

@@ -9,6 +9,7 @@ import { MEDIA, perceivedOverall } from './perception';
 import type { League, Player } from './types';
 import { teamPlayers } from './roster';
 import { makeContract } from './cap';
+import { sportOf } from './sport';
 
 function league(seed: string): League {
   invalidateCaches();
@@ -47,11 +48,11 @@ describe('morale drivers', () => {
     const l = league('mood-money');
     const p = teamPlayers(l, l.userTeamId).find((x) => media(l, x) >= 75 && !x.contract?.tagged)!;
     p.prefs.money = 0.6;
-    p.contract = makeContract(1000, 3, l.season);
+    p.contract = makeContract(sportOf(l), 1000, 3, l.season);
     let money = moodReport(l, p).drivers.find((d) => d.key === 'money')!;
     expect(money.delta).toBeLessThanOrEqual(-CONFIG.morale.tagMin);
     expect(money.fix).toMatch(/final contract year/);
-    p.contract = makeContract(1000, 1, l.season);
+    p.contract = makeContract(sportOf(l), 1000, 1, l.season);
     money = moodReport(l, p).drivers.find((d) => d.key === 'money')!;
     expect(money.fix).toMatch(/Extend him/);
   });

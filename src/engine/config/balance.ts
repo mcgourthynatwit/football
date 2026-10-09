@@ -4,25 +4,10 @@ import type { AutoScoutSettings, TraitKey } from '../types';
 export const CONFIG = {
   league: {
     startSeason: 2027,
-    cap: 255_000, // $K
-    capGrowth: 0.055, // per league year
-    rosterMax: 53,
-    offseasonRosterMax: 75,
-    rosterMin: 46,
-    irWeeks: 4, // players out at least this many weeks go on IR and don't count against the active roster
-    minSalary: 795,
-    minSalaryPerExp: 60, // added per accrued season, capped below
-    minSalaryCap: 1_300,
-    tradeDeadlineWeek: 9, // trades allowed through this week
-    regularWeeks: 18,
-    vetBonusShare: 0.3, // share of AAV paid as prorated signing bonus
-    maxProrationYears: 5,
     scoutPointsPerWeek: 6,
     scoutPointsPreDraft: 40,
     interviewCost: 2,
     newsMax: 300, // news items kept (newest first)
-    draftRounds: 7,
-    seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },
 
   // Contract market: AAV = min + sport.maxSalary[pos] * ((ovr - floor) / (99 - floor))^exp, then age-adjusted

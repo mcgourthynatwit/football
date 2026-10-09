@@ -11,6 +11,7 @@ import { applyAiTrades, applyInjurySignings } from './moves';
 import { refreshTradeBlocks } from './tradeBlock';
 import { activeRosterCount, releasePlayer, teamPlayers } from '../roster';
 import { capSpace } from '../cap';
+import { rulesOf } from '../sport';
 
 const USER = 0;
 
@@ -69,7 +70,7 @@ describe('AI-AI trades', () => {
   it('respects the trade deadline', () => {
     const lg = league('ai-trades-deadline');
     lg.phase = 'regular';
-    lg.week = CONFIG.league.tradeDeadlineWeek + 1;
+    lg.week = rulesOf(lg).tradeDeadlineWeek + 1;
     const before = lg.trades!.length;
     expect(tradeSteps(lg, 6)).toEqual([]);
     expect(lg.trades!.length).toBe(before);
@@ -107,7 +108,7 @@ describe('AI in-season injury signings', () => {
     expect(fa.teamId).toBe(AI);
     expect(fa.contract!.yearsLeft).toBe(1);
     expect(fa.contract!.salary + fa.contract!.proration).toBeLessThan(ask);
-    expect(activeRosterCount(lg, AI)).toBeLessThanOrEqual(CONFIG.league.rosterMax);
+    expect(activeRosterCount(lg, AI)).toBeLessThanOrEqual(rulesOf(lg).rosterMax);
   });
 
   it('stands pat when its starters are healthy, and never acts for the user', () => {

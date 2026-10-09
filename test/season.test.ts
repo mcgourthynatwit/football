@@ -7,6 +7,7 @@ import { activeRosterCount, rosterChanged, teamPlayers } from '../src/engine/ros
 import { capSpace } from '../src/engine/cap';
 import { jobOffers } from '../src/engine/modes/coach';
 import { stayOnJob, takeJob } from '../src/engine/modes/mode';
+import { rulesOf } from '../src/engine/sport';
 
 describe('season loop', () => {
   it('stayOnJob overrides a firing and keeps the same team', () => {
@@ -36,7 +37,7 @@ describe('season loop', () => {
       if (!r.ok) {
         // The only legitimate block is the user roster limit; trim by releasing the lowest-paid extras.
         expect(r.message).toMatch(/roster/i);
-        const extra = teamPlayers(lg, lg.userTeamId).sort((a, b) => a.age - b.age).slice(0, activeRosterCount(lg, lg.userTeamId) - CONFIG.league.rosterMax);
+        const extra = teamPlayers(lg, lg.userTeamId).sort((a, b) => a.age - b.age).slice(0, activeRosterCount(lg, lg.userTeamId) - rulesOf(lg).rosterMax);
         for (const p of extra) {
           p.teamId = null;
           p.status = 'fa';
@@ -47,8 +48,8 @@ describe('season loop', () => {
       if (lg.phase === 'regular' && lg.week === 1) {
         for (const t of lg.teams) {
           if (t.id === lg.userTeamId) continue;
-          expect(activeRosterCount(lg, t.id)).toBeLessThanOrEqual(CONFIG.league.rosterMax);
-          expect(teamPlayers(lg, t.id).length).toBeGreaterThanOrEqual(CONFIG.league.rosterMin);
+          expect(activeRosterCount(lg, t.id)).toBeLessThanOrEqual(rulesOf(lg).rosterMax);
+          expect(teamPlayers(lg, t.id).length).toBeGreaterThanOrEqual(rulesOf(lg).rosterMin);
           expect(capSpace(lg, t)).toBeGreaterThanOrEqual(-5000);
         }
       }

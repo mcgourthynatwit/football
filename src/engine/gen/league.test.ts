@@ -8,6 +8,7 @@ import { football } from '../../sports/football';
 import { teamPlayers } from '../roster';
 import { payroll } from '../cap';
 import { intelOf } from '../intel';
+import { rulesOf } from '../sport';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');
@@ -44,7 +45,7 @@ describe('generated prior season', () => {
     for (const p of rookies) expect(p.contract?.rookie || p.status !== 'active').toBe(true);
     const signed = Object.values(lg.players).filter((p) => p.status === 'active' && p.contract?.signedSeason === start && !p.contract.rookie);
     expect(signed.length).toBeGreaterThan(50);
-    for (const t of lg.teams) expect(teamPlayers(lg, t.id).length).toBeLessThanOrEqual(CONFIG.league.rosterMax);
+    for (const t of lg.teams) expect(teamPlayers(lg, t.id).length).toBeLessThanOrEqual(rulesOf(lg).rosterMax);
     expect(lg.scoutPoints).toBe(0);
     expect(lg.events).toHaveLength(0);
     expect(

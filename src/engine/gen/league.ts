@@ -9,7 +9,7 @@ import { advance, applyCutDown, preparePreseason } from '../season/flow';
 import { leagueName, teamColors, teamIdentities } from './names';
 import { generateStaff } from '../staff/carousel';
 import { applyStaffClubScouts, ensureScouts } from '../scouts';
-import { isSpecialist, sportOf, type Sport } from '../sport';
+import { isSpecialist, rulesOf, type Sport, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract, payroll } from '../cap';
 import { setOwnerGoal } from '../modes/coach';
@@ -86,7 +86,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     season: firstSeason,
     phase: 'preseason',
     week: 0,
-    cap: CONFIG.league.cap,
+    cap: sp.rules.cap,
     teams,
     players: {},
     nextPlayerId: 1,
@@ -164,9 +164,9 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       for (const id in league.players) {
         const p = league.players[id]!;
         if (p.teamId !== team.id || !p.contract) continue;
-        p.contract.salary = Math.max(CONFIG.league.minSalary - p.contract.proration, Math.round(p.contract.salary * f));
+        p.contract.salary = Math.max(rulesOf(league).minSalary - p.contract.proration, Math.round(p.contract.salary * f));
         p.contract.proration = Math.round(p.contract.proration * f);
-        p.contract.salary = Math.max(p.contract.salary, CONFIG.league.minSalary - p.contract.proration);
+        p.contract.salary = Math.max(p.contract.salary, rulesOf(league).minSalary - p.contract.proration);
       }
     }
     autoDepth(league, team);
@@ -204,15 +204,15 @@ function initialContract(sp: Sport, rng: Rng, p: Player, season: number) {
   const ovr = posOverall(sp, p.ratings, p.pos);
   if (p.experience <= C.rookieMaxExp && p.age <= C.rookieMaxAge) {
     const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), C.slotRange[0], C.slotRange[1]);
-    const aav = rookieSalary(pick);
+    const aav = rookieSalary(sp, pick);
     const early = pick <= M.rookieBonusShare.earlyRounds * sp.structure.teams;
-    const c = makeContract(aav, M.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
+    const c = makeContract(sp, aav, M.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
     c.yearsLeft = Math.max(1, M.rookieYears - p.experience);
     return c;
   }
   const aav = Math.round(marketValue(sp, ovr, p.pos, p.age, p.experience) * rng.float(C.vetAavNoise[0], C.vetAavNoise[1]));
   const years = rng.int(1, p.age >= C.vetOldAge ? C.vetOldYears : C.vetYears);
-  return makeContract(aav, years, season - rng.int(0, C.vetSignedAgo));
+  return makeContract(sp, aav, years, season - rng.int(0, C.vetSignedAgo));
 }
 
 export function setUserTeam(league: League, teamId: number) {

@@ -34,6 +34,25 @@ export interface MatchResult {
   injuries: readonly { pid: number; weeks: number; desc: string }[];
 }
 
+/** League rules (PLAN §16.3): the calendar, roster limits, the cap's numbers, the minimum salary and the draft. */
+export interface LeagueRules {
+  regularWeeks: number; // regular-season weeks; the postseason rounds follow
+  tradeDeadlineWeek: number; // trades allowed through this week
+  seasonEndingWeeks: number; // an injury at least this long reads "out for the season"
+  rosterMax: number; // active roster limit from the regular season on
+  offseasonRosterMax: number; // ...and until the final cuts
+  rosterMin: number;
+  irWeeks: number; // players out at least this long don't count against the active roster
+  cap: number; // $K in the first league year
+  capGrowth: number; // per league year
+  vetBonusShare: number; // share of a veteran deal's AAV paid as prorated signing bonus
+  maxProrationYears: number;
+  minSalary: number; // $K for a rookie...
+  minSalaryPerExp: number; // ...plus this per accrued season...
+  minSalaryCap: number; // ...up to this
+  draftRounds: number;
+}
+
 /** What core needs from a running match: play it out, then read the result. */
 export interface MatchSim {
   simToEnd(): void;
@@ -150,6 +169,8 @@ export interface Sport {
     of: Readonly<Record<Pos, string | null>>;
     label: Readonly<Record<string, string>>;
   };
+  /** League rules: the calendar, roster limits, the cap's numbers and the draft. */
+  rules: LeagueRules;
   /** Spending limits, dead money, trades and the league-year rollover (engine/cap.ts). */
   cap: CapModel;
   /** The coaching staff: roles, sides, archetypes, schemes and role tables (staff/model.ts). */
@@ -193,6 +214,9 @@ export function defineSport(spec: SportSpec): Sport {
 }
 
 type PosTable = Readonly<Record<Pos, number>>;
+
+/** The league's rules (sport.rules). */
+export const rulesOf = (l: { sport?: string }): LeagueRules => sportOf(l).rules;
 
 /** Is `pos` one of the sport's one-per-roster specialists? */
 export const isSpecialist = (sport: Sport, pos: Pos): boolean => sport.specialists.includes(pos);

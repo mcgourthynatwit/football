@@ -170,7 +170,7 @@ const DEFS: EventDef[] = [
           p.morale = clamp(p.morale - 10, 0, 100);
           return `You don't have the cap room. ${p.last}'s camp is not pleased.`;
         }
-        applyExtension(p, ask, 4, l.season);
+        applyExtension(l, p, ask, 4);
         p.morale = clamp(p.morale + 20, 0, 100);
         adjust(l, { fans: 3, chem: 2 });
         return `Done deal: ${p.last} signs a 4-year, ${fmtM(ask * 4)} extension.`;

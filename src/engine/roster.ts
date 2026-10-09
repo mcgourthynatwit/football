@@ -1,8 +1,8 @@
 // Who is on which roster, and the only code that moves a player off one (release, trade). All money is integer $K.
 import { capModel } from './cap';
-import { CONFIG } from './config/balance';
 import { registerCache } from './core/cache';
 import type { League, Player, Team } from './types';
+import { rulesOf } from './sport';
 
 // Active rosters by team, built from one scan of the players (ascending id, the order a scan gives) and dropped
 // whenever a player changes team or status (`rosterChanged`) or the league changes outside the engine
@@ -89,10 +89,10 @@ export function removeFromDepth(team: Team, pid: number): void {
 }
 
 /** Players out `irWeeks`+ are on IR and don't count against the in-season roster limit. */
-export function onIr(p: Player): boolean {
-  return (p.injury?.weeks ?? 0) >= CONFIG.league.irWeeks;
+export function onIr(league: League, p: Player): boolean {
+  return (p.injury?.weeks ?? 0) >= rulesOf(league).irWeeks;
 }
 
 export function activeRosterCount(league: League, teamId: number): number {
-  return teamPlayers(league, teamId).filter((p) => !onIr(p)).length;
+  return teamPlayers(league, teamId).filter((p) => !onIr(league, p)).length;
 }

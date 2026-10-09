@@ -16,7 +16,7 @@ import { retire } from '../offseason/progression';
 import { MEDIA, perceivedOverall } from '../perception';
 import { letterGrade } from '../ratings';
 import { advance, aiWantsToResign } from '../season/flow';
-import { sportOf } from '../sport';
+import { rulesOf, sportOf } from '../sport';
 import { NO_USER, type Game, type League, type Phase, type Player } from '../types';
 import { coachMode } from './coach';
 import type { Mode } from './mode';
@@ -89,7 +89,7 @@ function careerWeek(l: League, paid: boolean) {
   const c = l.career!;
   const p = careerPlayer(l)!;
   if (paid && p.status === 'active' && p.contract) {
-    const pay = Math.round(((p.contract.salary + p.contract.proration) / CONFIG.league.regularWeeks) * K.takeHome);
+    const pay = Math.round(((p.contract.salary + p.contract.proration) / rulesOf(l).regularWeeks) * K.takeHome);
     adjustCareer(l, { cash: pay });
   }
   adjustCareer(l, { cash: -upkeep(l) });

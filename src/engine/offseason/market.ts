@@ -11,7 +11,7 @@ import { faAppeal } from '../staff/staff';
 import { depthBonus, isControlled } from '../modes/mode';
 import { addNews } from '../news';
 import { fmtM } from '../format';
-import { isSpecialist, sportOf } from '../sport';
+import { isSpecialist, rulesOf, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased, makeContract } from '../cap';
 
@@ -22,7 +22,7 @@ export function askingAav(league: League, p: Player): number {
   const eff = e + Math.max(0, pot - e) * M.askUpside;
   let v = marketValue(sportOf(league), eff, p.pos, p.age, p.experience);
   if (p.morale < M.unhappyAskMorale) v *= M.unhappyAskMult;
-  return Math.max(minSalary(p.experience), Math.round(v / M.askRound) * M.askRound);
+  return Math.max(minSalary(sportOf(league), p.experience), Math.round(v / M.askRound) * M.askRound);
 }
 
 export function askingYears(p: Player): number {
@@ -50,7 +50,7 @@ export function signPlayer(league: League, p: Player, teamId: number, aav: numbe
   p.teamId = teamId;
   p.status = 'active';
   rosterChanged(league);
-  p.contract = makeContract(aav, years, league.season, { bonusShare: opts.tag ? 0 : undefined });
+  p.contract = makeContract(sportOf(league), aav, years, league.season, { bonusShare: opts.tag ? 0 : undefined });
   if (opts.tag) p.contract.tagged = true;
   const team = league.teams[teamId]!;
   if (!team.depth[p.pos].includes(p.id)) team.depth[p.pos].push(p.id);
@@ -120,7 +120,7 @@ export function aiMakeOffers(league: League, rng: Rng, maxPerTeam: number = CONF
       return v;
     };
     // Keep room to fill the roster with minimum contracts.
-    budget -= Math.max(0, CONFIG.league.rosterMax - rosterN) * CONFIG.league.minSalary;
+    budget -= Math.max(0, rulesOf(league).rosterMax - rosterN) * rulesOf(league).minSalary;
     if (budget <= F.aiMinBudget) continue;
     const scored = fas
       .filter((p) => !league.faOffers.some((o) => o.playerId === p.id && o.teamId === team.id))
@@ -133,7 +133,7 @@ export function aiMakeOffers(league: League, rng: Rng, maxPerTeam: number = CONF
       .slice(0, F.aiShortlist);
     let made = 0;
     for (const { p } of scored) {
-      if (made >= maxPerTeam || rosterN + made >= CONFIG.league.offseasonRosterMax) break;
+      if (made >= maxPerTeam || rosterN + made >= rulesOf(league).offseasonRosterMax) break;
       const need = needOf(p.pos);
       if (need < 1 && rng.chance(F.aiNoNeedSkip)) continue;
       const ask = askingAav(league, p);
@@ -193,7 +193,7 @@ export function aiFillRoster(league: League, team: Team, target: number) {
       if (p.status !== 'fa') continue;
       if (pass === 0 && (counts.get(p.pos) ?? 0) >= sp.rosterTemplate[p.pos]) continue;
       if (pass === 1 && isSpecialist(sp, p.pos) && (counts.get(p.pos) ?? 0) >= 1) continue;
-      const aav = minSalary(p.experience);
+      const aav = minSalary(sportOf(league), p.experience);
       if (capSpace(league, team) < aav) break;
       signPlayer(league, p, team.id, aav, 1);
       counts.set(p.pos, (counts.get(p.pos) ?? 0) + 1);
@@ -245,7 +245,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
 export function aiCapCleanup(league: League, team: Team): Player[] {
   const roster = teamPlayers(league, team.id);
   const R = CONFIG.aiRoster;
-  const reserve = Math.max(0, CONFIG.league.rosterMax - roster.length) * CONFIG.league.minSalary + R.cleanupReserve;
+  const reserve = Math.max(0, rulesOf(league).rosterMax - roster.length) * rulesOf(league).minSalary + R.cleanupReserve;
   const cut: Player[] = [];
   if (capSpace(league, team) >= reserve) return cut;
   const counts = new Map<Pos, number>();

@@ -18,6 +18,7 @@ import { staffAlerts } from './Staff';
 import { ovrEst, pname, teamName } from '../view';
 import { OwnerSummary } from './Owner';
 import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
+import { rulesOf } from '../../engine/sport';
 
 export function Dashboard() {
   const l = useLeague();
@@ -192,7 +193,7 @@ function CurrentEvent({ l }: { l: League }) {
   }
   if (l.phase === 'preseason') {
     const n = activeRosterCount(l, team.id);
-    const over = n > CONFIG.league.rosterMax;
+    const over = n > rulesOf(l).rosterMax;
     const first = nextUserGame(l);
     const opp = first ? l.teams[first.home === team.id ? first.away : first.home] : null;
     return (
@@ -210,13 +211,13 @@ function CurrentEvent({ l }: { l: League }) {
         }
       >
         <div className="grid grid-cols-3 gap-4">
-          <Stat label="Roster" value={`${n} / ${CONFIG.league.rosterMax}`} tone={over ? 'bad' : undefined} />
+          <Stat label="Roster" value={`${n} / ${rulesOf(l).rosterMax}`} tone={over ? 'bad' : undefined} />
           <Stat label="Week 1" value={opp ? `${first!.home === team.id ? 'vs' : 'at'} ${opp.abbrev}` : '—'} />
           <Stat label="Owner's goal" value={l.coach.goal.text} small />
         </div>
         <p className="mt-3 text-[13px] text-muted">
           {over
-            ? `Cut down to ${CONFIG.league.rosterMax} before week 1. Open a player from the roster and release him.`
+            ? `Cut down to ${rulesOf(l).rosterMax} before week 1. Open a player from the roster and release him.`
             : 'Roster is set. Tune your depth chart and game plan, then start the season.'}
         </p>
       </Card>
@@ -467,9 +468,9 @@ function Injuries({ l }: { l: League }) {
                   {p.suspension > 0 ? (
                     <Badge tone="warn">{p.suspension} gm</Badge>
                   ) : (
-                    <Badge tone={onIr(p) ? 'bad' : 'warn'}>
+                    <Badge tone={onIr(l, p) ? 'bad' : 'warn'}>
                       {p.injury!.weeks >= 17 ? 'Season' : `${p.injury!.weeks} wk`}
-                      {onIr(p) ? ' · IR' : ''}
+                      {onIr(l, p) ? ' · IR' : ''}
                     </Badge>
                   )}
                 </td>

@@ -8,7 +8,7 @@ import { rookieSalary } from '../ratings';
 import { computeStandings, rankTeams } from '../season/standings';
 import type { DraftPick, League, Player, Pos } from '../types';
 import { addNews } from '../news';
-import { isSpecialist, sportOf } from '../sport';
+import { isSpecialist, rulesOf, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract } from '../cap';
 
@@ -37,7 +37,7 @@ export function assignDraftOrder(league: League, season: number) {
   const ranking = league.lastStandings ?? league.teams.map((t) => t.id);
   const order = [...ranking].reverse();
   let overall = 1;
-  for (let round = 1; round <= CONFIG.league.draftRounds; round++) {
+  for (let round = 1; round <= rulesOf(league).draftRounds; round++) {
     for (const teamId of order) {
       const pick = league.picks.find((pk) => pk.season === season && pk.round === round && pk.originalTeam === teamId);
       if (pick) pick.overall = overall++;
@@ -187,7 +187,7 @@ export function makePick(league: League, playerId: number): void {
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };
   const M = CONFIG.market;
   const share = pick.round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late;
-  p.contract = makeContract(rookieSalary(overall), M.rookieYears, league.season, { rookie: true, bonusShare: share });
+  p.contract = makeContract(sportOf(league), rookieSalary(sportOf(league), overall), M.rookieYears, league.season, { rookie: true, bonusShare: share });
   p.yearsWithTeam = 0;
   p.experience = 0;
   const team = league.teams[pick.owner]!;

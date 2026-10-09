@@ -10,7 +10,7 @@ import { CompareCheck, CompareHeader } from '../components/Compare';
 import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, SortTh, TextInput, useSort } from '../components/ui';
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
-import { sportOf } from '../../engine/sport';
+import { rulesOf, sportOf } from '../../engine/sport';
 import { teamPlayers } from '../../engine/roster';
 import { capSpace } from '../../engine/cap';
 
@@ -160,7 +160,7 @@ function Market() {
   const inFa = l.phase === 'freeAgency';
   const space = capSpace(l, team);
   const committed = l.faOffers.filter((o) => o.teamId === l.userTeamId).reduce((s, o) => s + o.aav, 0);
-  const rosterMax = l.phase === 'regular' || l.phase === 'playoffs' ? CONFIG.league.rosterMax : CONFIG.league.offseasonRosterMax;
+  const rosterMax = l.phase === 'regular' || l.phase === 'playoffs' ? rulesOf(l).rosterMax : rulesOf(l).offseasonRosterMax;
   const rosterN = teamPlayers(l, team.id).length;
 
   return (

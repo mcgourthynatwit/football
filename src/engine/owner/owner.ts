@@ -13,17 +13,17 @@ import { fmtMoney } from '../format';
 import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
 import { marketOf, marketT } from '../club/market';
 import { payroll } from '../cap';
+import { rulesOf } from '../sport';
 
 export { budgetLevel, isOwnerMode, ownerOf } from './hooks';
 
 const O = CONFIG.ownerMode;
-const L = CONFIG.league;
 
 export const BUDGET_KEYS: BudgetKey[] = ['marketing'];
 const OFFSEASON: ReadonlySet<League['phase']> = new Set(['resign', 'freeAgency', 'draft', 'preseason']);
 
 /** League revenue growth: prices, deals and costs index to the cap. */
-export const inflation = (l: League) => l.cap / L.cap;
+export const inflation = (l: League) => l.cap / rulesOf(l).cap;
 const k = (l: League, x: number) => Math.round(x * inflation(l));
 
 const lerp = ([a, b]: readonly [number, number], t: number) => a + (b - a) * clamp(t, 0, 1);
@@ -304,7 +304,7 @@ export function applyOwnerWeek(l: League): void {
   const o = ownerOf(l);
   if (!o) return;
   const regular = l.phase === 'regular';
-  const W = L.regularWeeks;
+  const W = rulesOf(l).regularWeeks;
   const g = userGameThisWeek(l, o.teamId);
   if (!regular && !g) return; // eliminated: the playoff weeks are someone else's money
   const rng = new Rng(l.seed).fork('owner', l.season, l.week);
@@ -401,7 +401,7 @@ export function baselineRevenue(l: League, o: OwnerState): number {
   const G = O.gate;
   const fans = o.stadium.capacity;
   const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * inflation(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
-  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * inflation(l) * o.market * L.regularWeeks);
+  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * inflation(l) * o.market * rulesOf(l).regularWeeks);
 }
 
 /** Any club's revenue for a league year: the user's books when he owns it, otherwise the takeover baseline (§16.10). */
@@ -451,7 +451,7 @@ export function closeOwnerSeason(l: League, champion: boolean): boolean {
       ownerLog(l, `The bank rolled ${fmtMoney(draw)} of overdraft into your loan.`, 'receipt', 'bad');
     }
   }
-  const gates = o.gates.filter((g) => g.week <= L.regularWeeks);
+  const gates = o.gates.filter((g) => g.week <= rulesOf(l).regularWeeks);
   const profit = sumLines(o.rev) - sumLines(o.cost);
   o.history.push({
     season: l.season,
@@ -487,8 +487,8 @@ export function openOwnerYear(l: League): void {
   o.gates = [];
   o.stadium.condition = Math.max(0, o.stadium.condition - O.stadium.decay);
   // Prices index to league growth so a set price doesn't quietly fall behind.
-  o.prices.ticket = Math.round(o.prices.ticket * (1 + L.capGrowth));
-  o.prices.parking = Math.round(o.prices.parking * (1 + L.capGrowth));
+  o.prices.ticket = Math.round(o.prices.ticket * (1 + rulesOf(l).capGrowth));
+  o.prices.parking = Math.round(o.prices.parking * (1 + rulesOf(l).capGrowth));
   for (const s of o.sponsors) s.yearsLeft--;
   const expired = o.sponsors.filter((s) => s.yearsLeft <= 0);
   for (const s of expired) ownerLog(l, `The ${s.name} ${sponsorKindLabel(s.kind)} deal expired.`, 'receipt');

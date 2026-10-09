@@ -2,7 +2,6 @@ import { ArrowRightLeft, ChevronDown, ChevronUp, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { autoDepth } from '../../engine/ai/depth';
-import { CONFIG } from '../../engine/config/balance';
 import { rosterBestTradeValues } from '../../engine/trade/trade';
 import type { Player, Pos } from '../../engine/types';
 import { useLeague, useStore, useDerived } from '../../store/store';
@@ -19,6 +18,7 @@ import { archetypeEst, money, mood, ovrEst, pname, POS_NAMES, POS_OPTIONS, POS_O
 import { football } from '../../sports/football';
 import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
+import { rulesOf } from '../../engine/sport';
 
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
 
@@ -83,7 +83,7 @@ export function Roster() {
           ? " · grades are the media's read"
           : " · grades are your team's scouting read"
       : " · grades are your scouts' view of another team";
-  const rosterNote = `${activeRosterCount(l, tid)} of ${CONFIG.league.rosterMax} active${whose}`;
+  const rosterNote = `${activeRosterCount(l, tid)} of ${rulesOf(l).rosterMax} active${whose}`;
   const filterSelect = tab === 'players' && <Select value={filter} onChange={setFilter} options={POS_OPTIONS} />;
   const body =
     tab === 'outlook' ? (
@@ -171,7 +171,7 @@ export function Roster() {
                         {p.injury && p.injury.weeks > 0 && (
                           <Badge tone="bad">
                             {p.injury.weeks >= 17 ? 'Out for season' : `Out ${p.injury.weeks} wk`}
-                            {onIr(p) ? ' · IR' : ''}
+                            {onIr(l, p) ? ' · IR' : ''}
                           </Badge>
                         )}
                         {p.suspension > 0 && <Badge tone="warn">Suspended {p.suspension}</Badge>}
