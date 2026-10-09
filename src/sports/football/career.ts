@@ -6,9 +6,9 @@ import { clamp, Rng } from '../../engine/core/rng';
 import { careerLog, careerPlayer } from '../../engine/career/state';
 import { makeContract } from '../../engine/cap';
 import { applyCareerResult, startCareer } from '../../engine/modes/career';
-import { perceivedOverall } from '../../engine/perception';
+import { positionNeed } from '../../engine/ai/outlook';
 import { minSalary, posOverall, rookieSalary } from '../../engine/ratings';
-import { rosterChanged, teamPlayers } from '../../engine/roster';
+import { rosterChanged } from '../../engine/roster';
 import { applyGame } from '../../engine/season/flow';
 import { rulesOf, sportOf } from '../../engine/sport';
 import type { Game, League, Player } from '../../engine/types';
@@ -18,7 +18,7 @@ import { createSim } from './match';
 import type { GameSim } from './match/game';
 import { readQuality } from './match/moments';
 import type { StatLine } from './types';
-import { asPlayerId, type TeamId } from '../../engine/ids';
+import { asPlayerId } from '../../engine/ids';
 
 const K = CONFIG.career;
 const M = CONFIG.market;
@@ -47,27 +47,20 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   const sp = sportOf(l);
   const p = createPlayer(sp, rng, id, spec.pos, target, K.rookieAge, { potential: pot, experience: 0, status: 'active' });
   const arch = sp.archetypes[spec.pos].find((a) => a.id === spec.archetype);
-  if (arch) p.ratings = makeRatings(sp, rng.fork('ratings'), spec.pos, target, arch);
+  if (arch) p.ratings = makeRatings(sp, rng, spec.pos, target, arch);
   if (st.athletic) for (const k of sp.physical) p.ratings[k] = clamp(p.ratings[k] + st.athletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
   if (arch || st.athletic) {
-    const m = makeMeasurables(rng.fork('measurables'), spec.pos, p.ratings);
+    const m = makeMeasurables(rng, spec.pos, p.ratings);
     Object.assign(p, m);
-    p.drills = makeDrills(rng.fork('drills'), p.ratings, m.height, m.weight, m.forty);
+    p.drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
   }
   p.first = spec.first.trim() || p.first;
   p.last = spec.last.trim() || p.last;
   p.potential = Math.max(pot, posOverall(sp, p.ratings, p.pos));
   p.measured = true;
-  const weakest = (tid: TeamId) => {
-    const mine = teamPlayers(l, tid)
-      .filter((x) => x.pos === spec.pos)
-      .map((x) => perceivedOverall(l, tid, x).mean)
-      .sort((a, b) => b - a);
-    return mine[sp.starters[spec.pos] - 1] ?? K.needEmptySlot;
-  };
   const team = rng.weighted(
     l.teams,
-    l.teams.map((t) => Math.exp((K.needBar - weakest(t.id)) / K.needSoftness)),
+    l.teams.map((t) => Math.exp(K.needK * positionNeed(l, t.id, spec.pos))),
   );
   const pick = spec.stock === 'udfa' ? 0 : rng.int(st.pick[0], st.pick[1]);
   const round = pick ? Math.min(rulesOf(l).draftRounds, Math.ceil(pick / l.teams.length)) : 0;

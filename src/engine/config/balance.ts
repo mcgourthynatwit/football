@@ -920,9 +920,7 @@ export const CONFIG = {
     eventChance: 0.55, // chance of a career event each week
     eventMemory: 6, // an event can't repeat until this many others have fired
     agentSignChance: 0.35, // "call your agent" success chance per call, scaled by media overall
-    needSoftness: 4, // team choice for a created rookie: weight exp((needBar − weakest starter) / this)
-    needBar: 74,
-    needEmptySlot: 45, // a missing starter counts as this overall
+    needK: 0.9, // team choice for a created rookie: weight exp(this × the club's need at his position, ai/outlook positionNeed)
     rookieAge: 22,
     udfaYears: 3, // an undrafted rookie's minimum deal
     takeoverFame: { pivot: 55, perOvr: 1.5, perSeason: 2, perAward: 5, range: [5, 90] as readonly [number, number] }, // starting fame taking over an existing player

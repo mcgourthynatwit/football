@@ -100,15 +100,23 @@ export function potentialFor(rng: Rng, ovr: number, age: number): number {
   return clamp(ovr + room, ovr, 99);
 }
 
+/**
+ * One player from one stream, drawn in this order: archetype, ratings, name, college, measurables, drills, prefs,
+ * potential (unless given), core traits, makeup traits, development curve, morale.
+ */
 export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, target: number, age: number, opts: NewPlayerOptions = {}): Player {
-  // The style comes from its own substream so adding archetypes didn't reshuffle every generated league.
-  const ratings = makeRatings(sport, rng, pos, clamp(target, 25, 99), pickArchetype(sport, rng.fork('arch', id), pos));
+  const archetype = pickArchetype(sport, rng, pos);
+  const ratings = makeRatings(sport, rng, pos, clamp(target, 25, 99), archetype);
   const ovr = posOverall(sport, ratings, pos);
   const name = randomName(rng);
   const college = randomCollege(rng);
   const m = makeMeasurables(rng, pos, ratings);
+  const drills = makeDrills(rng, ratings, m.height, m.weight, m.forty);
   const prefsRaw = [rng.float(0.2, 1), rng.float(0.1, 1), rng.float(0.1, 1)];
   const sum = prefsRaw[0]! + prefsRaw[1]! + prefsRaw[2]!;
+  const potential = opts.potential ?? potentialFor(rng, ovr, age);
+  const traits = { ...randomTraits(rng), ...randomMakeup(rng) };
+  const dev = randomDevCurve(rng);
   return {
     id: asPlayerId(id),
     first: name.first,
@@ -119,13 +127,11 @@ export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, targe
     smallSchool: college.small,
     ...m,
     measured: opts.status !== 'prospect',
-    // Own substream so adding drills didn't reshuffle every generated league.
-    drills: makeDrills(rng.fork('drills', id), ratings, m.height, m.weight, m.forty),
+    drills,
     ratings,
-    potential: opts.potential ?? potentialFor(rng, ovr, age),
-    // Own substreams so adding makeup and development curves didn't reshuffle every generated league.
-    traits: { ...randomTraits(rng), ...randomMakeup(rng.fork('makeup', id)) },
-    dev: randomDevCurve(rng.fork('devcurve', id)),
+    potential,
+    traits,
+    dev,
     prefs: { money: prefsRaw[0]! / sum, winning: prefsRaw[1]! / sum, role: prefsRaw[2]! / sum },
     illusion: 0,
     teamId: opts.teamId ?? null,
@@ -178,21 +184,20 @@ export function generateDraftClass(sport: Sport, rng: Rng, startId: number, stre
     p.draft = null;
     out.push(p);
   }
-  // Rarely, a once-in-a-lifetime phenom tops the class. Own substream, so other classes are unchanged.
-  const ph = rng.fork('phenom');
-  if (ph.chance(G.phenomChance)) {
-    const pos = ph.weighted(
+  // Rarely, a once-in-a-lifetime phenom tops the class (drawn after the rest of it).
+  if (rng.chance(G.phenomChance)) {
+    const pos = rng.weighted(
       positions.filter((x) => x !== 'K' && x !== 'P'),
       positions.filter((x) => x !== 'K' && x !== 'P').map((x) => CLASS_MIX[x]),
     );
-    const p = createPlayer(sport, ph, startId, pos, ph.float(G.phenomOvr[0], G.phenomOvr[1]), 21, { potential: G.phenomPot, experience: 0, status: 'prospect' });
+    const p = createPlayer(sport, rng, startId, pos, rng.float(G.phenomOvr[0], G.phenomOvr[1]), 21, { potential: G.phenomPot, experience: 0, status: 'prospect' });
     // A freak athlete too, so the combine backs up the tape (the lifetime tier needs both).
     for (const k of sport.physical) p.ratings[k] = clamp(p.ratings[k] + G.phenomAthletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
-    const m = makeMeasurables(ph.fork('measurables'), pos, p.ratings);
+    const m = makeMeasurables(rng, pos, p.ratings);
     Object.assign(p, m);
-    p.drills = makeDrills(ph.fork('drills'), p.ratings, m.height, m.weight, m.forty);
+    p.drills = makeDrills(rng, p.ratings, m.height, m.weight, m.forty);
     p.potential = Math.max(G.phenomPot, posOverall(sport, p.ratings, pos));
-    p.illusion = Math.abs(ph.normal(0, G.illusionSd)); // his tape is exactly what it looks like
+    p.illusion = Math.abs(rng.normal(0, G.illusionSd)); // his tape is exactly what it looks like
     p.measured = false;
     out[0] = p;
   }

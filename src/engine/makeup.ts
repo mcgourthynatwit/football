@@ -24,7 +24,7 @@ export function randomTraits(rng: Rng): Record<CoreTraitKey, number> {
   };
 }
 
-/** The later makeup traits (engine/makeup.ts); drawn from their own substream. */
+/** The makeup traits beyond the core six. */
 export function randomMakeup(rng: Rng): Record<MakeupTraitKey, number> {
   const out = {} as Record<MakeupTraitKey, number>;
   for (const k of MAKEUP_TRAITS) out[k] = Math.round(clamp(rng.normal(K.traitMean[k], K.traitSd), 1, 99));
