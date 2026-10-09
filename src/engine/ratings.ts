@@ -42,7 +42,7 @@ export function marketValue(l: League, ovr: number, pos: Pos, age: number, exper
 export function rookieSalary(l: League, overallPick: number): number {
   const M = CONFIG.market;
   const min = rulesOf(l).minSalary;
-  return indexed(l, min + (M.rookieTop - min) * Math.exp(-M.rookieDecay * (overallPick - 1)));
+  return indexed(l, min + (rulesOf(l).rookieTop - min) * Math.exp(-M.rookieDecay * (overallPick - 1)));
 }
 
 export function tagValue(l: League, pos: Pos): number {

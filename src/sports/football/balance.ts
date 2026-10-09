@@ -20,6 +20,10 @@ export const FB = {
     vetBonusShare: 0.3, // share of AAV paid as prorated signing bonus
     maxProrationYears: 5, // a signing bonus prorates over at most this many years
     draftRounds: 7, // rounds in the draft
+    rookieTop: 10_500, // $K a year for the first pick's rookie deal
+    rookieYears: 4, // length of a rookie deal
+    faPoolSize: 90, // unsigned veterans at generation
+    initialSlotMax: 256, // latest draft slot a generated young player's rookie deal is priced at
     seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },
   sim: {

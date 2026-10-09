@@ -54,6 +54,10 @@ export interface LeagueRules {
   minSalaryCap: number; // ...up to this
   topSalary: number; // $K a 99 overall commands at a position of value 1 (the market curve's top is this × value)
   draftRounds: number;
+  rookieTop: number; // $K a year for the first pick's rookie deal (the scale decays from here to the minimum)
+  rookieYears: number; // length of a rookie deal
+  faPoolSize: number; // unsigned veterans at generation
+  initialSlotMax: number; // latest draft slot a generated young player's rookie deal is priced at
 }
 
 /** What core needs from a running match: play it out, then read the result. */
@@ -257,6 +261,8 @@ export interface SportSpec<K extends KeySet = Keys> {
     leagueNoun: string; // "Football League"
     champNames: readonly string[];
     opener: string; // when a season's first game starts ("kickoff")
+    /** Real clubs' nicknames in the sport: never generated (hard rule 9). */
+    realNicknames: readonly string[];
   };
   /** Player career mode (§13): what each training session works, by position where it depends on one. */
   career: {

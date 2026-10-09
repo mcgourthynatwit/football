@@ -50,3 +50,10 @@ export const WEAK_NOTES: Record<FootballAttr, string> = {
   kpw: 'Limited range',
   kac: 'Inconsistent accuracy',
 };
+
+// Real pro-football nicknames must never be generated (hard rule 9).
+export const REAL_NICKNAMES: readonly string[] = `Cardinals Falcons Ravens Bills Panthers Bears Bengals Browns Cowboys Broncos Lions Packers Texans Colts Jaguars Chiefs
+Raiders Chargers Rams Dolphins Vikings Patriots Saints Giants Jets Eagles Steelers 49ers Niners Seahawks Buccaneers Titans
+Commanders Redskins Oilers`
+  .split(/\s+/)
+  .filter(Boolean);

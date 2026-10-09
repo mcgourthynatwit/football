@@ -27,6 +27,7 @@ import { advanceStaffYear, fillUserVacancies, recordStaffSeason } from '../staff
 import { devCoaching } from '../staff/staff';
 import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
 import { computeStandings, pct, rankTeams, recordStr } from './standings';
+import { seriesDecided } from './series';
 import { runTick, type Tick, type TickHandler } from './ticks';
 import { asPickId, NO_TEAM, type TeamId } from '../ids';
 
@@ -118,6 +119,10 @@ export function simWeek(l: League): void {
   for (const day of matchdays(currentWeekGames(l))) {
     for (const g of day) {
       if (g.played) continue;
+      if (seriesDecided(l, g)) {
+        l.games = l.games.filter((x) => x !== g); // the series is over: this game won't be played
+        continue;
+      }
       const sim = sportOf(l).match.create(l, g, { recordLog: isUserGame(l, g) });
       sim.simToEnd();
       applyGame(l, g, sim.result());
@@ -216,7 +221,7 @@ function winner(g: Game): TeamId {
 /** The season into the books: the final standings, every club's line, staff records, awards and the league's history. */
 function recordSeason(l: League) {
   const S = sportOf(l).season;
-  const final = l.games.find((g) => g.playoffRound === S.postseasonRounds)!;
+  const final = l.games.filter((g) => g.playoffRound === S.postseasonRounds && g.played).at(-1)!; // the last game of the final
   const champ = winner(final);
   const runner = final.home === champ ? final.away : final.home;
   const st = computeStandings(l);

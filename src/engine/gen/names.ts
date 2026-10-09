@@ -75,17 +75,9 @@ Wranglers Kodiaks Hammerheads Owls Sharks Tempest Aviators Minutemen Quakes Hogs
   .split(/\s+/)
   .filter(Boolean);
 
-// Real pro-football nicknames must never be generated.
-export const REAL_NICKNAME_BLOCKLIST = new Set(
-  `Cardinals Falcons Ravens Bills Panthers Bears Bengals Browns Cowboys Broncos Lions Packers Texans Colts Jaguars Chiefs
-Raiders Chargers Rams Dolphins Vikings Patriots Saints Giants Jets Eagles Steelers 49ers Niners Seahawks Buccaneers Titans
-Commanders Redskins Oilers`
-    .split(/\s+/)
-    .filter(Boolean),
-);
-
-export function teamIdentities(rng: Rng, n: number): { city: string; name: string; abbrev: string }[] {
-  const nicks = rng.shuffle(NICKNAMES.filter((x) => !REAL_NICKNAME_BLOCKLIST.has(x)));
+/** Club identities. The sport's real-club nicknames (`vocab.realNicknames`) are never generated (hard rule 9). */
+export function teamIdentities(sport: Sport, rng: Rng, n: number): { city: string; name: string; abbrev: string }[] {
+  const nicks = rng.shuffle(NICKNAMES.filter((x) => !sport.vocab.realNicknames.includes(x)));
   const roots = rng.shuffle([...CITY_ROOT]);
   const out: { city: string; name: string; abbrev: string }[] = [];
   const abbrevs = new Set<string>();

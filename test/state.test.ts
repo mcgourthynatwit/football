@@ -36,7 +36,19 @@ describe('shared state', () => {
     void winProb;
     void athleticScore;
     void simCoaching;
-    expect(registeredCaches().sort()).toEqual(['combine', 'facilities', 'perception', 'rosters', 'staff-norms', 'standings', 'trade-best-value', 'trade-rank', 'wp']);
+    expect(registeredCaches().sort()).toEqual([
+      'baseball-measurables',
+      'baseball-team-games',
+      'combine',
+      'facilities',
+      'perception',
+      'rosters',
+      'staff-norms',
+      'standings',
+      'trade-best-value',
+      'trade-rank',
+      'wp',
+    ]);
   });
 
   it('invalidating caches makes roster moves visible to derived data in the same week', () => {

@@ -19,9 +19,7 @@ export const CONFIG = {
     agingFrom: 1, // market value starts to fall this many years past his position's peak age...
     agingPerYear: 0.1, // ...by this share a year...
     agingFloor: 0.35, // ...down to this share
-    rookieTop: 10_500,
     rookieDecay: 0.045,
-    rookieYears: 4,
     rookieBonusShare: { early: 0.45, late: 0.15, earlyRounds: 2 }, // share of a rookie deal paid as signing bonus, by round
     // Asking price: the media's read of him, plus this share of his perceived upside while he's young.
     askUpside: 0.25,
@@ -50,6 +48,13 @@ export const CONFIG = {
     needWeight: [0.4, 1.2] as readonly [number, number], // base + span × hash: how much a GM chases need over the best player
     specialistUntilPick: 150, // K/P are marked down until this pick...
     specialistPenalty: 20, // ...by this much board value
+  },
+
+  // The luxury-tax model (engine/cap.ts luxuryTax; baseball): payroll budgets and the tax on payroll over the line.
+  luxuryTax: {
+    budget: [0.55, 1.08] as readonly [number, number], // payroll budget as a share of the tax line, smallest to biggest market
+    mode: { contend: 1.12, balanced: 1, rebuild: 0.82 }, // ...times this by the club's plan
+    rates: [0.2, 0.3, 0.5] as readonly number[], // tax on the overage: first year over, second in a row, third and on
   },
 
   // Projected draft slots on the scouting page before the order is final.
@@ -98,7 +103,6 @@ export const CONFIG = {
     starterAge: { mean: 27, sd: 3.2, min: 22, max: 36 }, // years
     backupAge: { mean: 25, sd: 2.6, min: 21, max: 33 }, // years
     capFill: [0.86, 0.96] as readonly [number, number], // payroll is scaled down to a random share of the cap in this range
-    faPoolSize: 90, // unsigned veterans at generation
     faPoolMean: 58, // their overall target mean...
     faPoolSd: 6, // ...and sd
     faPoolAgeMin: 23,
@@ -111,7 +115,6 @@ export const CONFIG = {
       slotOvr: 45,
       slotPerOvr: 5,
       slotNoise: 30,
-      slotRange: [1, 256] as readonly [number, number],
       vetAavNoise: [0.75, 1.2] as readonly [number, number], // veteran AAV multiplier on market value
       vetOldAge: 31, // veterans this old sign for at most vetOldYears, others up to vetYears
       vetOldYears: 2,

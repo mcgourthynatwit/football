@@ -28,6 +28,7 @@ import {
 } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
 import { FB } from './balance';
+import { REAL_NICKNAMES } from './notes';
 import { readQuality } from './match/moments';
 import { LEADERS, POS_NAMES, POSITION_GROUPS, seasonLine, STAT_COLUMNS } from './display';
 import { FOOTBALL_EVENTS } from './events';
@@ -63,6 +64,7 @@ export const football = defineSport<SportKeys['football']>({
     leagueNoun: 'Football League',
     champNames: ['Ironcrown Classic', 'Championship Bowl', 'Grand Final', 'Title Game', 'Crown Bowl', 'Summit Bowl'],
     opener: 'kickoff',
+    realNicknames: REAL_NICKNAMES,
   },
   career: {
     blurb: 'Be one quarterback or running back: train, live your life, and make the reads on the field. The AI runs every front office.',

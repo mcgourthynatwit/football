@@ -57,7 +57,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   const tune: GenTuning = { ...defaultTuning(), ...opts.tuning };
   const sp = sportOf({ sport: opts.sport });
   const ln = leagueName(sp, rng.fork('name'));
-  const ids = teamIdentities(rng.fork('teams'), sp.structure.teams);
+  const ids = teamIdentities(sp, rng.fork('teams'), sp.structure.teams);
   const teams: Team[] = ids.map((idn, i) => {
     const [c1, c2] = teamColors(rng.fork('color', i));
     const climate = rng.weighted(['warm', 'mild', 'cold'] as const, [1, 1.2, 1]);
@@ -75,6 +75,8 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       plan: sp.plans.initial(),
       deadCap: 0,
       capBonus: 0,
+      taxYears: 0,
+      taxBill: 0,
       mode: 'balanced',
       block: {},
       staff: {},
@@ -185,7 +187,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   }
   // Free-agent pool
   const frng = rng.fork('fa');
-  for (let i = 0; i < G.faPoolSize; i++) {
+  for (let i = 0; i < sp.rules.faPoolSize; i++) {
     const pos = frng.pick(sp.positions.filter((p) => !isSpecialist(sp, p)));
     const age = frng.int(G.faPoolAgeMin, G.faPoolAgeMax);
     const p = sp.gen.createPlayer(sp, frng, league.nextPlayerId++, pos, frng.normal(G.faPoolMean + tune.talentShift, G.faPoolSd), age, { status: 'fa' });
@@ -216,11 +218,11 @@ function initialContract(l: League, rng: Rng, p: Player) {
   const M = CONFIG.market;
   const ovr = posOverall(sp, p.ratings, p.pos);
   if (p.experience <= C.rookieMaxExp && p.age <= C.rookieMaxAge) {
-    const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), C.slotRange[0], C.slotRange[1]);
+    const pick = clamp(Math.round(C.slotBase - (ovr - C.slotOvr) * C.slotPerOvr + rng.normal(0, C.slotNoise)), 1, sp.rules.initialSlotMax);
     const aav = rookieSalary(l, pick);
     const early = pick <= M.rookieBonusShare.earlyRounds * sp.structure.teams;
-    const c = makeContract(sp, aav, M.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
-    c.yearsLeft = Math.max(1, M.rookieYears - p.experience);
+    const c = makeContract(sp, aav, sp.rules.rookieYears - p.experience, season - p.experience, { rookie: true, bonusShare: early ? M.rookieBonusShare.early : M.rookieBonusShare.late });
+    c.yearsLeft = Math.max(1, sp.rules.rookieYears - p.experience);
     return c;
   }
   const aav = Math.round(marketValue(l, ovr, p.pos, p.age, p.experience) * rng.float(C.vetAavNoise[0], C.vetAavNoise[1]));

@@ -99,6 +99,8 @@ export interface Team {
   block: Record<number, string>; // trade block: PlayerId -> why the club is shopping him ('' = listed by the user)
   deadCap: Money;
   capBonus: Money; // cheat cap credit for the current league year
+  taxYears: number; // consecutive league years over the luxury-tax line (luxury-tax sports)
+  taxBill: Money; // luxury tax assessed at the last rollover
   mode: 'contend' | 'balanced' | 'rebuild';
   staff: Partial<Record<StaffRole, StaffId>>; // role -> staffer id; a missing role is a vacancy
   staffDead: Money; // buyouts charged to this league year's staff budget
@@ -117,7 +119,8 @@ export interface Game {
   ot?: boolean;
   box?: BoxScore;
   log?: string[];
-  playoffRound?: number; // 1 WC, 2 DIV, 3 CONF, 4 FINAL
+  playoffRound?: number; // the sport's postseason round (sport.season.roundName)
+  series?: { n: number; bestOf: number }; // game n of a best-of series (season/series.ts)
   neutral?: boolean;
   weather?: Weather;
   decisions?: DecisionRecord[]; // the user's coaching decisions, when they coached the game

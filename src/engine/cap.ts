@@ -1,6 +1,8 @@
 // Contract accounting and the cap model (PLAN §16.3, "contracts as a strategy"). A deal is base salary plus a
 // prorated signing bonus, the same in every sport; what a club may spend, what a release or trade leaves behind
 // and how the league year turns over are the sport's CapModel. Football's is `hardCap`. All money is integer $K.
+import { CONFIG } from './config/balance';
+import { marketOf, marketT } from './club/market';
 import { minSalary } from './ratings';
 import { teamPlayers } from './roster';
 import { rulesOf, sportOf, type Sport } from './sport';
@@ -103,3 +105,37 @@ export const hardCap: CapModel = {
     return X - added;
   },
 };
+
+/**
+ * No cap (baseball, PLAN §16.6 R7): a club spends to a payroll budget (its market's share of the tax line, moved by
+ * its plan), and payroll over the line (`l.cap`) pays a tax at the rollover, steeper for a repeat payor. A release
+ * owes this year's money; a trade moves the whole deal.
+ */
+export const luxuryTax: CapModel = {
+  id: 'luxuryTax',
+  room: (l, team) => payrollBudget(l, team) - payroll(l, team.id) - team.deadCap + team.capBonus,
+  draftYearRoom(l, team) {
+    return this.room(l, team);
+  },
+  deadOnRelease: (c) => (c && c.yearsLeft > 0 ? c.salary - c.baseCut + c.proration : 0),
+  onTrade: (c) => ({ dead: 0, contract: c }),
+  rollover(l) {
+    const T = CONFIG.luxuryTax;
+    for (const t of l.teams) {
+      const over = payroll(l, t.id) + t.deadCap - l.cap;
+      t.taxYears = over > 0 ? t.taxYears + 1 : 0;
+      t.taxBill = over > 0 ? Math.round(over * T.rates[Math.min(t.taxYears, T.rates.length) - 1]!) : 0;
+      t.deadCap = 0;
+      t.capBonus = 0;
+    }
+    l.cap = Math.round(l.cap * (1 + rulesOf(l).capGrowth));
+  },
+  restructure: () => 0,
+};
+
+/** A club's payroll budget under the luxury tax: its market's share of the tax line, more for a contender. */
+export function payrollBudget(l: League, team: Team): number {
+  const T = CONFIG.luxuryTax;
+  const share = T.budget[0] + (T.budget[1] - T.budget[0]) * marketT(marketOf(l, team.id));
+  return Math.round(l.cap * share * T.mode[team.mode]);
+}

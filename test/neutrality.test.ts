@@ -10,6 +10,11 @@ const CORE = ['src/engine', 'src/core'].map((d) => join(ROOT, d)).filter(existsS
 const POS = 'QB|RB|WR|TE|OT|IOL|EDGE|DT|LB|CB|K|P|S';
 const ATTR = 'spd|str|agi|awr|thp|sac|mac|dac|elu|btk|bsc|cth|rte|pbk|rbk|prs|rds|tkl|mcv|zcv|kpw|kac';
 const ROLE = 'hc|oc|dc|qb|skill|ol|dl|db';
+// 'C' (catcher) is left out: it is also a letter grade
+const BB_POS = '1B|2B|3B|SS|LF|CF|RF|DH|SP|RP';
+// 'rng' (range) is left out: it is also every random stream's name
+const BB_ATTR = 'con|pow|eye|avk|bsr|fld|frm|blk|vel|stf|mov|ctl|sta|hld';
+const BB_ROLE = 'mgr|pit|bench|pen';
 const RULES: [RegExp, string][] = [
   [/from '[./]*sports\//, 'imports a sport'],
   [new RegExp(`['"](${POS})['"]`), 'football position literal'],
@@ -19,6 +24,12 @@ const RULES: [RegExp, string][] = [
   [new RegExp(`\\.(${ATTR})\\b(?!\\()`), 'football attribute access'],
   [new RegExp(`['"](${ROLE})['"]`), 'football staff role literal'],
   [/['"`][^'"`]*\b(touchdown|quarterback|kickoff|field goal|end zone|gridiron|NFL|Super Bowl|Pro Bowl)\b/i, 'football vocabulary'],
+  [new RegExp(`['"](${BB_POS})['"]`), 'baseball position literal'],
+  [new RegExp(`['"](${BB_ATTR})['"]`), 'baseball attribute literal'],
+  [new RegExp(`(?<![\\w.])(${BB_ATTR})\\s*:(?!:)`), 'baseball attribute key'],
+  [new RegExp(`\\.(${BB_ATTR})\\b(?!\\()`), 'baseball attribute access'],
+  [new RegExp(`['"](${BB_ROLE})['"]`), 'baseball staff role literal'],
+  [/['"`][^'"`]*\b(inning|home run|strikeout|bullpen|pitcher|shortstop|MLB|World Series)\b/i, 'baseball vocabulary'],
 ];
 
 function files(dir: string): string[] {
