@@ -8,11 +8,12 @@ import { capSpace } from '../src/engine/cap';
 import { jobOffers } from '../src/engine/modes/coach';
 import { stayOnJob, takeJob } from '../src/engine/modes/mode';
 import { rulesOf } from '../src/engine/sport';
+import { asTeamId } from '../src/engine/ids';
 
 describe('season loop', () => {
   it('stayOnJob overrides a firing and keeps the same team', () => {
     const lg = testLeague('stay-on-job');
-    setUserTeam(lg, 4);
+    setUserTeam(lg, asTeamId(4));
     lg.phase = 'fired';
     lg.coach.trust = 0;
     stayOnJob(lg);
@@ -24,7 +25,7 @@ describe('season loop', () => {
 
   it('runs two full seasons and offseasons with sane invariants', () => {
     const lg = testLeague('season-loop');
-    setUserTeam(lg, 4);
+    setUserTeam(lg, asTeamId(4));
     const h0 = lg.history.length; // the generated prior season
     let guard = 0;
     while (lg.history.length < h0 + 2 && guard++ < 300) {

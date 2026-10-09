@@ -10,8 +10,9 @@ import { Measurables } from './Combine';
 import { cx, Modal } from './ui';
 import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
+import type { TeamId } from '../../engine/ids';
 
-export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player; as: number; onClose: () => void }) {
+export function PreviewPlayerModal({ l, p, as, onClose }: { l: League; p: Player; as: TeamId; onClose: () => void }) {
   const team = p.teamId !== null ? l.teams[p.teamId] : null;
   const d = p.draft;
   const arch = perceivedArchetype(l, as, p);

@@ -5,6 +5,7 @@ import { buildSimTeam } from '../src/sports/football/match/build';
 import { runCalibration } from '../src/sports/football/calibration';
 import { GameSim } from '../src/sports/football/match/game';
 import { ATTRS } from '../src/sports/football/keys';
+import { asPlayerId, type PlayerId } from '../src/engine/ids';
 
 function play(seed: string) {
   const lg = testLeague('det');
@@ -91,7 +92,7 @@ describe('game sim', () => {
 
 describe('focal points', () => {
   // Sum one team's stat lines for the given players over N games with an optional featured list.
-  function usage(featured: number[] | undefined, ids: number[], n = 400) {
+  function usage(featured: PlayerId[] | undefined, ids: PlayerId[], n = 400) {
     const lg = testLeague('focal');
     const team = lg.teams[0]!;
     team.plan = { ...team.plan, featured };
@@ -125,7 +126,7 @@ describe('focal points', () => {
   }
 
   it('featuring a receiver shifts targets to them and lowers their catch rate', () => {
-    const [wr1, wr2] = testLeague('focal').teams[0]!.depth.WR as [number, number];
+    const [wr1, wr2] = testLeague('focal').teams[0]!.depth.WR as [PlayerId, PlayerId];
     let bRec = 0,
       bTg = 0,
       fRec = 0,
@@ -146,7 +147,7 @@ describe('focal points', () => {
   });
 
   it('featuring an RB moves carries toward them', () => {
-    const [rb1, rb2] = testLeague('focal').teams[0]!.depth.RB as [number, number];
+    const [rb1, rb2] = testLeague('focal').teams[0]!.depth.RB as [PlayerId, PlayerId];
     const base = usage(undefined, [rb1, rb2]).tot;
     const f2 = usage([rb2], [rb1, rb2]).tot;
     const f1 = usage([rb1], [rb1, rb2]).tot;
@@ -157,7 +158,7 @@ describe('focal points', () => {
 
   it('ignores featured players who are not dressed', () => {
     const a = usage(undefined, [], 20);
-    const b = usage([999999], [], 20);
+    const b = usage([asPlayerId(999999)], [], 20);
     expect(b.teamTg).toBe(a.teamTg);
   });
 });

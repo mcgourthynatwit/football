@@ -27,6 +27,7 @@ import { userCoachSalary } from './user-coach';
 import { addNews } from '../news';
 import { sportOf } from '../sport';
 import { controlledPlayerId } from '../modes/mode';
+import { asStaffId, type TeamId } from '../ids';
 
 const S = CONFIG.staff;
 const C = S.carousel;
@@ -34,7 +35,7 @@ const ST = (l: League): StaffSpec => sportOf(l).staff;
 
 const news = (l: League, text: string, icon: string, kind: League['news'][number]['kind'] = 'transaction') => addNews(l, text, kind, icon);
 
-export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { teamId: number | null; tier?: CoachTier; young?: boolean }): Staffer {
+export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { teamId: TeamId | null; tier?: CoachTier; young?: boolean }): Staffer {
   const st = ST(l);
   const group = roleGroup(st, role);
   const { first, last } = randomName(rng);
@@ -54,7 +55,7 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
   const [lo, hi] = S.ages[group];
   const age = opts.young ? rng.int(lo, Math.round((lo + hi) / 2)) : rng.int(lo, hi);
   const s: Staffer = {
-    id: l.nextStaffId!++,
+    id: asStaffId(l.nextStaffId!++),
     first,
     last,
     role,

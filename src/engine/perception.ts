@@ -9,12 +9,13 @@ import { sportOf, type Sport } from './sport';
 import type { Attr, League, Player, Pos, Scout, TraitKey } from './types';
 import { facilityAiScoutInfo } from './club/facilities';
 import { intelOf } from './intel';
+import type { PlayerId, TeamId } from './ids';
 
 const P = CONFIG.perception;
 const [LO, HI] = P.readRange;
-export const MEDIA = -1; // the public consensus "team"
+export const MEDIA = -1 as TeamId; // the public consensus "team": a viewer, never a club
 
-export function infoLevel(league: League, teamId: number, p: Player): number {
+export function infoLevel(league: League, teamId: TeamId, p: Player): number {
   if (p.status === 'prospect') {
     let info = P.prospectBase;
     if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userScoutPerPoint + (intelOf(league, p.id).workout ? CONFIG.scouts.workout.info : 0);
@@ -31,7 +32,7 @@ export function infoLevel(league: League, teamId: number, p: Player): number {
   return clamp(info, 0, P.otherMax + (teamId === league.userTeamId ? P.userOtherMaxBonus : 0));
 }
 
-function aiScoutInfo(league: League, teamId: number, p: Player): number {
+function aiScoutInfo(league: League, teamId: TeamId, p: Player): number {
   return hashUniform(league.seed, 'aiscout', teamId, p.id) * P.aiScoutMax + facilityAiScoutInfo(league, teamId);
 }
 
@@ -39,7 +40,7 @@ export function sdFromInfo(info: number): number {
   return P.minSd + (P.maxSd - P.minSd) * (1 - info / 100);
 }
 
-function illusionFactor(league: League, teamId: number, p: Player): number {
+function illusionFactor(league: League, teamId: TeamId, p: Player): number {
   // A private workout lets our staff see past some of the college tape (PLAN §4.2: the only pre-draft crack in the shared misread).
   const seen = teamId === league.userTeamId && intelOf(league, p.id).workout ? 1 - CONFIG.scouts.workout.illusionCut : 1;
   if (p.status === 'prospect') return seen;
@@ -53,7 +54,7 @@ export interface Estimate {
   sd: number;
 }
 
-export function perceivedAttr(league: League, teamId: number, p: Player, attr: Attr, info?: number): Estimate {
+export function perceivedAttr(league: League, teamId: TeamId, p: Player, attr: Attr, info?: number): Estimate {
   const sp = sportOf(league);
   const sd = attrSd(sp, p, attr, sdFromInfo(info ?? infoLevel(league, teamId, p)));
   return { mean: attrMean(league, sp, teamId, p, attr, sd, illusionFactor(league, teamId, p)), sd };
@@ -65,7 +66,7 @@ function attrSd(sp: Sport, p: Player, attr: Attr, base: number): number {
 }
 
 /** An attribute's perceived mean, given its sd and the viewer's illusion factor for the player. */
-function attrMean(league: League, sp: Sport, teamId: number, p: Player, attr: Attr, sd: number, illF: number): number {
+function attrMean(league: League, sp: Sport, teamId: TeamId, p: Player, attr: Attr, sd: number, illF: number): number {
   const noise = sd * attrNoise(league.seed, sp, teamId, p.id, attr);
   const ill = sp.physical.includes(attr) && p.measured ? 0 : p.illusion * illF;
   const bias = teamId === league.userTeamId ? userBiasShift(league, p, attr) : 0;
@@ -80,7 +81,7 @@ let noiseSeed = '';
 let noiseRows = 0;
 let noise = new Map<number, Map<number, Float64Array>>(); // viewer → player id → noise by attribute index (NaN = not drawn yet)
 
-function attrNoise(seed: string, sp: Sport, teamId: number, pid: number, attr: Attr): number {
+function attrNoise(seed: string, sp: Sport, teamId: TeamId, pid: PlayerId, attr: Attr): number {
   if (seed !== noiseSeed || noiseRows > NOISE_MAX_ROWS) {
     noise = new Map();
     noiseSeed = seed;
@@ -115,7 +116,7 @@ export function clearPerceptionCache() {
 }
 registerCache('perception', clearPerceptionCache);
 
-export function perceivedOverall(league: League, teamId: number, p: Player, pos: Pos = p.pos): Estimate {
+export function perceivedOverall(league: League, teamId: TeamId, p: Player, pos: Pos = p.pos): Estimate {
   const info = infoLevel(league, teamId, p);
   let byViewer = ovrCache.get(league);
   if (!byViewer) ovrCache.set(league, (byViewer = new Map()));
@@ -129,12 +130,12 @@ export function perceivedOverall(league: League, teamId: number, p: Player, pos:
   return est;
 }
 
-function perceivedOverallUncached(league: League, teamId: number, p: Player, pos: Pos, info: number): Estimate {
+function perceivedOverallUncached(league: League, teamId: TeamId, p: Player, pos: Pos, info: number): Estimate {
   return perceivedOverallWith(league, teamId, p, pos, {}, info);
 }
 
 /** Perceived overall at `pos` if the player's ratings shifted by `delta` (a known change, like a position move). */
-export function perceivedOverallWith(league: League, teamId: number, p: Player, pos: Pos, delta: Partial<Record<Attr, number>>, info?: number): Estimate {
+export function perceivedOverallWith(league: League, teamId: TeamId, p: Player, pos: Pos, delta: Partial<Record<Attr, number>>, info?: number): Estimate {
   const sp = sportOf(league);
   const base = sdFromInfo(info ?? infoLevel(league, teamId, p));
   const illF = illusionFactor(league, teamId, p);
@@ -153,7 +154,7 @@ export function perceivedOverallWith(league: League, teamId: number, p: Player, 
   return { mean: s / t, sd: (sdAcc / t) * P.ovrSdShare };
 }
 
-export function perceivedPotential(league: League, teamId: number, p: Player): Estimate {
+export function perceivedPotential(league: League, teamId: TeamId, p: Player): Estimate {
   const info = infoLevel(league, teamId, p);
   const ovr = perceivedOverall(league, teamId, p);
   const ageFactor = clamp((P.potAgeFull - p.age) / P.potAgeSpan, 0, 1);
@@ -165,7 +166,7 @@ export function perceivedPotential(league: League, teamId: number, p: Player): E
   return { mean, sd: Math.max(ovr.sd, sd) };
 }
 
-export function perceivedTrait(league: League, teamId: number, p: Player, trait: TraitKey): number | null {
+export function perceivedTrait(league: League, teamId: TeamId, p: Player, trait: TraitKey): number | null {
   const info = infoLevel(league, teamId, p);
   const revealed = teamId === league.userTeamId && intelOf(league, p.id).revealed[trait];
   if (!revealed && info < P.traitRevealInfo) return null;
@@ -190,7 +191,7 @@ const SIGNALS: Record<TraitKey, [string, string]> = {
 // Traits where a high reading is the bad news (the first signal text is the concern).
 const HIGH_IS_BAD = new Set<TraitKey>(['injuryProne', 'ego']);
 
-export function traitSignals(league: League, teamId: number, p: Player): { trait: TraitKey; text: string; good: boolean }[] {
+export function traitSignals(league: League, teamId: TeamId, p: Player): { trait: TraitKey; text: string; good: boolean }[] {
   const out: { trait: TraitKey; text: string; good: boolean }[] = [];
   for (const t of Object.keys(SIGNALS) as TraitKey[]) {
     const v = perceivedTrait(league, teamId, p, t);

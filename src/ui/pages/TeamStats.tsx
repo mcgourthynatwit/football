@@ -9,6 +9,7 @@ import { useGo } from '../crumbs';
 import { pname, teamName } from '../view';
 import { TeamShell } from './TeamPages';
 import type { TeamBox } from '../../sports/football/types';
+import { asTeamId, type TeamId } from '../../engine/ids';
 
 type Tab = 'team' | 'log' | 'players';
 
@@ -31,7 +32,7 @@ function passerRating(s: TeamPlayerLine): number {
 export function TeamStats() {
   const l = useLeague();
   const { teamId } = useParams();
-  const tid = teamId !== undefined ? Number(teamId) : l.userTeamId;
+  const tid = teamId !== undefined ? asTeamId(Number(teamId)) : l.userTeamId;
   const team = l.teams[tid]!;
   const [tab, setTab] = useState<Tab>('team');
   const [scope, setScope] = useState<GameScope>('regular');
@@ -478,7 +479,7 @@ const PLAYER_GROUPS: { title: string; has: (s: TeamPlayerLine) => boolean; initi
   },
 ];
 
-function PlayerTables({ lines, tid }: { lines: Record<number, TeamPlayerLine>; tid: number }) {
+function PlayerTables({ lines, tid }: { lines: Record<number, TeamPlayerLine>; tid: TeamId }) {
   const rows: Row[] = Object.entries(lines).map(([id, s]) => ({ id: Number(id), s }));
   return (
     <div className="flex flex-col gap-4">
@@ -490,7 +491,7 @@ function PlayerTables({ lines, tid }: { lines: Record<number, TeamPlayerLine>; t
   );
 }
 
-function StatTable({ title, rows, cols, initial, tid }: { title: string; rows: Row[]; cols: ColDef[]; initial: string; tid: number }) {
+function StatTable({ title, rows, cols, initial, tid }: { title: string; rows: Row[]; cols: ColDef[]; initial: string; tid: TeamId }) {
   const l = useLeague();
   const open = useStore((s) => s.openPlayer);
   const name = (r: Row) => {

@@ -10,6 +10,7 @@ import { argmax, edgeWord, gradeChoice, laneLabel, laneNoiseSd, logistic, lookAc
 import type { SimCoaching } from './coaching';
 import type { BoxScore, DecisionKind, DecisionRecord, DriveSummary, GamePlan, MomentKind, MomentRecord, StatLine, TeamBox, Weather } from '../types';
 import type { MatchResult, MatchSim } from '../../../engine/sport';
+import { asPlayerId, type GameId, type PlayerId, type TeamId } from '../../../engine/ids';
 
 const S = FB.sim;
 const SNAPSHOT_VERSION = 1; // bump when GameSim's field meanings change
@@ -19,7 +20,7 @@ const M = FB.moments;
 const MOMENT_KINDS: ReadonlySet<DecisionKind> = new Set<MomentKind>(['qbAudible', 'qbPocket', 'qbRead', 'rbHole', 'rbContact']);
 
 export interface SimPlayer {
-  id: number;
+  id: PlayerId; // negative for a stand-in when a position is empty
   name: string;
   pos: Pos;
   r: Ratings;
@@ -27,7 +28,7 @@ export interface SimPlayer {
 }
 
 export interface SimTeam {
-  teamId: number;
+  teamId: TeamId;
   abbrev: string;
   name: string;
   isUser: boolean;
@@ -107,7 +108,7 @@ const emptyTend = (): Tend => ({ n: zeroCalls(), yds: zeroCalls(), succ: zeroCal
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export interface InjuryEvent {
-  pid: number;
+  pid: PlayerId;
   side: 0 | 1;
   weeks: number;
   desc: string;
@@ -296,7 +297,7 @@ export class GameSim implements MatchSim {
     const r = {} as Ratings;
     for (const k of ATTRS) r[k] = 40;
     const d: SimPlayer = {
-      id: this.dummyId--,
+      id: asPlayerId(this.dummyId--),
       name: 'Replacement',
       pos,
       r,
@@ -391,7 +392,7 @@ export class GameSim implements MatchSim {
   }
 
   /** Everything needed to resume this game later: plain-data fields plus the RNG's exact state. */
-  snapshot(gameId: number): LiveGame {
+  snapshot(gameId: GameId): LiveGame {
     const { rng, ...fields } = this as unknown as Record<string, unknown> & { rng: Rng };
     return { gameId, v: SNAPSHOT_VERSION, rng: { seed: rng.seed, state: rng.state() }, fields: structuredClone(fields) };
   }
@@ -2870,7 +2871,7 @@ interface PassStage {
   pressured: boolean;
   hurried: boolean;
   step: 'pocket' | 'read';
-  cands: { pid: number; did: number; open: number; seen: number; air: number }[]; // open = truth, seen = the QB's read
+  cands: { pid: PlayerId; did: number; open: number; seen: number; air: number }[]; // open = truth, seen = the QB's read
 }
 
 /** A focus carry: the three lanes (true and perceived quality), then the tackler at the second level. */

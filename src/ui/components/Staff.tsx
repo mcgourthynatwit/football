@@ -8,6 +8,7 @@ import { fitEst, gradeTone, teamName } from '../view';
 import { Dots } from './bits';
 import { Badge, cx, Hover } from './ui';
 import { type Fit, FIT_LABEL, type Scheme } from '../../engine/staff/model';
+import type { TeamId } from '../../engine/ids';
 
 /** A coach's public overall (reputation) with its letter grade and how well known he is. */
 export function CoachGrade({ l, s, as }: { l: League; s: Staffer; as?: StaffRole }) {
@@ -66,7 +67,7 @@ export function SchemeLabel({ scheme }: { scheme: Scheme | null }) {
 const FIT_TONE: Record<Fit, 'good' | 'neutral' | 'warn'> = { 1: 'good', 0: 'neutral', [-1]: 'warn' };
 
 /** Our staff's read of how a player fits a team's scheme. Neutral fits render nothing unless `always`. */
-export function FitBadge({ l, p, teamId, always = false }: { l: League; p: Player; teamId?: number | null; always?: boolean }) {
+export function FitBadge({ l, p, teamId, always = false }: { l: League; p: Player; teamId?: TeamId | null; always?: boolean }) {
   const { fit, scheme } = fitEst(l, p, teamId === undefined ? p.teamId : teamId);
   if (!scheme || (fit === 0 && !always)) return null;
   const why =

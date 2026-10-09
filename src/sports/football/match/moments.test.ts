@@ -6,6 +6,7 @@ import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import type { MomentLevel } from './moments';
 import type { MomentKind } from '../types';
+import { asGameId } from '../../../engine/ids';
 
 const league = testLeague('moments', 'X', { priorSeason: false });
 
@@ -59,7 +60,7 @@ describe('player moments', () => {
     while (!live.pending) live.step();
     live.decide(live.pending.recommended);
     while (!live.pending) live.step(); // a second moment, likely mid-play
-    const snap = JSON.parse(JSON.stringify(live.snapshot(99)));
+    const snap = JSON.parse(JSON.stringify(live.snapshot(asGameId(99))));
     const resumed = focusGame(league, 3, 'QB', 0.6, 'all');
     expect(resumed.restore(snap)).toBe(true);
     run(live, 'rec');

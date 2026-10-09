@@ -9,6 +9,7 @@ import { rulesOf, sportOf } from '../sport';
 import { coachArchetype, schemeById, schemesFor, type CoachArchetype, type StaffSpec } from './model';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
 import { modeOf } from '../modes/mode';
+import { asStaffId, type TeamId } from '../ids';
 
 const U = CONFIG.staff.userCoach;
 
@@ -92,7 +93,7 @@ export function applyUserCoach(l: League, b: CoachBuild): string | null {
   if (userCoach(l)) return 'You already run this staff.';
   if (staffOf(l, l.userTeamId, st.head)) applyFire(l, l.userTeamId, st.head, { quiet: true, noBuyout: true });
   const s: Staffer = {
-    id: l.nextStaffId!++,
+    id: asStaffId(l.nextStaffId!++),
     ...splitName(l.coach.name),
     role: st.head,
     age: l.coach.age,
@@ -134,7 +135,7 @@ export function applyUserSchemes(l: League, schemes: Record<Side, string>): stri
 }
 
 /** A new job: the user's coach leaves his old chair empty (the carousel fills it) and replaces the new team's head coach. */
-export function moveUserCoach(l: League, fromTeamId: number, toTeamId: number) {
+export function moveUserCoach(l: League, fromTeamId: TeamId, toTeamId: TeamId) {
   const head = sportOf(l).staff.head;
   const s = staffOf(l, fromTeamId, head);
   if (!s?.user) return;

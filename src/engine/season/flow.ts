@@ -28,6 +28,7 @@ import { devCoaching } from '../staff/staff';
 import { NO_USER, type Game, type League, type Phase, type Player, type SeasonHistory, type StatLine } from '../types';
 import { computeStandings, pct, rankTeams, recordStr } from './standings';
 import { runTick, type Tick, type TickHandler } from './ticks';
+import { asPickId, NO_TEAM, type TeamId } from '../ids';
 
 const L = CONFIG.league;
 const OFF = CONFIG.offseason;
@@ -82,7 +83,7 @@ export function applyGame(l: League, g: Game, res: MatchResult) {
     if (!p) continue;
     const line = res.box.players[Number(pidStr)]!;
     if (!g.playoffRound) {
-      const st = (p.stats[l.season] ??= { ...sp.stats.empty(), teamId: p.teamId ?? -1 });
+      const st = (p.stats[l.season] ??= { ...sp.stats.empty(), teamId: p.teamId ?? NO_TEAM });
       st.teamId = p.teamId ?? st.teamId;
       for (const k of keys) st[k] += line[k];
     }
@@ -207,7 +208,7 @@ function endWeek(l: League) {
 
 // ---------- season end ----------
 
-function winner(g: Game): number {
+function winner(g: Game): TeamId {
   return g.score![0] > g.score![1] ? g.home : g.away;
 }
 
@@ -219,7 +220,7 @@ function recordSeason(l: League) {
   const runner = final.home === champ ? final.away : final.home;
   const st = computeStandings(l);
   // Final ranking for the draft: the champion, then how deep each team went, then record.
-  const depth = (id: number) => {
+  const depth = (id: TeamId) => {
     const r = S.postseasonResult(l, id);
     return r.champion ? 0 : S.postseasonRounds - r.depth + 1;
   };
@@ -453,7 +454,7 @@ function rollPicks(l: League) {
     for (const t of l.teams) {
       for (let r = 1; r <= rulesOf(l).draftRounds; r++) {
         if (!l.picks.some((p) => p.season === s && p.round === r && p.originalTeam === t.id))
-          l.picks.push({ id: l.nextPickId++, season: s, round: r, originalTeam: t.id, owner: t.id });
+          l.picks.push({ id: asPickId(l.nextPickId++), season: s, round: r, originalTeam: t.id, owner: t.id });
       }
     }
   }
@@ -643,7 +644,7 @@ export function simUntil(l: League, target: 'endRegular' | 'endSeason' | 'nextPh
   }
 }
 
-export function winPct(l: League, teamId: number): number {
+export function winPct(l: League, teamId: TeamId): number {
   const s = computeStandings(l)[teamId]!;
   return pct(s.w, s.l, s.t);
 }

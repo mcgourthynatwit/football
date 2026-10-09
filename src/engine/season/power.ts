@@ -2,11 +2,12 @@ import { perceivedStrength } from '../ai/depth';
 import { CONFIG } from '../config/balance';
 import { MEDIA } from '../perception';
 import type { League } from '../types';
+import type { TeamId } from '../ids';
 
 const C = CONFIG.powerRankings;
 
 export interface PowerRow {
-  teamId: number;
+  teamId: TeamId;
   rank: number; // 1 = best
   score: number; // points of margin vs. an average team on a neutral field
   w: number;

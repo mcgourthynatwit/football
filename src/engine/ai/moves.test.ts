@@ -12,8 +12,9 @@ import { refreshTradeBlocks } from './tradeBlock';
 import { activeRosterCount, releasePlayer, teamPlayers } from '../roster';
 import { capSpace } from '../cap';
 import { rulesOf } from '../sport';
+import { asTeamId } from '../ids';
 
-const USER = 0;
+const USER = asTeamId(0);
 
 function league(seed: string): League {
   const lg = testLeague(seed);
@@ -78,7 +79,7 @@ describe('AI-AI trades', () => {
 });
 
 describe('AI in-season injury signings', () => {
-  const AI = 5;
+  const AI = asTeamId(5);
 
   function setup() {
     const lg = league('injury-signings');

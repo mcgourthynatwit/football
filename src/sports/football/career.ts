@@ -18,6 +18,7 @@ import { createSim } from './match';
 import type { GameSim } from './match/game';
 import { readQuality } from './match/moments';
 import type { StatLine } from './types';
+import { asPlayerId, type TeamId } from '../../engine/ids';
 
 const K = CONFIG.career;
 const M = CONFIG.market;
@@ -40,7 +41,7 @@ const teamName = (l: League, id: number) => `${l.teams[id]!.city} ${l.teams[id]!
 export function createRookie(l: League, spec: RookieSpec): Player {
   const st = FB.career.stock[spec.stock];
   const rng = new Rng(l.seed).fork('career-rookie', spec.pos, spec.stock, spec.first, spec.last);
-  const id = l.nextPlayerId++;
+  const id = asPlayerId(l.nextPlayerId++);
   const target = rng.float(st.ovr[0], st.ovr[1]);
   const pot = rng.float(st.pot[0], st.pot[1]);
   const sp = sportOf(l);
@@ -57,7 +58,7 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   p.last = spec.last.trim() || p.last;
   p.potential = Math.max(pot, posOverall(sp, p.ratings, p.pos));
   p.measured = true;
-  const weakest = (tid: number) => {
+  const weakest = (tid: TeamId) => {
     const mine = teamPlayers(l, tid)
       .filter((x) => x.pos === spec.pos)
       .map((x) => perceivedOverall(l, tid, x).mean)

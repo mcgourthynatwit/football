@@ -32,10 +32,11 @@ import { football } from '../../sports/football';
 import { applyFacilityMedical, facilityBaseline, facilityGrowth, facilityLevel } from '../club/facilities';
 import { marketOf } from '../club/market';
 import { stayOnJob } from '../modes/mode';
+import { asTeamId } from '../ids';
 
 const O = CONFIG.ownerMode;
 
-function ownerLeague(seed = 'owner', team = 5): League {
+function ownerLeague(seed = 'owner', team = asTeamId(5)): League {
   const l = testLeague(seed, 'Me', { priorSeason: false });
   setUserTeam(l, team);
   startOwner(l, team);
@@ -106,7 +107,7 @@ describe('owner mode', () => {
 
   it('coach mode never touches the owner books', () => {
     const l = testLeague('coach', 'Me', { priorSeason: false });
-    setUserTeam(l, 3);
+    setUserTeam(l, asTeamId(3));
     runUntil(l, (x) => x.phase === 'regular' && x.week >= 3);
     expect(l.owner).toBeUndefined();
     expect(ownerOf(l)).toBeNull();
@@ -185,7 +186,7 @@ describe('owner mode', () => {
     const byMarket = [...l.teams].sort((a, b) => marketOf(l, a.id) - marketOf(l, b.id));
     const avg = (ts: typeof l.teams) => levels.filter((x) => ts.some((t) => t.id === x.t)).reduce((s, x) => s + x.lvl, 0) / (ts.length * 4);
     expect(avg(byMarket.slice(-8))).toBeGreaterThan(avg(byMarket.slice(0, 8)));
-    expect(facilityLevel(l, 3, 'training')).toBe(facilityBaseline(l, 3, 'training'));
+    expect(facilityLevel(l, asTeamId(3), 'training')).toBe(facilityBaseline(l, asTeamId(3), 'training'));
   });
 
   it('a new owner inherits the club’s facilities; upgrades are paid up front and open with the preseason', () => {
@@ -324,7 +325,7 @@ describe('owner mode', () => {
   it('a preview owner state leaves the league untouched', () => {
     const l = testLeague('preview', 'Me', { priorSeason: false });
     const before = JSON.stringify(l);
-    newOwner(l, 4);
+    newOwner(l, asTeamId(4));
     expect(JSON.stringify(l)).toBe(before);
   });
 });

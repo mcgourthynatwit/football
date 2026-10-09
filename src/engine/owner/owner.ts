@@ -14,6 +14,7 @@ import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
 import { marketOf, marketT } from '../club/market';
 import { payroll } from '../cap';
 import { rulesOf } from '../sport';
+import type { TeamId } from '../ids';
 
 export { budgetLevel, isOwnerMode, ownerOf } from './hooks';
 
@@ -118,7 +119,7 @@ export function startOwner(l: League, teamId = l.userTeamId): void {
   ownerLog(l, `You now own the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}. The books are yours.`, 'briefcase', 'good');
 }
 
-export function newOwner(l: League, teamId: number): OwnerState {
+export function newOwner(l: League, teamId: TeamId): OwnerState {
   const market = marketOf(l, teamId);
   const t = marketT(market);
   const S = O.stadium;
@@ -154,7 +155,7 @@ export function newOwner(l: League, teamId: number): OwnerState {
 }
 
 /** The facilities a club has when you buy it: whatever the last owner built. */
-function facilitiesAt(l: League, teamId: number): Record<FacilityId, number> {
+function facilitiesAt(l: League, teamId: TeamId): Record<FacilityId, number> {
   return Object.fromEntries(FACILITY_IDS.map((id) => [id, facilityBaseline(l, teamId, id)])) as Record<FacilityId, number>;
 }
 
@@ -163,12 +164,12 @@ export const refParking = (l: League, market: number) => Math.round(O.gate.parki
 
 // ---------- demand ----------
 
-function userGameThisWeek(l: League, teamId: number): Game | undefined {
+function userGameThisWeek(l: League, teamId: TeamId): Game | undefined {
   return l.games.find((g) => g.week === l.week && (g.home === teamId || g.away === teamId));
 }
 
 /** Win% to date, shrunk toward .500 early in the season. */
-export function formWinPct(l: League, teamId: number): number {
+export function formWinPct(l: League, teamId: TeamId): number {
   const s = computeStandings(l)[teamId];
   if (!s) return 0.5;
   const gp = s.w + s.l + s.t;
@@ -176,7 +177,7 @@ export function formWinPct(l: League, teamId: number): number {
 }
 
 /** Fans wanting a seat per seat of capacity, at the reference price. */
-export function demandIndex(l: League, o: OwnerState, opp?: number): number {
+export function demandIndex(l: League, o: OwnerState, opp?: TeamId): number {
   const G = O.gate;
   const S = O.stadium;
   const team = l.teams[o.teamId]!;
@@ -205,7 +206,7 @@ export interface GateForecast {
 }
 
 /** What a home game at these prices would bring in. Pure (the Game day page previews with it). */
-export function forecastGate(l: League, o: OwnerState, opts: { opp?: number; playoff?: boolean; ticket?: number } = {}): GateForecast {
+export function forecastGate(l: League, o: OwnerState, opts: { opp?: TeamId; playoff?: boolean; ticket?: number } = {}): GateForecast {
   const G = O.gate;
   const cap = o.stadium.capacity;
   const pm = opts.playoff ? G.playoffPrice : 1;
@@ -405,7 +406,7 @@ export function baselineRevenue(l: League, o: OwnerState): number {
 }
 
 /** Any club's revenue for a league year: the user's books when he owns it, otherwise the takeover baseline (§16.10). */
-export function clubRevenue(l: League, teamId: number): number {
+export function clubRevenue(l: League, teamId: TeamId): number {
   const o = ownerOf(l);
   return o && o.teamId === teamId ? trailingRevenue(l, o) : baselineRevenue(l, newOwner(l, teamId));
 }
@@ -749,7 +750,7 @@ export function threatenRelocation(l: League): { ok: boolean; text: string } {
 }
 
 /** Coach-mode takeJob, owner mode: you buy another club after a forced sale. */
-export function buyFranchise(l: League, teamId: number) {
+export function buyFranchise(l: League, teamId: TeamId) {
   l.owner = newOwner(l, teamId);
   ownerLog(l, `You bought the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}.`, 'handshake', 'good');
 }

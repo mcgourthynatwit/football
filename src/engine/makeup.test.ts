@@ -11,11 +11,12 @@ import { playerGrade } from './ratings';
 import { MAKEUP_TRAITS, type League, type Player } from './types';
 import { football } from '../sports/football';
 import { teamPlayers } from './roster';
+import { asTeamId } from './ids';
 
 function league(seed: string, prior = false): League {
   invalidateCaches();
   const lg = testLeague(seed, 'x', { priorSeason: prior });
-  setUserTeam(lg, 3);
+  setUserTeam(lg, asTeamId(3));
   return lg;
 }
 
@@ -98,7 +99,7 @@ describe('makeup and development curves', () => {
 
   it('let a veteran leader mentor young players at his position', () => {
     const lg = league('mentor');
-    const room = teamPlayers(lg, 3).filter((p) => p.pos === 'WR');
+    const room = teamPlayers(lg, asTeamId(3)).filter((p) => p.pos === 'WR');
     const young = room[0]!;
     const vet = room[1]!;
     for (const p of room) p.traits.leadership = 20;

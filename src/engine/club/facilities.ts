@@ -6,6 +6,7 @@ import { clamp, hashNormal, Rng } from '../core/rng';
 import { modeOf } from '../modes/mode';
 import type { FacilityId, League, Player } from '../types';
 import { marketOf } from './market';
+import type { TeamId } from '../ids';
 
 const F = CONFIG.facilities;
 
@@ -16,7 +17,7 @@ const baselineCache = new Map<string, number>();
 registerCache('facilities', () => baselineCache.clear());
 
 /** What a club's facility sits at without an owner building it: a stable hash, higher in big markets. */
-export function facilityBaseline(l: League, teamId: number, id: FacilityId): number {
+export function facilityBaseline(l: League, teamId: TeamId, id: FacilityId): number {
   const key = `${l.seed}|${teamId}|${id}`;
   let v = baselineCache.get(key);
   if (v === undefined) {
@@ -26,7 +27,7 @@ export function facilityBaseline(l: League, teamId: number, id: FacilityId): num
   return v;
 }
 
-export function facilityLevel(l: League, teamId: number | null, id: FacilityId): number {
+export function facilityLevel(l: League, teamId: TeamId | null, id: FacilityId): number {
   if (teamId === null || teamId < 0) return F.neutral;
   return modeOf(l).ownedFacility(l, teamId, id) ?? facilityBaseline(l, teamId, id);
 }
@@ -34,15 +35,15 @@ export function facilityLevel(l: League, teamId: number | null, id: FacilityId):
 const at = (arr: readonly number[], lvl: number) => arr[clamp(lvl, 0, arr.length - 1)]!;
 
 /** Growth-rate points from the training center, for players short of their peak. */
-export const facilityGrowth = (l: League, teamId: number | null) => at(F.training.growth, facilityLevel(l, teamId, 'training'));
+export const facilityGrowth = (l: League, teamId: TeamId | null) => at(F.training.growth, facilityLevel(l, teamId, 'training'));
 /** Development edge from the training center (staff edge units). */
-export const facilityDevEdge = (l: League, teamId: number | null) => at(F.training.dev, facilityLevel(l, teamId, 'training'));
+export const facilityDevEdge = (l: League, teamId: TeamId | null) => at(F.training.dev, facilityLevel(l, teamId, 'training'));
 /** Free-agent offer utility from the player facilities. */
-export const facilityFaAppeal = (l: League, teamId: number) => at(F.players.fa, facilityLevel(l, teamId, 'players'));
+export const facilityFaAppeal = (l: League, teamId: TeamId) => at(F.players.fa, facilityLevel(l, teamId, 'players'));
 /** Extra weekly scouting points for the user's club. */
 export const facilityScoutPoints = (l: League) => at(F.scouting.points, facilityLevel(l, l.userTeamId, 'scouting'));
 /** Info points an AI club's scouting department adds to its read on a prospect. */
-export const facilityAiScoutInfo = (l: League, teamId: number) => at(F.scouting.aiInfo, facilityLevel(l, teamId, 'scouting'));
+export const facilityAiScoutInfo = (l: League, teamId: TeamId) => at(F.scouting.aiInfo, facilityLevel(l, teamId, 'scouting'));
 
 /** Morale target points from the player facilities. */
 export function facilitiesMorale(l: League, p: Player): number {

@@ -2,11 +2,12 @@ import { depthBonus } from '../modes/mode';
 import { perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
 import { sportOf, type Sport } from '../sport';
-import type { League, Player, Pos, Team } from '../types';
+import type { DepthChart, League, Player, Pos, Team } from '../types';
 import { teamPlayers } from '../roster';
+import type { TeamId } from '../ids';
 
-export function emptyDepth(sport: Sport): Record<Pos, number[]> {
-  const d = {} as Record<Pos, number[]>;
+export function emptyDepth(sport: Sport): DepthChart {
+  const d = {} as DepthChart;
   for (const p of sport.positions) d[p] = [];
   return d;
 }
@@ -23,7 +24,7 @@ export function autoDepth(league: League, team: Team): void {
   team.depth = d;
 }
 
-function depthScore(league: League, teamId: number, p: Player): number {
+function depthScore(league: League, teamId: TeamId, p: Player): number {
   return perceivedOverall(league, teamId, p).mean + depthBonus(league, p) - (p.injury && p.injury.weeks > 0 ? 100 : 0);
 }
 
@@ -71,6 +72,6 @@ export function trueStrength(league: League, team: Team): number {
 }
 
 /** Team strength as `viewer` reads it (perceived overalls at each player's own position). */
-export function perceivedStrength(league: League, team: Team, viewer: number): number {
+export function perceivedStrength(league: League, team: Team, viewer: TeamId): number {
   return teamStrength(league, team, (p) => perceivedOverall(league, viewer, p).mean);
 }

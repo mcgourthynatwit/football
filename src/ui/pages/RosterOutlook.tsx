@@ -7,6 +7,7 @@ import { Grade } from '../components/bits';
 import { Badge, Card, cx, Empty, SortTh, useSort } from '../components/ui';
 import { gradeInfo, gradeTone, money, POS_NAMES, POS_ORDER, viewer } from '../view';
 import { playerGrade } from '../../engine/ratings';
+import type { TeamId } from '../../engine/ids';
 
 const GROUPS: [string, Pos[]][] = [
   ['Offense', ['QB', 'RB', 'WR', 'TE', 'OT', 'IOL']],
@@ -14,7 +15,7 @@ const GROUPS: [string, Pos[]][] = [
   ['Special teams', ['K', 'P']],
 ];
 
-export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: number; onPickPos: (p: Pos) => void }) {
+export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: TeamId; onPickPos: (p: Pos) => void }) {
   const outlook = useDerived(() => teamOutlook(l, teamId, viewer(l)), [teamId]);
   const byPos = new Map(outlook.map((o) => [o.pos, o]));
   const needsNow = biggestNeeds(l, outlook, 'now');

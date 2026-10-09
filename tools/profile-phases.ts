@@ -1,10 +1,11 @@
 import '../src/sports';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { advance } from '../src/engine/season/flow';
+import { asTeamId } from '../src/engine/ids';
 const tg = Date.now();
 const lg = generateLeague('prof');
 console.log(`generateLeague (with prior season): ${Date.now() - tg} ms`);
-setUserTeam(lg, 0);
+setUserTeam(lg, asTeamId(0));
 const times: Record<string, number> = {};
 const t00 = Date.now();
 const h0 = lg.history.length; // the generated prior season

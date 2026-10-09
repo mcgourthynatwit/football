@@ -9,6 +9,7 @@ import { archEffects, fitInScheme, repSkill, skillEdge, staffOf, teamSchemes, ty
 import type { League, Pos, Staffer } from '../../../engine/types';
 import { FB } from '../balance';
 import { sideOf } from '../staff-defs';
+import type { TeamId } from '../../../engine/ids';
 
 const S = FB.staff;
 const VACANT = CONFIG.staff.vacant;
@@ -63,7 +64,7 @@ function leagueNorms(l: League): Norms {
   return norms;
 }
 
-export function simCoaching(l: League, teamId: number): SimCoaching {
+export function simCoaching(l: League, teamId: TeamId): SimCoaching {
   const raw = rawCoaching(l, teamId);
   const n = leagueNorms(l).coaching;
   return {
@@ -80,7 +81,7 @@ export function simCoaching(l: League, teamId: number): SimCoaching {
 type SkillOf = (s: Staffer, k: Skill) => number;
 const trueSkill: SkillOf = (s, k) => s[k];
 
-function rawCoaching(l: League, teamId: number, skill: SkillOf = trueSkill): SimCoaching {
+function rawCoaching(l: League, teamId: TeamId, skill: SkillOf = trueSkill): SimCoaching {
   const G = S.game;
   const hc = staffOf(l, teamId, 'hc');
   const oc = staffOf(l, teamId, 'oc');
@@ -107,7 +108,7 @@ function rawCoaching(l: League, teamId: number, skill: SkillOf = trueSkill): Sim
  * One number for a staff's game-day edge over the league's average staff (the sum of its logit edges), for the
  * point spread. `public` reads coaches by reputation, so the line the user sees never leaks true skill.
  */
-export function coachingIndex(l: League, teamId: number, view: 'truth' | 'public'): number {
+export function coachingIndex(l: League, teamId: TeamId, view: 'truth' | 'public'): number {
   if (!l.staff) return 0;
   const skill: SkillOf = view === 'truth' ? trueSkill : (s, k) => repSkill(l, s, k);
   const sum = (c: SimCoaching) => c.pass + c.run + c.protect + c.passD + c.runD + c.rush;

@@ -5,9 +5,10 @@ import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import type { DraftPick, League } from '../types';
 import { evaluateTrade, executeTrade, pickValue, whatWouldItTake, type Asset, type TradeEval } from './trade';
 import { addNews } from '../news';
+import type { PickId, TeamId } from '../ids';
 
 export interface PickDeal {
-  teamId: number; // the AI partner
+  teamId: TeamId; // the AI partner
   give: DraftPick[]; // the user sends
   get: DraftPick[]; // the user receives
   valueGive: number; // the user's own chart read of each side
@@ -18,7 +19,7 @@ const asPick = (pk: DraftPick): Asset => ({ kind: 'pick', id: pk.id });
 const slot = (pk: DraftPick) => pk.overall ?? pk.round * 1000;
 
 /** A team's unspent picks, this draft first in order, then future years. */
-export function livePicks(league: League, teamId: number): DraftPick[] {
+export function livePicks(league: League, teamId: TeamId): DraftPick[] {
   const from = currentDraftSeason(league);
   return league.picks.filter((pk) => pk.owner === teamId && pk.season >= from && !pickUsed(league, pk)).sort((a, b) => a.season - b.season || slot(a) - slot(b));
 }
@@ -31,7 +32,7 @@ export function remainingDraftPicks(league: League): DraftPick[] {
   return d.order.slice(d.index).flatMap((id) => byId.get(id) ?? []);
 }
 
-function deal(league: League, teamId: number, give: DraftPick[], get: DraftPick[]): PickDeal {
+function deal(league: League, teamId: TeamId, give: DraftPick[], get: DraftPick[]): PickDeal {
   const me = league.userTeamId;
   const sum = (ps: DraftPick[]) => ps.reduce((s, pk) => s + pickValue(league, pk, me), 0);
   return { teamId, give, get, valueGive: sum(give), valueGet: sum(get) };
@@ -50,7 +51,7 @@ export function tradeUpOffers(league: League): { target: DraftPick; deal: PickDe
   return ahead.map((target) => {
     const res = whatWouldItTake(league, target.owner, me, [asPick(target)], [], { exclude: (a) => a.kind === 'player' });
     if (!res.assets) return { target, deal: null, reason: res.reason };
-    const give = res.assets.flatMap((a) => byId.get(a.id) ?? []).sort((a, b) => a.season - b.season || slot(a) - slot(b));
+    const give = res.assets.flatMap((a) => (a.kind === 'pick' ? (byId.get(a.id) ?? []) : [])).sort((a, b) => a.season - b.season || slot(a) - slot(b));
     return { target, deal: deal(league, target.owner, give, [target]) };
   });
 }
@@ -60,7 +61,7 @@ export function tradeUpOffers(league: League): { target: DraftPick; deal: PickDe
  * sends it, then adds its most valuable remaining picks while it still clears its margin. A null deal means the
  * slot alone is already worth too much to the owner (too close to yours). Slot order.
  */
-export function tradeDownOffers(league: League, pickId: number, from: number, to: number): { target: DraftPick; deal: PickDeal | null }[] {
+export function tradeDownOffers(league: League, pickId: PickId, from: number, to: number): { target: DraftPick; deal: PickDeal | null }[] {
   const me = league.userTeamId;
   const mine = league.picks.find((pk) => pk.id === pickId);
   if (!mine || mine.owner !== me || pickUsed(league, mine) || mine.overall === undefined || mine.season !== league.draft?.season) return [];

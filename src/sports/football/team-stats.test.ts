@@ -4,10 +4,11 @@ import { testLeague } from '../../../test/fixtures';
 import { advance, simWeek } from '../../engine/season/flow';
 import { computeStandings } from '../../engine/season/standings';
 import { teamGames, teamPlayerLines, teamTotals } from './team-stats';
+import { asTeamId } from '../../engine/ids';
 
 describe('team stats', () => {
   const lg = testLeague('team-stats');
-  setUserTeam(lg, 3);
+  setUserTeam(lg, asTeamId(3));
   for (let i = 0; i < 10 && lg.phase !== 'regular'; i++) advance(lg);
   for (let w = 0; w < 6; w++) simWeek(lg);
   const st = computeStandings(lg);

@@ -7,6 +7,7 @@ import type { Game, League, Player } from '../types';
 import type { PostseasonResult } from '../sport';
 import type { AdvanceResult } from '../season/flow';
 import type { Tick, TickHandler } from '../season/ticks';
+import type { TeamId } from '../ids';
 
 export type ModeId = 'coach' | 'owner' | 'career';
 
@@ -21,7 +22,7 @@ export interface Mode {
   /** Can this random event come up? (owner: nobody calls you as the owner) */
   allowsEvent(l: League, defId: string): boolean;
   /** The level of a facility the user builds himself (owner), or null for the club's hashed baseline. */
-  ownedFacility(l: League, teamId: number, id: FacilityId): number | null;
+  ownedFacility(l: League, teamId: TeamId, id: FacilityId): number | null;
   /** Handlers this mode adds to the season's ticks, merged with core's by order (season/ticks.ts). */
   ticks: Partial<Record<Tick, readonly TickHandler[]>>;
   /** After the user's game is booked: the result's effect on the user's standing, and its news line. */
@@ -31,7 +32,7 @@ export interface Mode {
   /** The week-1 news line. */
   seasonOpener(l: League): string;
   /** Take over another club after a firing (or a forced sale). */
-  takeJob(l: League, teamId: number): void;
+  takeJob(l: League, teamId: TeamId): void;
   /** Stay on after a firing (or a forced sale), when the mode allows it. */
   stayOnJob(l: League): void;
   /** Wraps one season step: the career's week and offseason bookkeeping happen around it. */
@@ -60,5 +61,5 @@ export const depthBonus = (l: League, p: Player): number => modeOf(l).depthBonus
 export const gameForm = (l: League, p: Player): number => modeOf(l).gameForm(l, p);
 export const allowsEvent = (l: League, defId: string): boolean => modeOf(l).allowsEvent(l, defId);
 /** After a firing (or a forced sale): take another club, or stay on where the mode allows it. */
-export const takeJob = (l: League, teamId: number): void => modeOf(l).takeJob(l, teamId);
+export const takeJob = (l: League, teamId: TeamId): void => modeOf(l).takeJob(l, teamId);
 export const stayOnJob = (l: League): void => modeOf(l).stayOnJob(l);

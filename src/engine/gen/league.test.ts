@@ -9,6 +9,7 @@ import { teamPlayers } from '../roster';
 import { payroll } from '../cap';
 import { intelOf } from '../intel';
 import { rulesOf } from '../sport';
+import { asTeamId } from '../ids';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');
@@ -84,12 +85,12 @@ describe('generated prior season', () => {
     const l = generateLeague('prior-pick');
     const prospects = Object.values(l.players).filter((p) => p.status === 'prospect').length;
     const games = JSON.stringify(l.games);
-    setUserTeam(l, 7);
+    setUserTeam(l, asTeamId(7));
     expect(l.userTeamId).toBe(7);
     expect(l.coach.goal.text).not.toBe('');
     expect(Object.values(l.players).filter((p) => p.status === 'prospect').length).toBe(prospects);
     expect(JSON.stringify(l.games)).toBe(games);
-    expect(teamPlayers(l, 7).some((p) => p.onBlock)).toBe(false);
+    expect(teamPlayers(l, asTeamId(7)).some((p) => p.onBlock)).toBe(false);
   });
 });
 

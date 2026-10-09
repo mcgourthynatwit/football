@@ -11,6 +11,7 @@ import { ROLE_SHORT, schemeById } from '../../sports/football/staff-defs';
 import { staffOf } from '../../engine/staff/staff';
 import { CoachGrade, CoachName, SchemeLabel } from '../components/Staff';
 import { ovrEst, pname, teamName } from '../view';
+import type { PlayerId } from '../../engine/ids';
 
 type Lvl = 'less' | 'normal' | 'more';
 const MULT: Record<Lvl, number> = { less: 0.5, normal: 1, more: 1.8 };
@@ -241,9 +242,9 @@ const FOCAL_SLOTS = [
 function FocalPoints({ l, team, set }: { l: League; team: Team; set: (fn: (p: GamePlan) => void) => void }) {
   const featured = team.plan.featured ?? [];
   const max = FB.sim.featured.maxPlayers;
-  const slotIds: number[] = FOCAL_SLOTS.flatMap(([pos, n]) => team.depth[pos].slice(0, n));
+  const slotIds: PlayerId[] = FOCAL_SLOTS.flatMap(([pos, n]) => team.depth[pos].slice(0, n));
   const ids = [...slotIds, ...featured.filter((id) => !slotIds.includes(id))];
-  const toggle = (id: number) =>
+  const toggle = (id: PlayerId) =>
     set((p) => {
       const cur = p.featured ?? [];
       p.featured = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];

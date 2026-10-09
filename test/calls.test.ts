@@ -6,6 +6,7 @@ import { buildSimTeam } from '../src/sports/football/match/build';
 import { DEF_CALLS, OFF_CALLS } from '../src/sports/football/match/calls';
 import { GameSim } from '../src/sports/football/match/game';
 import { winProb } from '../src/sports/football/match/wp';
+import { asGameId } from '../src/engine/ids';
 
 const lg = testLeague('calls');
 
@@ -166,7 +167,7 @@ describe('coached games', () => {
 
     const first = sim('resume', { interactive: true, playCalls: true });
     run(first, 140); // stop mid-game, possibly with a decision pending
-    const snap = JSON.parse(JSON.stringify(first.snapshot(1)));
+    const snap = JSON.parse(JSON.stringify(first.snapshot(asGameId(1))));
     const resumed = sim('resume', { interactive: true, playCalls: true });
     expect(resumed.restore(snap)).toBe(true);
     run(resumed, 9000);
@@ -178,7 +179,7 @@ describe('coached games', () => {
 
   it('rejects a snapshot from another format version', () => {
     const s = sim('ver', { interactive: true });
-    const snap = { ...s.snapshot(1), v: -1 };
+    const snap = { ...s.snapshot(asGameId(1)), v: -1 };
     expect(sim('ver', { interactive: true }).restore(snap)).toBe(false);
   });
 

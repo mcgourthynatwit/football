@@ -31,10 +31,12 @@ import {
 import { football } from '../../sports/football';
 import { simCoaching } from '../../sports/football/match/coaching';
 import { schemeFit } from './model';
+import { asTeamId } from '../ids';
+import type { TeamId } from '../ids';
 
 const fresh = (seed: string) => testLeague(seed, 'T', { priorSeason: false });
 
-function margin(l: League, team: number, opp: number, games: number, seed: string): number {
+function margin(l: League, team: TeamId, opp: TeamId, games: number, seed: string): number {
   let sum = 0;
   for (let g = 0; g < games; g++) {
     const r = new Rng(seed).fork(g);
@@ -48,7 +50,7 @@ function margin(l: League, team: number, opp: number, games: number, seed: strin
   return sum / games;
 }
 
-function setStaffSkill(l: League, team: number, v: number) {
+function setStaffSkill(l: League, team: TeamId, v: number) {
   for (const role of STAFF_ROLES) {
     const s = staffOf(l, team, role)!;
     s.tactics = v;
@@ -114,7 +116,7 @@ describe('coaching staff generation', () => {
 describe('ratings and rankings', () => {
   it('rates coaches by reputation and ranks every staff once, best first', () => {
     const l = fresh('staff-rank');
-    const hc = staffOf(l, 0, 'hc')!;
+    const hc = staffOf(l, asTeamId(0), 'hc')!;
     expect(coachRating(l, hc)).toBe(Math.round(reputation(l, hc)));
     const ranks = staffRankings(l);
     expect(ranks.map((r) => r.rank)).toEqual(l.teams.map((_, i) => i + 1));
@@ -131,37 +133,37 @@ describe('ratings and rankings', () => {
 describe('hiring and firing', () => {
   it('fires with a buyout, refuses hires over budget, and replaces a coach', () => {
     const l = fresh('staff-hire');
-    setUserTeam(l, 3);
-    const oc = staffOf(l, 3, 'oc')!;
-    const before = staffPayroll(l, 3);
-    applyFire(l, 3, 'oc');
-    expect(staffOf(l, 3, 'oc')).toBeNull();
+    setUserTeam(l, asTeamId(3));
+    const oc = staffOf(l, asTeamId(3), 'oc')!;
+    const before = staffPayroll(l, asTeamId(3));
+    applyFire(l, asTeamId(3), 'oc');
+    expect(staffOf(l, asTeamId(3), 'oc')).toBeNull();
     expect(oc.teamId).toBeNull();
     expect(l.teams[3]!.staffDead).toBe(Math.round(oc.salary * Math.min(CONFIG.staff.buyout, 1)));
-    expect(staffPayroll(l, 3)).toBe(before - oc.salary + l.teams[3]!.staffDead!);
+    expect(staffPayroll(l, asTeamId(3))).toBe(before - oc.salary + l.teams[3]!.staffDead!);
 
     const cand = staffPool(l, 'oc')[0]!;
     l.teams[3]!.staffDead = staffBudget(l); // no room at all
-    expect(hireProblem(l, 3, cand)).toMatch(/budget/);
-    expect(applyHire(l, 3, cand.id)).toMatch(/budget/);
+    expect(hireProblem(l, asTeamId(3), cand)).toMatch(/budget/);
+    expect(applyHire(l, asTeamId(3), cand.id)).toMatch(/budget/);
     l.teams[3]!.staffDead = 0;
-    expect(applyHire(l, 3, cand.id)).toBeNull();
-    expect(staffOf(l, 3, 'oc')).toBe(cand);
+    expect(applyHire(l, asTeamId(3), cand.id)).toBeNull();
+    expect(staffOf(l, asTeamId(3), 'oc')).toBe(cand);
     expect(cand.salary).toBe(askingSalary(l, cand));
 
     // An offensive coordinator can't take the defensive chair.
     const oc2 = staffPool(l, 'oc')[0]!;
-    expect(hireProblem(l, 3, oc2, 'dc')).toMatch(/doesn't coach/);
+    expect(hireProblem(l, asTeamId(3), oc2, 'dc')).toMatch(/doesn't coach/);
   });
 });
 
 describe('coaching on the field', () => {
   it('a better staff wins by more with the same rosters', () => {
     const l = fresh('staff-sim');
-    setStaffSkill(l, 0, 45);
-    const poor = margin(l, 0, 1, 700, 'm');
-    setStaffSkill(l, 0, 88);
-    const good = margin(l, 0, 1, 700, 'm');
+    setStaffSkill(l, asTeamId(0), 45);
+    const poor = margin(l, asTeamId(0), asTeamId(1), 700, 'm');
+    setStaffSkill(l, asTeamId(0), 88);
+    const good = margin(l, asTeamId(0), asTeamId(1), 700, 'm');
     expect(good - poor).toBeGreaterThan(1.5);
     // ...but coaching doesn't beat talent: a much better roster still matters more than the staff gap.
     expect(good - poor).toBeLessThan(8);
@@ -169,12 +171,12 @@ describe('coaching on the field', () => {
 
   it('savant archetypes add edges on their side of the ball; discipline follows the head coach', () => {
     const l = fresh('staff-fx');
-    setStaffSkill(l, 0, 70);
-    const base = simCoaching(l, 0);
-    staffOf(l, 0, 'oc')!.arch = 'off-savant';
-    staffOf(l, 0, 'dc')!.arch = 'def-savant';
-    staffOf(l, 0, 'hc')!.arch = 'disciplinarian';
-    const fx = simCoaching(l, 0);
+    setStaffSkill(l, asTeamId(0), 70);
+    const base = simCoaching(l, asTeamId(0));
+    staffOf(l, asTeamId(0), 'oc')!.arch = 'off-savant';
+    staffOf(l, asTeamId(0), 'dc')!.arch = 'def-savant';
+    staffOf(l, asTeamId(0), 'hc')!.arch = 'disciplinarian';
+    const fx = simCoaching(l, asTeamId(0));
     expect(fx.pass).toBeGreaterThan(base.pass);
     expect(fx.run).toBeGreaterThan(base.run);
     expect(fx.passD).toBeGreaterThan(base.passD);
@@ -203,22 +205,22 @@ describe('coaching and development', () => {
 
   it('development edge follows the position coach and the archetype that teaches that position', () => {
     const l = fresh('staff-dev2');
-    setStaffSkill(l, 0, 70);
+    setStaffSkill(l, asTeamId(0), 70);
     const qb = l.players[l.teams[0]!.depth.QB[0]!]!;
     const wr = l.players[l.teams[0]!.depth.WR[0]!]!;
     const e0 = devEdge(l, qb);
-    staffOf(l, 0, 'qb')!.develop = 95;
+    staffOf(l, asTeamId(0), 'qb')!.develop = 95;
     expect(devEdge(l, qb)).toBeGreaterThan(e0);
     const w0 = devEdge(l, wr);
-    staffOf(l, 0, 'oc')!.arch = 'qb-whisperer';
+    staffOf(l, asTeamId(0), 'oc')!.arch = 'qb-whisperer';
     expect(devEdge(l, wr)).toBeCloseTo(w0); // QB Whisperer only teaches quarterbacks
     expect(devEdge(l, qb)).toBeGreaterThan(e0 + 0.5);
   });
 
   it('a miscast starter says so', () => {
     const l = fresh('staff-mood');
-    setUserTeam(l, 0);
-    const oc = staffOf(l, 0, 'oc')!;
+    setUserTeam(l, asTeamId(0));
+    const oc = staffOf(l, asTeamId(0), 'oc')!;
     const qb = l.players[l.teams[0]!.depth.QB[0]!]!;
     const arch = archetypeOf(football, qb.ratings, 'QB').id;
     const scheme = OFF_SCHEMES.find((s) => s.misfits.QB?.includes(arch));
@@ -232,7 +234,7 @@ describe('coaching and development', () => {
 describe('the coaching carousel', () => {
   it('keeps every AI team staffed, never double-books a coach, and tops up the pool', () => {
     const l = fresh('staff-carousel');
-    setUserTeam(l, 5);
+    setUserTeam(l, asTeamId(5));
     const rng = new Rng('records');
     for (let year = 0; year < 4; year++) {
       for (const t of l.teams) {

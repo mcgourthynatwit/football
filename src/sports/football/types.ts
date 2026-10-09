@@ -1,6 +1,7 @@
 // Football's data shapes: the stat line, box score, game plan, combine drills, weather and the decision and moment
 // records of a coached or played game. Core sees them through the SportKeys augmentation (keys.ts).
 import type { FootballPos } from './keys';
+import type { PlayerId } from '../../engine/ids';
 
 export interface StatLine {
   gp: number;
@@ -51,7 +52,7 @@ export interface GamePlan {
   focus: 'none' | 'doubleWR1' | 'stopRun' | 'spyQB';
   concepts: { quick: number; medium: number; deep: number; screen: number; playAction: number };
   runMix: { inside: number; outside: number };
-  featured?: number[]; // focal-point skill players (WR/TE/RB); absent in older saves
+  featured?: PlayerId[]; // focal-point skill players (WR/TE/RB); absent in older saves
 }
 
 export interface TeamBox {

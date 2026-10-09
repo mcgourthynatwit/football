@@ -21,6 +21,7 @@ import { facilityScoutPoints } from '../../engine/club/facilities';
 import { draftYearCapSpace } from '../../engine/cap';
 import { intelFor, intelOf } from '../../engine/intel';
 import { sportOf } from '../../engine/sport';
+import type { PickId } from '../../engine/ids';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
 type BoardCol = 'cons' | 'tier' | 'pos' | 'arch' | 'name' | 'college' | 'age' | 'size' | 'ht' | 'wt' | DrillKey | 'ath' | 'ovr' | 'pot' | 'scouted' | 'range';
@@ -710,11 +711,11 @@ function PickTrades() {
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
   const [tab, setTab] = useState<'up' | 'down'>('up');
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<PickId | null>(null);
   const myPicks = useDerived(() => remainingDraftPicks(l).filter((pk) => pk.owner === l.userTeamId), []);
   const downId = myPicks.some((pk) => pk.id === chosen) ? chosen! : (myPicks[0]?.id ?? null);
   const up = useDerived(() => (tab === 'up' ? tradeUpOffers(l) : []), [tab]);
-  const [range, setRange] = useState<{ pickId: number; from: number; to: number } | null>(null);
+  const [range, setRange] = useState<{ pickId: PickId; from: number; to: number } | null>(null);
   const downPick = myPicks.find((pk) => pk.id === downId);
   const lastSlot = l.draft?.order.length ?? 0;
   const { downSpan, downMaxSpan } = CONFIG.draftTrade;

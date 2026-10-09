@@ -15,15 +15,16 @@ import { fmtM } from '../format';
 import { rulesOf, sportOf } from '../sport';
 import { onIr, releasePlayer, teamPlayers } from '../roster';
 import { capSpace, deadMoneyIfReleased } from '../cap';
+import type { TeamId } from '../ids';
 
 const M = CONFIG.aiMoves;
 
-const isAi = (l: League, teamId: number | null): teamId is number => teamId !== null && teamId !== l.userTeamId;
+const isAi = (l: League, teamId: TeamId | null): teamId is TeamId => teamId !== null && teamId !== l.userTeamId;
 const outLong = (p: Player) => (p.injury?.weeks ?? 0) >= M.injuryOutWeeks;
 const teamLabel = (t: Team) => `${t.city} ${t.name}`;
 
 /** Per position, the team's weakest starter if it lined up its healthy players by its own read; 0 when it can't field enough. */
-function weakestHealthyStarters(l: League, teamId: number, roster: Player[]): Map<Pos, number> {
+function weakestHealthyStarters(l: League, teamId: TeamId, roster: Player[]): Map<Pos, number> {
   const byPos = new Map<Pos, number[]>();
   for (const p of roster) if (!outLong(p)) (byPos.get(p.pos) ?? byPos.set(p.pos, []).get(p.pos)!).push(perceivedOverall(l, teamId, p).mean);
   const sp = sportOf(l);
@@ -43,7 +44,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
   const dealt = new Set<number>(); // one deal per team per step
   const block = blockedPlayers(l);
   const weakest = new Map<number, Map<Pos, number>>(); // per buyer; dropped for both teams after a deal
-  const weakestFor = (teamId: number) => weakest.get(teamId) ?? weakest.set(teamId, weakestHealthyStarters(l, teamId, teamPlayers(l, teamId))).get(teamId)!;
+  const weakestFor = (teamId: TeamId) => weakest.get(teamId) ?? weakest.set(teamId, weakestHealthyStarters(l, teamId, teamPlayers(l, teamId))).get(teamId)!;
   const moved = new Set((l.trades ?? []).filter((t) => t.season === l.season).flatMap((t) => t.sent.flat().map((a) => (a.kind === 'player' ? a.id : -1)))); // no flipping a player twice a season
   for (let i = 0; i < M.tradeAttempts && out.length < M.maxTradesPerStep; i++) {
     const buyer = rng.pick(teams);
@@ -51,7 +52,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
     const deal = (() => {
       const bar = weakestFor(buyer.id);
       const targets = block
-        .filter((p): p is Player & { teamId: number } => !!p.onBlock && isAi(l, p.teamId) && p.teamId !== buyer.id && !dealt.has(p.teamId) && !moved.has(p.id) && !outLong(p))
+        .filter((p): p is Player & { teamId: TeamId } => !!p.onBlock && isAi(l, p.teamId) && p.teamId !== buyer.id && !dealt.has(p.teamId) && !moved.has(p.id) && !outLong(p))
         .filter((p) => perceivedOverall(l, buyer.id, p).mean - bar.get(p.pos)! >= M.minUpgrade) // cheap cut before the full valuation
         .map((p) => ({ p, v: incomingValue(l, buyer.id, { kind: 'player', id: p.id }) }))
         .filter((x) => x.v > 0)

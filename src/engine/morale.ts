@@ -13,6 +13,7 @@ import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLe
 import { fmtM } from './format';
 import { rulesOf, sportOf } from './sport';
 import { facilitiesMorale } from './club/facilities';
+import type { TeamId } from './ids';
 
 const M = CONFIG.morale;
 
@@ -58,11 +59,11 @@ interface TeamMemo {
 }
 const newMemo = (): TeamMemo => ({ win: new Map(), leaders: new Map() });
 
-const memoWin = (l: League, teamId: number, m?: TeamMemo) => (m ? (m.win.get(teamId) ?? m.win.set(teamId, teamWinRate(l, teamId)).get(teamId)!) : teamWinRate(l, teamId));
-const memoLeaders = (l: League, teamId: number, m?: TeamMemo) => (m ? (m.leaders.get(teamId) ?? m.leaders.set(teamId, teamLeaders(l, teamId)).get(teamId)!) : undefined);
+const memoWin = (l: League, teamId: TeamId, m?: TeamMemo) => (m ? (m.win.get(teamId) ?? m.win.set(teamId, teamWinRate(l, teamId)).get(teamId)!) : teamWinRate(l, teamId));
+const memoLeaders = (l: League, teamId: TeamId, m?: TeamMemo) => (m ? (m.leaders.get(teamId) ?? m.leaders.set(teamId, teamLeaders(l, teamId)).get(teamId)!) : undefined);
 
 /** Blend of this season's record with a few games' worth of last season's. */
-function teamWinRate(l: League, teamId: number): { pct: number; games: number } {
+function teamWinRate(l: League, teamId: TeamId): { pct: number; games: number } {
   const st = computeStandings(l)[teamId];
   const g = st ? st.w + st.l + st.t : 0;
   const prev = l.teams[teamId]!.history.filter((h) => h.season < l.season).at(-1);

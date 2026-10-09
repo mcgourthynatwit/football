@@ -10,6 +10,7 @@ import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
 import type { Game, League, Player, Team } from './types';
 import type { CapModel } from './cap';
+import type { PlayerId, TeamId } from './ids';
 
 /** How far a team went in the postseason: the label history shows, the deepest round played (0 = missed), the title. */
 export interface PostseasonResult {
@@ -21,7 +22,7 @@ export interface PostseasonResult {
 export interface AwardResult {
   id: string; // the SeasonHistory key
   label: string;
-  playerId: number | undefined;
+  playerId: PlayerId | undefined;
 }
 
 /** What a finished match hands core to book (season/flow.ts applyGame). */
@@ -31,7 +32,7 @@ export interface MatchResult {
   box: BoxScore;
   log: string[]; // play-by-play, when the sim recorded it
   decisions: DecisionRecord[]; // the user's coaching decisions, when he coached it
-  injuries: readonly { pid: number; weeks: number; desc: string }[];
+  injuries: readonly { pid: PlayerId; weeks: number; desc: string }[];
 }
 
 /** League rules (PLAN §16.3): the calendar, roster limits, the cap's numbers, the minimum salary and the draft. */
@@ -63,7 +64,7 @@ export interface NewPlayerOptions {
   potential?: number;
   experience?: number;
   status?: Player['status'];
-  teamId?: number | null;
+  teamId?: TeamId | null;
 }
 
 /** Augmented by each sport: `declare module '…/engine/sport' { interface SportKeys { football: { pos: …; attr: … } } }`. */
@@ -148,7 +149,7 @@ export interface Sport {
     startPostseason(l: League): void;
     /** Schedules the next round once this one is played; true when the final is done. */
     advancePostseason(l: League): boolean;
-    postseasonResult(l: League, teamId: number): PostseasonResult;
+    postseasonResult(l: League, teamId: TeamId): PostseasonResult;
     roundName(l: League, round: number): string;
     awards(l: League): AwardResult[];
   };

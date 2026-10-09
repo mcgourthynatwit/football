@@ -20,13 +20,14 @@ import {
 import type { League, Player, Scout } from './types';
 import { football } from '../sports/football';
 import { intelFor, intelOf } from './intel';
+import { asScoutId, asTeamId } from './ids';
 
 const SC = CONFIG.scouts;
 
 function league(seed = 'scouts'): League {
   invalidateCaches();
   const l = testLeague(seed, 'Me', { priorSeason: false });
-  setUserTeam(l, 5);
+  setUserTeam(l, asTeamId(5));
   l.scoutPoints = 1_000;
   return l;
 }
@@ -37,7 +38,7 @@ const staff = (l: League) => teamScouts(l);
 function setStaff(l: League, ...scouts: Partial<Scout>[]): Scout[] {
   for (const s of teamScouts(l)) s.teamId = SCOUT_GONE;
   return scouts.map((x) => {
-    const s: Scout = { id: l.nextScoutId!++, first: 'T', last: 'Scout', age: 40, skill: 60, specialty: null, bias: null, salary: 300, years: 3, teamId: l.userTeamId, ...x };
+    const s: Scout = { id: asScoutId(l.nextScoutId!++), first: 'T', last: 'Scout', age: 40, skill: 60, specialty: null, bias: null, salary: 300, years: 3, teamId: l.userTeamId, ...x };
     l.scouts!.push(s);
     return s;
   });
@@ -64,7 +65,7 @@ describe('scouts', () => {
     applyScout(l, p, 1, gen2!.id);
     expect(intelOf(l, p.id).looks![gen1!.id]).toBe(1);
     expect(intelOf(l, p.id).points).toBe(3);
-    expect(applyScout(l, p, 1, 99_999)).toBe(false); // not one of ours
+    expect(applyScout(l, p, 1, asScoutId(99_999))).toBe(false); // not one of ours
   });
 
   it('a better scout, and a specialist, learn more from the same points', () => {
@@ -173,7 +174,7 @@ describe('scouts', () => {
     for (const p of ps) {
       intelFor(l, p.id).looks = { [high!.id]: 3, [fair!.id]: 3 };
       intelFor(l, p.id).points = 6;
-      p.draft = { season: l.season, round: 1, pick: 1, teamId: 0 };
+      p.draft = { season: l.season, round: 1, pick: 1, teamId: asTeamId(0) };
     }
     applyRecordScoutReads(l, l.season);
     expect(l.scoutRecords!.filter((r) => r.scoutId === high!.id)).toHaveLength(8);

@@ -20,13 +20,14 @@ import { rulesOf, sportOf } from '../sport';
 import { NO_USER, type Game, type League, type Phase, type Player } from '../types';
 import { coachMode } from './coach';
 import type { Mode } from './mode';
+import type { PlayerId, TeamId } from '../ids';
 
 const K = CONFIG.career;
 
 const teamName = (l: League, id: number) => `${l.teams[id]!.city} ${l.teams[id]!.name}`;
 
 /** Turn a generated league into a player career for `playerId`: every front office goes to the AI. */
-export function startCareer(l: League, playerId: number, fame?: number): void {
+export function startCareer(l: League, playerId: PlayerId, fame?: number): void {
   const p = l.players[playerId]!;
   l.mode = 'player';
   l.userTeamId = NO_USER;
@@ -162,7 +163,7 @@ function breakout(l: League) {
 }
 
 /** A move made to him (trade, release, signing) rather than by him: log it and reset the new staff's read. */
-function onTeamChange(l: League, from: number | null, fromStatus: Player['status']) {
+function onTeamChange(l: League, from: TeamId | null, fromStatus: Player['status']) {
   const to = careerTeamId(l);
   if (to === from) return;
   if (to === null) careerLog(l, `The ${teamName(l, from!)} released you.`, 'scissors', 'bad');
@@ -192,7 +193,7 @@ export function simCareer(l: League, target: 'endRegular' | 'nextPhase', maxStep
 }
 
 /** Accept a free-agent offer. */
-export function acceptOffer(l: League, teamId: number): boolean {
+export function acceptOffer(l: League, teamId: TeamId): boolean {
   const p = careerPlayer(l);
   const o = p && l.faOffers.find((x) => x.playerId === p.id && x.teamId === teamId);
   if (!p || !o || p.status !== 'fa') return false;

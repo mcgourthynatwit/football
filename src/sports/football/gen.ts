@@ -8,6 +8,7 @@ import type { Attr, Player, Pos, Ratings } from '../../engine/types';
 import { applyArchetypeTilt, pickArchetype, type Archetype } from '../../engine/archetypes';
 import { randomCollege, randomName } from '../../engine/gen/names';
 import type { Drills } from './types';
+import { asPlayerId } from '../../engine/ids';
 
 // Typical values for attributes that are NOT key to a position.
 const BASE: Record<Pos, Partial<Record<Attr, number>>> = {
@@ -109,7 +110,7 @@ export function createPlayer(sport: Sport, rng: Rng, id: number, pos: Pos, targe
   const prefsRaw = [rng.float(0.2, 1), rng.float(0.1, 1), rng.float(0.1, 1)];
   const sum = prefsRaw[0]! + prefsRaw[1]! + prefsRaw[2]!;
   return {
-    id,
+    id: asPlayerId(id),
     first: name.first,
     last: name.last,
     pos,

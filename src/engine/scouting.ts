@@ -10,6 +10,7 @@ import { staffBudget, staffPayroll } from './staff/staff';
 import type { AutoScoutFocus, AutoScoutSettings, League, Player, Pos, Scout, ScoutRecord } from './types';
 import { isSpecialist, sportOf } from './sport';
 import { intelFor, intelOf } from './intel';
+import type { ScoutId, TeamId } from './ids';
 
 const S = CONFIG.scouting;
 
@@ -22,7 +23,7 @@ export function setAutoScout(league: League, patch: Partial<AutoScoutSettings>):
 }
 
 /** Spend points on a player. The look goes to `scoutId` if given, else to the best-placed scout (a specialist, or a cross-check). */
-export function applyScout(league: League, p: Player, pts = 1, scoutId?: number): boolean {
+export function applyScout(league: League, p: Player, pts = 1, scoutId?: ScoutId): boolean {
   if (league.scoutPoints < pts) return false;
   const s = scoutId !== undefined ? teamScouts(league).find((x) => x.id === scoutId) : pickScout(league, p);
   if (scoutId !== undefined && !s) return false;
@@ -139,7 +140,7 @@ export interface TrackRow {
 }
 
 /** A scout's drafted players: what he said on draft day next to what we see now. */
-export function scoutTrackRecord(l: League, scoutId: number): TrackRow[] {
+export function scoutTrackRecord(l: League, scoutId: ScoutId): TrackRow[] {
   const out: TrackRow[] = [];
   for (const rec of l.scoutRecords ?? []) {
     if (rec.scoutId !== scoutId) continue;
@@ -154,7 +155,7 @@ export function scoutTrackRecord(l: League, scoutId: number): TrackRow[] {
  * How a scout's draft-day reads compare with how his players turned out, relative to the rest of the staff
  * (everyone's players develop, so only the difference says anything). Null until he has enough seasoned picks.
  */
-export function scoutLean(l: League, scoutId: number, minSeasons: number = CONFIG.scouts.leanSeasons, minPlayers: number = CONFIG.scouts.leanPlayers): { n: number; lean: number } | null {
+export function scoutLean(l: League, scoutId: ScoutId, minSeasons: number = CONFIG.scouts.leanSeasons, minPlayers: number = CONFIG.scouts.leanPlayers): { n: number; lean: number } | null {
   const gaps = new Map<number, number[]>();
   for (const rec of l.scoutRecords ?? []) {
     const p = l.players[rec.playerId];
@@ -187,7 +188,7 @@ export function applyInterview(league: League, p: Player): boolean {
 export interface PickWindow {
   overall: number;
   round: number;
-  from: number; // original owner of the pick
+  from: TeamId; // original owner of the pick
   best: number; // earliest plausible overall slot
   worst: number; // latest plausible overall slot
   center: number; // expected slot on the remaining consensus board

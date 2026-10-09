@@ -11,12 +11,13 @@ import { fixDepth, perceivedStrength } from '../ai/depth';
 import { rulesOf, sportOf } from '../sport';
 import { onIr, teamPlayers, transferPlayer } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
+import type { Money, PickId, PlayerId, TeamId } from '../ids';
 
 const rankCache = new Map<string, number[]>();
 registerCache('trade-rank', () => rankCache.clear());
 
 /** 0 = best team in the league, as seen by `viewer` (record first, then perceived roster). */
-export function perceivedStrengthRank(league: League, teamId: number, viewer: number): number {
+export function perceivedStrengthRank(league: League, teamId: TeamId, viewer: TeamId): number {
   const key = `${league.id}:${league.season}:${league.phase}:${league.week}:${viewer}`;
   let order = rankCache.get(key);
   if (!order) {
@@ -37,7 +38,7 @@ export function perceivedStrengthRank(league: League, teamId: number, viewer: nu
 const T = CONFIG.trade;
 
 /** `retain`: share of this season's base salary the sending team keeps (see `retainedSalary`). */
-export type Asset = { kind: 'player'; id: number; retain?: number } | { kind: 'pick'; id: number };
+export type Asset = { kind: 'player'; id: PlayerId; retain?: Money } | { kind: 'pick'; id: PickId };
 
 /**
  * Salary retention, the way it's done in the real league: before the trade the sending team converts part
@@ -55,7 +56,7 @@ export function pickSlotValue(overall: number): number {
   return T.pickTop * Math.exp(-T.pickDecay * (overall - 1)) + T.pickFloor;
 }
 
-export function projectedOverall(league: League, pick: DraftPick, viewer: number): number {
+export function projectedOverall(league: League, pick: DraftPick, viewer: TeamId): number {
   if (pick.overall !== undefined) return pick.overall;
   const rank = perceivedStrengthRank(league, pick.originalTeam, viewer); // 0 = best
   const n = league.teams.length;
@@ -63,7 +64,7 @@ export function projectedOverall(league: League, pick: DraftPick, viewer: number
   return (pick.round - 1) * n + slot;
 }
 
-export function pickValue(league: League, pick: DraftPick, valuer: number): number {
+export function pickValue(league: League, pick: DraftPick, valuer: TeamId): number {
   const draftYear = currentDraftSeason(league);
   const yearsOut = Math.max(0, pick.season - draftYear);
   // Future picks regress toward the middle of the round.
@@ -77,7 +78,7 @@ export function pickValue(league: League, pick: DraftPick, valuer: number): numb
   return v;
 }
 
-export function playerValue(league: League, valuer: number, p: Player, incoming: boolean, retained = 0): number {
+export function playerValue(league: League, valuer: TeamId, p: Player, incoming: boolean, retained = 0): number {
   const team = league.teams[valuer]!;
   const est = perceivedOverall(league, valuer, p);
   const ovr = incoming ? est.mean - CONFIG.perception.lcbZ * est.sd : est.mean;
@@ -104,7 +105,7 @@ export function playerValue(league: League, valuer: number, p: Player, incoming:
 }
 
 /** Whether `teamId` sees `p` as at least as good as its weakest starter at his position. */
-export function wouldStart(league: League, teamId: number, p: Player): boolean {
+export function wouldStart(league: League, teamId: TeamId, p: Player): boolean {
   const mates = teamPlayers(league, teamId)
     .filter((x) => x.pos === p.pos && x.id !== p.id)
     .map((x) => perceivedOverall(league, teamId, x).mean)
@@ -113,7 +114,7 @@ export function wouldStart(league: League, teamId: number, p: Player): boolean {
   return weakestStarter === undefined || perceivedOverall(league, teamId, p).mean >= weakestStarter - T.startMargin;
 }
 
-export function assetValue(league: League, valuer: number, a: Asset, incoming: boolean): number {
+export function assetValue(league: League, valuer: TeamId, a: Asset, incoming: boolean): number {
   if (a.kind === 'pick') {
     const pk = league.picks.find((p) => p.id === a.id);
     return pk ? pickValue(league, pk, valuer) : 0;
@@ -136,12 +137,12 @@ export interface TradeEval {
 export const BLOCK_DISCOUNT = T.blockDiscount;
 
 /** Value of an asset the AI would RECEIVE (its view, uncertainty-discounted). */
-export function incomingValue(league: League, aiTeam: number, a: Asset): number {
+export function incomingValue(league: League, aiTeam: TeamId, a: Asset): number {
   return assetValue(league, aiTeam, a, true);
 }
 
 /** Value of an asset the AI would GIVE UP (its view, block discount applied). */
-export function outgoingValue(league: League, aiTeam: number, a: Asset): number {
+export function outgoingValue(league: League, aiTeam: TeamId, a: Asset): number {
   const v = assetValue(league, aiTeam, a, false);
   // Only discount real value: shopping a negative-value contract shouldn't make it harder to dump.
   return a.kind === 'player' && league.players[a.id]?.onBlock && v > 0 ? v * BLOCK_DISCOUNT : v;
@@ -185,7 +186,7 @@ export interface CapImpact {
 }
 
 /** Cap effect for `teamId` sending `out` and receiving `inn` — `after` (before + sent - dead - retained - taken) is the same math the cap rule checks. */
-export function tradeCapImpact(league: League, teamId: number, out: Asset[], inn: Asset[]): CapImpact {
+export function tradeCapImpact(league: League, teamId: TeamId, out: Asset[], inn: Asset[]): CapImpact {
   const before = capSpace(league, league.teams[teamId]!);
   let sent = 0;
   let dead = 0;
@@ -210,7 +211,7 @@ export function tradeCapImpact(league: League, teamId: number, out: Asset[], inn
 }
 
 /** Evaluate from the AI team's side: it receives `aiGets`, sends `aiGives`. Values are always computed. */
-export function evaluateTrade(league: League, aiTeam: number, otherTeam: number, aiGets: Asset[], aiGives: Asset[]): TradeEval {
+export function evaluateTrade(league: League, aiTeam: TeamId, otherTeam: TeamId, aiGets: Asset[], aiGives: Asset[]): TradeEval {
   const inPlayers = aiGets.filter((a) => a.kind === 'player').length;
   const outPlayers = aiGives.filter((a) => a.kind === 'player').length;
   const valueIn = aiGets.reduce((s, a) => s + incomingValue(league, aiTeam, a), 0);
@@ -260,7 +261,7 @@ export function evaluateTrade(league: League, aiTeam: number, otherTeam: number,
 const inSeason = (league: League) => league.phase === 'regular' || league.phase === 'playoffs';
 
 /** The count the roster limit applies to: active players in season (IR excluded), everyone in the offseason. */
-export function rosterSize(league: League, teamId: number): number {
+export function rosterSize(league: League, teamId: TeamId): number {
   const r = teamPlayers(league, teamId);
   return inSeason(league) ? r.filter((p) => !onIr(league, p)).length : r.length;
 }
@@ -270,7 +271,7 @@ export function rosterLimit(league: League): number {
   return inSeason(league) ? L.rosterMax : L.offseasonRosterMax;
 }
 
-export function executeTrade(league: League, teamA: number, teamB: number, aGives: Asset[], bGives: Asset[]) {
+export function executeTrade(league: League, teamA: TeamId, teamB: TeamId, aGives: Asset[], bGives: Asset[]) {
   // Snapshot before anything moves: retention and cap hits read the pre-trade contracts.
   (league.trades ??= []).push({
     season: league.season,
@@ -296,7 +297,7 @@ function snapshotAsset(league: League, a: Asset): TradedAsset[] {
   return [{ kind: 'player', id: p.id, name: `${p.first} ${p.last}`, pos: p.pos, age: p.age, capHit: capHit(c), yearsLeft: c?.yearsLeft ?? 0, retained: retainedSalary(league, a) }];
 }
 
-function moveAsset(league: League, a: Asset, to: number) {
+function moveAsset(league: League, a: Asset, to: TeamId) {
   if (a.kind === 'pick') {
     const pk = league.picks.find((p) => p.id === a.id);
     if (pk) pk.owner = to;
@@ -312,7 +313,7 @@ function moveAsset(league: League, a: Asset, to: number) {
   }
 }
 
-export function teamAssets(league: League, teamId: number): Asset[] {
+export function teamAssets(league: League, teamId: TeamId): Asset[] {
   const out: Asset[] = teamPlayers(league, teamId).map((p) => ({ kind: 'player' as const, id: p.id }));
   for (const pk of league.picks) if (pk.owner === teamId && pk.season >= currentDraftSeason(league) && !pickUsed(league, pk)) out.push({ kind: 'pick', id: pk.id });
   return out;
@@ -324,8 +325,8 @@ export function teamAssets(league: League, teamId: number): Asset[] {
  */
 export function whatWouldItTake(
   league: League,
-  aiTeam: number,
-  otherTeam: number,
+  aiTeam: TeamId,
+  otherTeam: TeamId,
   aiGives: Asset[],
   alreadyOffered: Asset[],
   opts: { exclude?: (a: Asset) => boolean; maxAssets?: number } = {},
@@ -355,7 +356,7 @@ export function whatWouldItTake(
 }
 
 export interface TradeInterest {
-  teamId: number;
+  teamId: TeamId;
   value: number; // what the team would pay for him, in trade-value points (its own view, as in the builder)
   starter: boolean; // he'd start for them
   capAfter: number; // their cap room after taking on his salary, $K
@@ -365,7 +366,7 @@ export interface TradeInterest {
 }
 
 /** The teams that value `playerId` most, best first. Only teams that see positive value are listed. */
-export function tradeInterest(league: League, playerId: number, limit: number): TradeInterest[] {
+export function tradeInterest(league: League, playerId: PlayerId, limit: number): TradeInterest[] {
   const p = league.players[playerId];
   if (!p || p.teamId === null) return [];
   const owner = p.teamId;
@@ -384,7 +385,7 @@ export function tradeInterest(league: League, playerId: number, limit: number): 
 }
 
 export interface BestTradeValue {
-  teamId: number; // the team that values him most
+  teamId: TeamId; // the team that values him most
   value: number; // in trade-value points (the top row of `tradeInterest`, without the cap/roster checks)
 }
 
@@ -395,7 +396,7 @@ registerCache('trade-best-value', () => bestValueCache.clear());
  * Every active player on `teamId` → the highest trade value any other team puts on him (absent when nobody sees
  * positive value). Built once per roster and cached until the league next changes.
  */
-export function rosterBestTradeValues(league: League, teamId: number): Map<number, BestTradeValue> {
+export function rosterBestTradeValues(league: League, teamId: TeamId): Map<number, BestTradeValue> {
   const key = `${league.id}:${teamId}`;
   const hit = bestValueCache.get(key);
   if (hit) return hit;

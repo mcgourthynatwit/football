@@ -11,6 +11,7 @@ import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } fr
 import { rulesOf, sportOf } from '../sport';
 import { activeRosterCount, teamPlayers } from '../roster';
 import { capSpace } from '../cap';
+import type { TeamId } from '../ids';
 
 const K = CONFIG.career;
 const T = K.train;
@@ -85,7 +86,7 @@ const needTeam = (l: League) => (careerTeamId(l) === null ? 'You need a team' : 
 export const offseasonYear = (l: League) => (l.phase === 'seasonEnd' ? l.season + 1 : l.season);
 
 /** The opponent this week (or next game) of the career player's team. */
-export function nextOpponent(l: League): number | null {
+export function nextOpponent(l: League): TeamId | null {
   const tid = careerTeamId(l);
   if (tid === null) return null;
   const g = l.games.filter((x) => !x.played && (x.home === tid || x.away === tid)).sort((a, b) => a.week - b.week)[0];
@@ -322,7 +323,7 @@ export const ACTIVITIES: Activity[] = [
     run: (l, p, rng) => {
       const ovr = perceivedOverall(l, MEDIA, p).mean;
       const chance = K.agentSignChance * clamp((ovr - 50) / 20, 0.2, 1.5);
-      const need = (tid: number) => teamPlayers(l, tid).filter((x) => x.pos === p.pos).length;
+      const need = (tid: TeamId) => teamPlayers(l, tid).filter((x) => x.pos === p.pos).length;
       const teams = l.teams
         .filter((t) => activeRosterCount(l, t.id) < rulesOf(l).rosterMax && capSpace(l, t) >= minSalary(sportOf(l), p.experience))
         .sort((a, b) => need(a.id) - need(b.id));

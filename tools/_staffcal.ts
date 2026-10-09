@@ -7,6 +7,7 @@ import { buildSimTeam } from '../src/sports/football/match/build';
 import { GameSim } from '../src/sports/football/match/game';
 import { staffOf } from '../src/engine/staff/staff';
 import type { League } from '../src/engine/types';
+import type { TeamId } from '../src/engine/ids';
 
 const mode = process.argv[2];
 if (mode === 'before') {
@@ -25,10 +26,10 @@ if (mode === 'before') {
 if (mode === 'effect') {
   // Same rosters, same seeds: a team with a given staff profile vs its opponent's real staff.
   const l = generateLeague('fx', 'C', { priorSeason: false });
-  const set = (lg: League, team: number, tactics: number, arch?: string) => {
+  const set = (lg: League, team: TeamId, tactics: number, arch?: string) => {
     for (const r of ['hc', 'oc', 'dc'] as const) { const s = staffOf(lg, team, r)!; s.tactics = tactics; s.lead = tactics; s.arch = arch && (r !== 'dc' || !arch.startsWith('off')) && (r !== 'oc' || !arch.startsWith('def')) ? arch : 'journeyman'; }
   };
-  const profiles: [string, (lg: League, t: number) => void][] = [
+  const profiles: [string, (lg: League, t: TeamId) => void][] = [
     ['poor (45)', (lg, t) => set(lg, t, 45)],
     ['typical (70)', (lg, t) => set(lg, t, 70)],
     ['elite (82)', (lg, t) => set(lg, t, 82)],

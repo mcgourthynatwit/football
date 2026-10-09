@@ -11,6 +11,7 @@ import { addNews } from '../news';
 import { isSpecialist, rulesOf, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract } from '../cap';
+import type { PlayerId, TeamId } from '../ids';
 
 export function prospects(league: League): Player[] {
   return Object.values(league.players).filter((p) => p.status === 'prospect');
@@ -24,7 +25,7 @@ export function consensusBoard(league: League): Player[] {
     .map((x) => x.p);
 }
 
-export function prospectValue(league: League, teamId: number, p: Player): number {
+export function prospectValue(league: League, teamId: TeamId, p: Player): number {
   return projectionScore(league, teamId, p) + sportOf(league).draftValue[p.pos];
 }
 
@@ -48,7 +49,7 @@ export function assignDraftOrder(league: League, season: number) {
 export type DraftOrderBasis = 'set' | 'final' | 'standings' | 'projection';
 
 /** Team ids in expected pick order for the upcoming draft, worst team first. */
-export function projectedDraftOrder(league: League): { order: number[]; basis: DraftOrderBasis } {
+export function projectedDraftOrder(league: League): { order: TeamId[]; basis: DraftOrderBasis } {
   const ids = league.teams.map((t) => t.id);
   const ph = league.phase;
   if (ph === 'seasonEnd' || ph === 'fired' || ph === 'resign' || ph === 'freeAgency' || ph === 'draft')
@@ -63,12 +64,12 @@ export function projectedDraftOrder(league: League): { order: number[]; basis: D
   if (ph !== 'playoffs' || !league.playoffSeeds) return { order: byRecord, basis: 'standings' };
   // Mirrors endSeason: non-playoff teams by record, then playoff teams by how far they got.
   const inPlayoffs = new Set(league.playoffSeeds.flat());
-  const outIn = new Map<number, number>();
+  const outIn = new Map<TeamId, number>();
   for (const g of league.games) {
     if (!g.playoffRound || !g.played || !g.score || g.score[0] === g.score[1]) continue;
     outIn.set(g.score[0] > g.score[1] ? g.away : g.home, g.playoffRound);
   }
-  const depth = (id: number) => (!inPlayoffs.has(id) ? 0 : (outIn.get(id) ?? 99));
+  const depth = (id: TeamId) => (!inPlayoffs.has(id) ? 0 : (outIn.get(id) ?? 99));
   return { order: [...byRecord].sort((a, b) => depth(a) - depth(b)), basis: 'standings' };
 }
 
@@ -80,9 +81,9 @@ export interface ProjectedPick {
 }
 
 /** For each team, the range of order indexes it could still finish in. */
-function slotRanges(league: League, order: number[], basis: DraftOrderBasis): Map<number, [number, number]> {
+function slotRanges(league: League, order: TeamId[], basis: DraftOrderBasis): Map<TeamId, [number, number]> {
   const n = order.length;
-  const out = new Map<number, [number, number]>();
+  const out = new Map<TeamId, [number, number]>();
   if (basis === 'set' || basis === 'final') {
     order.forEach((id, i) => out.set(id, [i, i]));
     return out;
@@ -121,7 +122,7 @@ function slotRanges(league: League, order: number[], basis: DraftOrderBasis): Ma
 }
 
 /** A team's unused picks in the upcoming draft with their projected overall slot. */
-export function projectedPicks(league: League, teamId: number): ProjectedPick[] {
+export function projectedPicks(league: League, teamId: TeamId): ProjectedPick[] {
   const season = league.draftClassSeason;
   const d = league.draft?.season === season ? league.draft : null;
   const used = new Set(d?.log.map((x) => x.pickId));
@@ -176,7 +177,7 @@ export function currentPick(league: League): DraftPick | null {
   return league.picks.find((p) => p.id === d.order[d.index]) ?? null;
 }
 
-export function makePick(league: League, playerId: number): void {
+export function makePick(league: League, playerId: PlayerId): void {
   const d = league.draft!;
   const pick = currentPick(league)!;
   const p = league.players[playerId]!;
@@ -199,7 +200,7 @@ export function makePick(league: League, playerId: number): void {
   if (pick.owner === league.userTeamId) addNews(league, `Drafted ${p.pos} ${p.first} ${p.last} (${p.college}) — Round ${pick.round}, #${overall}.`, 'transaction', 'graduation');
 }
 
-export function needBonus(league: League, teamId: number, pos: Pos): number {
+export function needBonus(league: League, teamId: TeamId, pos: Pos): number {
   const players = teamPlayers(league, teamId).filter((p) => p.pos === pos);
   const sp = sportOf(league);
   const want = sp.rosterTemplate[pos];
@@ -212,7 +213,7 @@ export function needBonus(league: League, teamId: number, pos: Pos): number {
   return Math.max(0, want - players.length) * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
-export function aiSelect(league: League, teamId: number): Player {
+export function aiSelect(league: League, teamId: TeamId): Player {
   const pool = prospects(league);
   const d = league.draft!;
   const sp = sportOf(league);

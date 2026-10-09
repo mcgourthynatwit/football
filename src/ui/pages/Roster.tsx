@@ -19,6 +19,7 @@ import { football } from '../../sports/football';
 import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
 import { rulesOf } from '../../engine/sport';
+import { asTeamId } from '../../engine/ids';
 
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
 
@@ -36,7 +37,7 @@ export function Roster() {
   const l = useLeague();
   const open = useStore((s) => s.openPlayer);
   const { teamId } = useParams();
-  const tid = teamId !== undefined ? Number(teamId) : l.userTeamId;
+  const tid = teamId !== undefined ? asTeamId(Number(teamId)) : l.userTeamId;
   const mine = tid === l.userTeamId;
   // What other teams would pay, as in the player card's Trade interest tab: only for the user's own roster outside career mode.
   const showTv = mine && !l.career;

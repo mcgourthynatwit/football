@@ -33,6 +33,7 @@ import { TeamShell } from './TeamPages';
 import { football } from '../../sports/football';
 import { roleGroup, schemeFit } from '../../engine/staff/model';
 import { STAFF_ROLES } from '../../sports/football/keys';
+import { asTeamId, type TeamId } from '../../engine/ids';
 
 const yrs = (n: number) => `${n} yr`;
 
@@ -62,7 +63,7 @@ export function StaffPage() {
 
 export function TeamStaff() {
   const l = useLeague();
-  const tid = Number(useParams().teamId);
+  const tid = asTeamId(Number(useParams().teamId));
   return (
     <TeamShell tid={tid} section="staff">
       <div className="flex flex-col gap-4">
@@ -75,7 +76,7 @@ export function TeamStaff() {
 
 type Pending = { kind: 'fire'; role: StaffRole } | { kind: 'hire'; s: Staffer; role: StaffRole } | { kind: 'extend'; role: StaffRole };
 
-export function StaffTable({ l, tid, editable }: { l: League; tid: number; editable: boolean }) {
+export function StaffTable({ l, tid, editable }: { l: League; tid: TeamId; editable: boolean }) {
   const act = useStore((s) => s.act);
   const notify = useStore((s) => s.notify);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -217,7 +218,7 @@ export function StaffTable({ l, tid, editable }: { l: League; tid: number; edita
   );
 }
 
-function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: number; p: Pending; onClose: () => void; run: (fn: (lg: League) => string | null | void) => void }) {
+function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: TeamId; p: Pending; onClose: () => void; run: (fn: (lg: League) => string | null | void) => void }) {
   const cur = staffOf(l, tid, p.role);
   const buyout = cur ? Math.round(cur.salary * Math.min(CONFIG.staff.buyout, cur.yearsLeft)) : 0;
   if (p.kind === 'extend' && cur) {
@@ -272,7 +273,7 @@ function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: number; p: 
 }
 
 /** Starters on each side of the ball by our read of how they fit the current schemes. */
-export function SchemeFitCard({ l, tid }: { l: League; tid: number }) {
+export function SchemeFitCard({ l, tid }: { l: League; tid: TeamId }) {
   const schemes = teamSchemes(l, tid);
   const rows = useDerived(() => starterFits(l, tid), [tid]);
   return (
@@ -325,7 +326,7 @@ function FitList({ l, rows }: { l: League; rows: { p: Player; fit: number }[] })
   );
 }
 
-function starterFits(l: League, tid: number): { p: Player; fit: number }[] {
+function starterFits(l: League, tid: TeamId): { p: Player; fit: number }[] {
   const t = l.teams[tid]!;
   const schemes = teamSchemes(l, tid);
   const out: { p: Player; fit: number }[] = [];
@@ -486,7 +487,7 @@ type RankMode = 'staffs' | 'hc' | 'coord' | 'pos';
 type CoachCol = 'rank' | 'name' | 'age' | 'ovr' | 'team';
 
 /** League-wide coach rankings by reputation: whole staffs, or individual coaches by job. */
-export function CoachRankings({ l, onTeam }: { l: League; onTeam: (teamId: number) => void }) {
+export function CoachRankings({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => void }) {
   const [mode, setMode] = useState<RankMode>('staffs');
   return (
     <Card
@@ -511,9 +512,9 @@ export function CoachRankings({ l, onTeam }: { l: League; onTeam: (teamId: numbe
   );
 }
 
-function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: number) => void }) {
+function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: TeamId) => void }) {
   const rows = useDerived(() => staffRankings(l), []);
-  const cell = (tid: number, role: StaffRole) => {
+  const cell = (tid: TeamId, role: StaffRole) => {
     const s = staffOf(l, tid, role);
     if (!s) return <span className="text-faint">Vacant</span>;
     const scheme = schemeById(s.scheme);
@@ -579,7 +580,7 @@ function StaffRankTable({ l, onTeam }: { l: League; onTeam: (teamId: number) => 
   );
 }
 
-function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode, 'staffs'>; onTeam: (teamId: number) => void }) {
+function CoachRankTable({ l, mode, onTeam }: { l: League; mode: Exclude<RankMode, 'staffs'>; onTeam: (teamId: TeamId) => void }) {
   const roles: StaffRole[] = mode === 'hc' ? ['hc'] : mode === 'coord' ? ['oc', 'dc'] : [...ASSISTANT_ROLES];
   const rows = useDerived(() => {
     const list = l.teams.flatMap((t) => roles.map((r) => staffOf(l, t.id, r)).filter((s): s is Staffer => s !== null));

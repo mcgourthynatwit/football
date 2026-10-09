@@ -10,11 +10,12 @@ import type { League, Player } from './types';
 import { teamPlayers } from './roster';
 import { makeContract } from './cap';
 import { sportOf } from './sport';
+import { asTeamId } from './ids';
 
 function league(seed: string): League {
   invalidateCaches();
   const lg = testLeague(seed);
-  setUserTeam(lg, 5);
+  setUserTeam(lg, asTeamId(5));
   return lg;
 }
 

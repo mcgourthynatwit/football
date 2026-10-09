@@ -11,6 +11,7 @@ import { projectedRound, projectionTier, scoutingNotes, tierFor } from './prospe
 import { athleticScore } from '../sports/football/combine';
 import { posOverall } from './ratings';
 import { football } from '../sports/football';
+import { asTeamId } from './ids';
 
 describe('projection tiers', () => {
   it('are ordered best-first and cap specialists', () => {
@@ -67,7 +68,7 @@ describe('projection tiers', () => {
 
   it('writes notes from perception, deterministically', () => {
     const lg = testLeague('notes', 'x', { priorSeason: false });
-    setUserTeam(lg, 0);
+    setUserTeam(lg, asTeamId(0));
     const board = consensusBoard(lg);
     const a = board.slice(0, 40).map((p) => scoutingNotes(lg, lg.userTeamId, p));
     invalidateCaches();

@@ -10,17 +10,19 @@ import { releasePlayer, rosterChanged, teamPlayers } from '../src/engine/roster'
 import { capHit, capSpace } from '../src/engine/cap';
 import { rulesOf } from '../src/engine/sport';
 import { football } from '../src/sports/football';
+import { asTeamId, PlayerId } from '../src/engine/ids';
+import type { TeamId } from '../src/engine/ids';
 
 let lg: League;
-const USER = 0;
-const AI = 5;
+const USER = asTeamId(0);
+const AI = asTeamId(5);
 
-function bestPlayer(l: League, team: number) {
+function bestPlayer(l: League, team: TeamId) {
   return teamPlayers(l, team)
     .filter((p) => p.pos !== 'QB')
     .sort((a, b) => playerValue(l, team, b, false) - playerValue(l, team, a, false))[0]!;
 }
-const P = (id: number): Asset => ({ kind: 'player', id });
+const P = (id: PlayerId): Asset => ({ kind: 'player', id });
 
 beforeEach(() => {
   lg = testLeague('trade-tests');
@@ -131,8 +133,8 @@ describe('AI trade valuation resists exploits', () => {
 });
 
 describe('in-season roster limit', () => {
-  const DONOR = 9;
-  const nonQb = (team: number) =>
+  const DONOR = asTeamId(9);
+  const nonQb = (team: TeamId) =>
     teamPlayers(lg, team)
       .filter((p) => p.pos !== 'QB')
       .sort((a, b) => a.id - b.id);
@@ -176,7 +178,7 @@ describe('in-season roster limit', () => {
 
 describe('salary retention', () => {
   const expensive = () => teamPlayers(lg, USER).sort((a, b) => (b.contract?.salary ?? 0) - (a.contract?.salary ?? 0))[0]!;
-  const R = (id: number, retain: number): Asset => ({ kind: 'player', id, retain });
+  const R = (id: PlayerId, retain: number): Asset => ({ kind: 'player', id, retain });
 
   it('lets a trade fit under the partner cap that otherwise would not, and charges the retained salary to the sender', () => {
     const star = expensive();

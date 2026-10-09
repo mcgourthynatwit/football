@@ -6,6 +6,7 @@ import type { League, Player, Pos } from '../types';
 import { isSpecialist, sportOf } from '../sport';
 import { teamPlayers } from '../roster';
 import { capHit } from '../cap';
+import type { TeamId } from '../ids';
 
 export type Tier = 'strength' | 'solid' | 'weak' | 'critical';
 
@@ -29,7 +30,7 @@ export interface PosOutlook {
 const REPLACEMENT = 48; // what an empty starting slot plays like
 
 /** Expected overall next season from the viewer's estimates and typical aging (no randomness). */
-export function projectedNext(l: League, viewer: number, p: Player): number {
+export function projectedNext(l: League, viewer: TeamId, p: Player): number {
   const est = perceivedOverall(l, viewer, p).mean;
   const peak = sportOf(l).peakAge[p.pos];
   const D = CONFIG.dev;
@@ -38,7 +39,7 @@ export function projectedNext(l: League, viewer: number, p: Player): number {
   return est - (D.declineBase + D.declinePerYear * (p.age - peak - 2));
 }
 
-function bestN(l: League, viewer: number, players: Player[], n: number) {
+function bestN(l: League, viewer: TeamId, players: Player[], n: number) {
   return players
     .map((p) => ({ p, e: perceivedOverall(l, viewer, p) }))
     .sort((a, b) => b.e.mean - a.e.mean)
@@ -52,7 +53,7 @@ function avgEstimate(xs: Estimate[], n: number): Estimate {
   return { mean, sd };
 }
 
-export function teamOutlook(l: League, teamId: number, viewer = teamId): PosOutlook[] {
+export function teamOutlook(l: League, teamId: TeamId, viewer = teamId): PosOutlook[] {
   // League-wide starter averages for ranking, all through the viewer's eyes.
   const byTeamPos = new Map<number, Map<Pos, Player[]>>();
   for (const t of l.teams) byTeamPos.set(t.id, new Map());
@@ -64,7 +65,7 @@ export function teamOutlook(l: League, teamId: number, viewer = teamId): PosOutl
   }
   const sp = sportOf(l);
   const O = CONFIG.outlook;
-  const leagueAvg = (tid: number, pos: Pos) => {
+  const leagueAvg = (tid: TeamId, pos: Pos) => {
     const n = sp.starters[pos];
     return avgEstimate(bestN(l, viewer, byTeamPos.get(tid)!.get(pos) ?? [], n).map((x) => x.e), n).mean;
   };

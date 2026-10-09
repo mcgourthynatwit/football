@@ -11,6 +11,7 @@ import { gradeTone, rosterFitEst } from '../view';
 import { Badge, cx, IconButton } from './ui';
 import type { CoachTier, Scheme } from '../../engine/staff/model';
 import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
+import type { TeamId } from '../../engine/ids';
 
 const U = CONFIG.staff.userCoach;
 
@@ -59,8 +60,8 @@ export function CoachBuilder({
   schemesOnly = false,
 }: {
   l: League;
-  teamId: number;
-  viewerId?: number; // whose read of the roster to show (default: the user's)
+  teamId: TeamId;
+  viewerId?: TeamId; // whose read of the roster to show (default: the user's)
   value: CoachBuild;
   onChange: (b: CoachBuild) => void;
   schemesOnly?: boolean;
@@ -207,8 +208,8 @@ function SchemePick({
   onChange,
 }: {
   l: League;
-  teamId: number;
-  viewerId?: number;
+  teamId: TeamId;
+  viewerId?: TeamId;
   title: string;
   schemes: readonly Scheme[];
   value: string;

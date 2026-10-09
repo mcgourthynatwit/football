@@ -23,6 +23,7 @@ import { teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
 import { ownerGoalFor } from '../../engine/modes/coach';
 import { rulesOf } from '../../engine/sport';
+import type { TeamId } from '../../engine/ids';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 
@@ -80,13 +81,13 @@ const spaceTone = (k: number) => (k < 5000 ? 'text-bad' : k > 30000 ? 'text-good
 
 type Tab = 'teams' | 'coaches' | 'standings' | 'playoffs' | 'draft';
 
-export function FranchisePicker({ league: l, owner = false, onBack, onTake }: { league: League; owner?: boolean; onBack: () => void; onTake: (teamId: number) => void }) {
+export function FranchisePicker({ league: l, owner = false, onBack, onTake }: { league: League; owner?: boolean; onBack: () => void; onTake: (teamId: TeamId) => void }) {
   // The preview league never changes, so build the board once.
   const [board] = useState(() => jobBoard(l));
   const [tab, setTab] = useState<Tab>('teams');
-  const [team, setTeam] = useState<number | null>(null);
+  const [team, setTeam] = useState<TeamId | null>(null);
   // The open player card and whose read it shows: the media's from league views, a team's own from its preview.
-  const [card, setCard] = useState<{ id: number; as: number } | null>(null);
+  const [card, setCard] = useState<{ id: number; as: TeamId } | null>(null);
   const last = l.history.at(-1);
   const cardPlayer = card && l.players[card.id];
   const modal = card && cardPlayer && <PreviewPlayerModal l={l} p={cardPlayer} as={card.as} onClose={() => setCard(null)} />;
@@ -171,7 +172,7 @@ function TeamPreview({
   owner,
 }: {
   l: League;
-  teamId: number;
+  teamId: TeamId;
   row: JobRow;
   onBack: () => void;
   onTake: () => void;
@@ -397,7 +398,7 @@ function TeamPreview({
 
 type BoardCol = 'rank' | 'team' | 'record' | 'space' | 'next' | 'picks' | 'age' | 'staff' | Pos;
 
-function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id: number) => void }) {
+function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id: TeamId) => void }) {
   const posSort = Object.fromEntries(POSITIONS.map((pos) => [pos, (r: JobRow) => r.units[pos].rank])) as Record<Pos, (r: JobRow) => number>;
   const { sorted, sort, onSort } = useSort<JobRow, BoardCol>(
     rows,

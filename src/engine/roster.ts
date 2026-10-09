@@ -3,6 +3,7 @@ import { capModel } from './cap';
 import { registerCache } from './core/cache';
 import type { League, Player, Team } from './types';
 import { rulesOf } from './sport';
+import type { PlayerId, TeamId } from './ids';
 
 // Active rosters by team, built from one scan of the players (ascending id, the order a scan gives) and dropped
 // whenever a player changes team or status (`rosterChanged`) or the league changes outside the engine
@@ -21,7 +22,7 @@ export function setRosterCheck(on: boolean): void {
   checkRosters = on;
 }
 
-function scanRoster(league: League, teamId: number): Player[] {
+function scanRoster(league: League, teamId: TeamId): Player[] {
   const out: Player[] = [];
   for (const id in league.players) {
     const p = league.players[id]!;
@@ -30,7 +31,7 @@ function scanRoster(league: League, teamId: number): Player[] {
   return out;
 }
 
-export function teamPlayers(league: League, teamId: number): Player[] {
+export function teamPlayers(league: League, teamId: TeamId): Player[] {
   let byTeam = rosterIndex.get(league);
   if (!byTeam) {
     byTeam = new Map();
@@ -64,7 +65,7 @@ export function releasePlayer(league: League, p: Player): number {
 }
 
 /** Trade: the cap model splits the deal between what the sending club keeps and what the new one takes on. */
-export function transferPlayer(league: League, p: Player, toTeam: number): void {
+export function transferPlayer(league: League, p: Player, toTeam: TeamId): void {
   const from = p.teamId === null ? null : league.teams[p.teamId];
   if (from && p.contract) {
     const { dead, contract } = capModel(league).onTrade(p.contract);
@@ -80,7 +81,7 @@ export function transferPlayer(league: League, p: Player, toTeam: number): void 
   to.depth[p.pos].push(p.id);
 }
 
-export function removeFromDepth(team: Team, pid: number): void {
+export function removeFromDepth(team: Team, pid: PlayerId): void {
   for (const pos in team.depth) {
     const arr = team.depth[pos as keyof typeof team.depth];
     const i = arr.indexOf(pid);
@@ -93,6 +94,6 @@ export function onIr(league: League, p: Player): boolean {
   return (p.injury?.weeks ?? 0) >= rulesOf(league).irWeeks;
 }
 
-export function activeRosterCount(league: League, teamId: number): number {
+export function activeRosterCount(league: League, teamId: TeamId): number {
   return teamPlayers(league, teamId).filter((p) => !onIr(league, p)).length;
 }

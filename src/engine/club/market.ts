@@ -3,6 +3,7 @@
 import { CONFIG } from '../config/balance';
 import { clamp, hashNormal } from '../core/rng';
 import type { League } from '../types';
+import type { TeamId } from '../ids';
 
 const M = CONFIG.clubMarket;
 
@@ -10,7 +11,7 @@ export type MarketTier = 'small' | 'mid' | 'large';
 export const MARKET_TIER_LABEL: Record<MarketTier, string> = { small: 'Small market', mid: 'Mid market', large: 'Large market' };
 
 /** A franchise's market multiplier, stable for the league (a hash of seed and team). */
-export function marketOf(l: League, teamId: number): number {
+export function marketOf(l: League, teamId: TeamId): number {
   const [lo, hi] = M.range;
   return Math.round(clamp(1 + hashNormal(l.seed, 'market', teamId) * M.sd, lo, hi) * 100) / 100;
 }

@@ -13,6 +13,7 @@ import { addNews } from '../../engine/news';
 import { sportOf } from '../../engine/sport';
 import { STARTERS } from './rules';
 import { teamPlayers } from '../../engine/roster';
+import type { TeamId } from '../../engine/ids';
 
 const C = FB.positionChange;
 /** Skills that suffer when a player is too light for where he lines up. */
@@ -59,7 +60,7 @@ export interface PositionFit {
   conv: Conversion;
 }
 
-export function positionFit(l: League, teamId: number, p: Player, to: Pos): PositionFit {
+export function positionFit(l: League, teamId: TeamId, p: Player, to: Pos): PositionFit {
   const conv = conversion(p, to);
   const est = perceivedOverallWith(l, teamId, p, to, conv.delta);
   const arch = classifyArchetype(sportOf(l), to, (a) => clamp(perceivedAttr(l, teamId, p, a).mean + (conv.delta[a] ?? 0), 1, 99));
@@ -69,14 +70,14 @@ export function positionFit(l: League, teamId: number, p: Player, to: Pos): Posi
 }
 
 /** Every allowed move, best projected gain first. */
-export function positionFits(l: League, teamId: number, p: Player): PositionFit[] {
+export function positionFits(l: League, teamId: TeamId, p: Player): PositionFit[] {
   return allowedMoves(p.pos)
     .map((to) => positionFit(l, teamId, p, to))
     .sort((a, b) => b.gain - a.gain);
 }
 
 /** The move worth pointing out, if one projects clearly better. */
-export function suggestedMove(l: League, teamId: number, p: Player): PositionFit | null {
+export function suggestedMove(l: League, teamId: TeamId, p: Player): PositionFit | null {
   if (p.status !== 'active') return null;
   const best = positionFits(l, teamId, p)[0];
   if (!best) return null;

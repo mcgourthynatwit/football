@@ -12,6 +12,7 @@ import { sportOf, type PostseasonResult } from '../sport';
 import { moveUserCoach } from '../staff/user-coach';
 import { NO_USER, type Game, type League } from '../types';
 import type { Mode } from './mode';
+import type { TeamId } from '../ids';
 
 const O = CONFIG.owner;
 
@@ -87,7 +88,7 @@ export function setOwnerGoal(l: League) {
 }
 
 /** The goal an owner would set for a new coach of `teamId`, from the media's preseason ranking. */
-export function ownerGoalFor(l: League, teamId: number): League['coach']['goal'] {
+export function ownerGoalFor(l: League, teamId: TeamId): League['coach']['goal'] {
   const ranks = [...l.teams].sort((a, b) => perceivedStrength(l, b, MEDIA) - perceivedStrength(l, a, MEDIA)).map((t) => t.id);
   const r = ranks.indexOf(teamId);
   const R = O.goalRanks;
@@ -102,7 +103,7 @@ export function ownerGoalFor(l: League, teamId: number): League['coach']['goal']
 }
 
 /** Clubs that would hire the user: the worst finishers first. */
-export function jobOffers(l: League): number[] {
+export function jobOffers(l: League): TeamId[] {
   const order = l.lastStandings ?? l.teams.map((t) => t.id);
   return [...order]
     .reverse()
@@ -111,7 +112,7 @@ export function jobOffers(l: League): number[] {
 }
 
 /** A new club: the user's coach and scouts move, the meters start over. `takeOver` runs before the meters reset (owner: the purchase). */
-export function startJob(l: League, teamId: number, takeOver: () => void, text: string) {
+export function startJob(l: League, teamId: TeamId, takeOver: () => void, text: string) {
   moveUserCoach(l, l.userTeamId, teamId);
   l.userTeamId = teamId;
   if (l.scouts) applyStaffClubScouts(l, teamId);

@@ -9,8 +9,9 @@ import { posOverall } from '../../engine/ratings';
 import type { League, Player, Pos } from '../../engine/types';
 import { football } from '.';
 import { teamPlayers } from '../../engine/roster';
+import { asTeamId } from '../../engine/ids';
 
-const USER = 3;
+const USER = asTeamId(3);
 function setup(): League {
   const l = testLeague('pos-change', 'x', { priorSeason: false });
   setUserTeam(l, USER);

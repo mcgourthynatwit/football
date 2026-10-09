@@ -29,6 +29,7 @@ import { addNews } from '../../engine/news';
 import { teamPlayers } from '../../engine/roster';
 import { capHit, capSpace } from '../../engine/cap';
 import { rulesOf } from '../../engine/sport';
+import { asPlayerId, asTeamId, type PlayerId, type TeamId } from '../../engine/ids';
 
 const key = (a: Asset) => `${a.kind}:${a.id}`;
 
@@ -44,8 +45,8 @@ export function TradeCenter() {
   // Deep link from a player's "Trade interest" tab: /trade?team=&give=&retain=
   const [params, setParams] = useSearchParams();
   useEffect(() => {
-    const team = Number(params.get('team'));
-    const pid = Number(params.get('give'));
+    const team = asTeamId(Number(params.get('team')));
+    const pid = asPlayerId(Number(params.get('give')));
     if (!params.has('team') || !l.teams[team] || team === l.userTeamId || l.players[pid]?.teamId !== l.userTeamId) return;
     const retain = Number(params.get('retain'));
     setAiTeam(team);
@@ -54,7 +55,7 @@ export function TradeCenter() {
     setTab('build');
     setParams({}, { replace: true });
   }, [params, setParams, l]);
-  const startOffer = (teamId: number, playerId: number) => {
+  const startOffer = (teamId: TeamId, playerId: PlayerId) => {
     setAiTeam(teamId);
     setGive([]);
     setGet([{ kind: 'player', id: playerId }]);
@@ -101,10 +102,10 @@ export function TradeCenter() {
   );
 }
 
-function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; setPos: (p: Pos | 'ALL') => void; onOffer: (team: number, pid: number) => void }) {
+function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; setPos: (p: Pos | 'ALL') => void; onOffer: (team: TeamId, pid: PlayerId) => void }) {
   const act = useStore((s) => s.act);
   const openPlayer = useStore((s) => s.openPlayer);
-  const [team, setTeam] = useState<number>(-1);
+  const [team, setTeam] = useState<TeamId>(asTeamId(-1));
   const league = useDerived(
     () =>
       blockedPlayers(l)
@@ -147,7 +148,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
             value={team}
             onChange={setTeam}
             width="w-48"
-            options={[{ value: -1, label: 'All teams' }, ...l.teams.map((t) => ({ value: t.id, label: t.id === l.userTeamId ? `${teamName(t)} (you)` : teamName(t) }))]}
+            options={[{ value: asTeamId(-1), label: 'All teams' }, ...l.teams.map((t) => ({ value: t.id, label: t.id === l.userTeamId ? `${teamName(t)} (you)` : teamName(t) }))]}
           />
           {candidates.length > 0 && (
             <Select<number>
@@ -270,8 +271,8 @@ function Builder({
   setGet,
 }: {
   l: League;
-  aiTeam: number;
-  setAiTeam: (n: number) => void;
+  aiTeam: TeamId;
+  setAiTeam: (n: TeamId) => void;
   give: Asset[];
   setGive: (a: Asset[]) => void;
   get: Asset[];
@@ -308,7 +309,7 @@ function Builder({
     setGive(res.assets);
     setResult({ ok: true, text: "Here's what it would take. Your side has been filled in — review it and propose." });
   };
-  const setRetain = (id: number, retain: number) => {
+  const setRetain = (id: PlayerId, retain: number) => {
     setResult(null);
     setGive(give.map((a) => (a.kind === 'player' && a.id === id ? { kind: 'player', id, ...(retain > 0 ? { retain } : {}) } : a)));
   };
@@ -389,7 +390,7 @@ function Builder({
 }
 
 /** Pick how much of this season's salary you keep on each outgoing player, so a partner tight on cap can fit him. */
-function RetainPanel({ l, give, onChange }: { l: League; give: Asset[]; onChange: (id: number, retain: number) => void }) {
+function RetainPanel({ l, give, onChange }: { l: League; give: Asset[]; onChange: (id: PlayerId, retain: number) => void }) {
   const rows = give.flatMap((a) => {
     if (a.kind !== 'player') return [];
     const p = l.players[a.id];
@@ -578,7 +579,7 @@ const PHASE_WHEN: Record<TradeRecord['phase'], string> = {
 };
 
 function TradeHistory({ l }: { l: League }) {
-  const [team, setTeam] = useState<number>(-1);
+  const [team, setTeam] = useState<TeamId>(asTeamId(-1));
   const trades = (l.trades ?? []).filter((t) => team < 0 || t.teams.includes(team)).reverse();
   return (
     <Card
@@ -590,7 +591,7 @@ function TradeHistory({ l }: { l: League }) {
           value={team}
           onChange={setTeam}
           width="w-48"
-          options={[{ value: -1, label: 'All teams' }, ...l.teams.map((t) => ({ value: t.id, label: t.id === l.userTeamId ? `${teamName(t)} (you)` : teamName(t) }))]}
+          options={[{ value: asTeamId(-1), label: 'All teams' }, ...l.teams.map((t) => ({ value: t.id, label: t.id === l.userTeamId ? `${teamName(t)} (you)` : teamName(t) }))]}
         />
       }
     >
@@ -690,7 +691,7 @@ function AssetList({
   valueLabel,
 }: {
   l: League;
-  teamId: number;
+  teamId: TeamId;
   selected: Asset[];
   onToggle: (a: Asset) => void;
   title: string;

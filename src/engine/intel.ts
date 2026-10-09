@@ -2,6 +2,7 @@
 // workouts, medicals, interviews, traits it has seen for itself, and its board tag. It belongs to the user, not to the
 // player, so it lives on `League.user.intel`; players nobody has looked at have no entry.
 import type { League, TraitKey } from './types';
+import type { PlayerId } from './ids';
 
 export interface Intel {
   points: number; // scouting points invested
@@ -16,10 +17,10 @@ export interface Intel {
 const NONE: Readonly<Intel> = Object.freeze({ points: 0, revealed: Object.freeze({}) });
 
 /** The user's intel on a player, for reading (a shared empty record when there is none). */
-export const intelOf = (l: League, playerId: number): Readonly<Intel> => l.user.intel[playerId] ?? NONE;
+export const intelOf = (l: League, playerId: PlayerId): Readonly<Intel> => l.user.intel[playerId] ?? NONE;
 
 /** The user's intel on a player, for writing (created on first use). */
-export const intelFor = (l: League, playerId: number): Intel => (l.user.intel[playerId] ??= { points: 0, revealed: {} });
+export const intelFor = (l: League, playerId: PlayerId): Intel => (l.user.intel[playerId] ??= { points: 0, revealed: {} });
 
 type LegacyIntel = {
   userScout?: number;

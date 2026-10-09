@@ -2,6 +2,7 @@
 // shown, how long he has to decide, and how a choice is graded against the truth. GameSim owns the flow.
 import { FB } from '../balance';
 import { clamp, type Rng } from '../../../engine/core/rng';
+import type { PlayerId } from '../../../engine/ids';
 
 const M = FB.moments;
 
@@ -9,7 +10,7 @@ export type MomentLevel = 'key' | 'more' | 'all';
 
 /** What GameSim needs to pause for the user's player. `read` is 0–1 read quality. */
 export interface Focus {
-  playerId: number;
+  playerId: PlayerId;
   read: number;
   level: MomentLevel;
   side: 0 | 1; // his team's side in this game

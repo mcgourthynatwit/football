@@ -5,10 +5,11 @@ import { currentPick, runDraftUntilUser, setupDraft, simOnePick } from '../offse
 import type { League } from '../types';
 import { applyPickDeal, remainingDraftPicks, tradeDownOffers, tradeUpOffers } from './draft-trade';
 import { evaluateTrade, pickValue, teamAssets } from './trade';
+import { asTeamId } from '../ids';
 
 function draftLeague(seed: string): League {
   const lg = testLeague(seed);
-  setUserTeam(lg, 0);
+  setUserTeam(lg, asTeamId(0));
   // These tests are about pick value, not the cap: make sure a first-round rookie deal always fits.
   lg.teams[0]!.capBonus = 60_000;
   lg.phase = 'draft';
@@ -64,7 +65,7 @@ describe('draft-day pick trades', () => {
       const ev = evaluateTrade(
         l,
         d.teamId,
-        0,
+        asTeamId(0),
         [{ kind: 'pick', id: mine.id }],
         d.get.map((pk) => ({ kind: 'pick' as const, id: pk.id })),
       );
@@ -79,14 +80,14 @@ describe('draft-day pick trades', () => {
     const l = draftLeague('draft-round-trip');
     runDraftUntilUser(l);
     const mine = currentPick(l)!;
-    const before = teamAssets(l, 0).reduce(
+    const before = teamAssets(l, asTeamId(0)).reduce(
       (s, a) =>
         s +
         (a.kind === 'pick'
           ? pickValue(
               l,
               l.picks.find((p) => p.id === a.id)!,
-              0,
+              asTeamId(0),
             )
           : 0),
       0,
@@ -95,14 +96,14 @@ describe('draft-day pick trades', () => {
     applyPickDeal(l, down);
     const back = tradeUpOffers(l).find((o) => o.target.id === mine.id)?.deal;
     if (back) applyPickDeal(l, back);
-    const after = teamAssets(l, 0).reduce(
+    const after = teamAssets(l, asTeamId(0)).reduce(
       (s, a) =>
         s +
         (a.kind === 'pick'
           ? pickValue(
               l,
               l.picks.find((p) => p.id === a.id)!,
-              0,
+              asTeamId(0),
             )
           : 0),
       0,
@@ -116,7 +117,7 @@ describe('draft-day pick trades', () => {
     simOnePick(l);
     expect(teamAssets(l, first.owner).some((a) => a.kind === 'pick' && a.id === first.id)).toBe(false);
     expect(remainingDraftPicks(l).some((pk) => pk.id === first.id)).toBe(false);
-    const other = first.owner === 0 ? 1 : 0;
+    const other = asTeamId(first.owner === 0 ? 1 : 0);
     const their = teamAssets(l, other).find((a) => a.kind === 'pick')!;
     const ev = evaluateTrade(l, first.owner, other, [their], [{ kind: 'pick', id: first.id }]);
     expect(ev.accept).toBe(false);

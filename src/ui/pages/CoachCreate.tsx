@@ -7,8 +7,9 @@ import { CoachBuilder } from '../components/CoachBuilder';
 import { Button, Card } from '../components/ui';
 import { teamName } from '../view';
 import { STAFF } from '../../sports/football/staff-defs';
+import type { TeamId } from '../../engine/ids';
 
-export function CoachCreate({ league: l, teamId, onBack, onDone }: { league: League; teamId: number; onBack: () => void; onDone: (b: CoachBuild) => void }) {
+export function CoachCreate({ league: l, teamId, onBack, onDone }: { league: League; teamId: TeamId; onBack: () => void; onDone: (b: CoachBuild) => void }) {
   const [build, setBuild] = useState<CoachBuild>(() => defaultBuild(STAFF));
   const problem = buildProblem(STAFF, build);
   const left = buildLeft(STAFF, build);

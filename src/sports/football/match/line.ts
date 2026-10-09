@@ -15,6 +15,7 @@ import { POSITIONS } from '../keys';
 import { STARTERS } from '../rules';
 import { coachingIndex, fitRatingBonus } from './coaching';
 import { schemeFit } from '../../../engine/staff/model';
+import type { TeamId } from '../../../engine/ids';
 
 const LN = FB.sim.line;
 
@@ -51,7 +52,7 @@ export function trueRate(league: League): Rate {
 }
 
 /** `viewer`'s read: perceived overall plus the fit bonus for the style they believe he plays (never true ratings). */
-export function perceivedRate(league: League, viewer: number): Rate {
+export function perceivedRate(league: League, viewer: TeamId): Rate {
   return (p, pos) => {
     const scheme = schemeFor(league, p.teamId, pos);
     const fit = scheme ? schemeFit(scheme, pos, perceivedArchetype(league, viewer, p).id) : 0;
@@ -71,7 +72,7 @@ export function lineFromPositions(home: PosStrength, away: PosStrength, neutral:
 }
 
 /** The line as `viewer`'s staff sees it (perceived ratings and styles only, so it never leaks true strength). */
-export function pregameLine(league: League, game: Game, viewer: number): Line {
+export function pregameLine(league: League, game: Game, viewer: TeamId): Line {
   const rate = perceivedRate(league, viewer);
   const home = posStrengths(league, league.teams[game.home]!, rate);
   const away = posStrengths(league, league.teams[game.away]!, rate);

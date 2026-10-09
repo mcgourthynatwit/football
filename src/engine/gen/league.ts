@@ -13,6 +13,7 @@ import { isSpecialist, rulesOf, type Sport, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { makeContract, payroll } from '../cap';
 import { setOwnerGoal } from '../modes/coach';
+import { asTeamId, type TeamId } from '../ids';
 
 /** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
 export interface GenTuning {
@@ -59,7 +60,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     const [c1, c2] = teamColors(rng.fork('color', i));
     const climate = rng.weighted(['warm', 'mild', 'cold'] as const, [1, 1.2, 1]);
     return {
-      id: i,
+      id: asTeamId(i),
       city: idn.city,
       name: idn.name,
       abbrev: idn.abbrev,
@@ -215,7 +216,7 @@ function initialContract(sp: Sport, rng: Rng, p: Player, season: number) {
   return makeContract(sp, aav, years, season - rng.int(0, C.vetSignedAgo));
 }
 
-export function setUserTeam(league: League, teamId: number) {
+export function setUserTeam(league: League, teamId: TeamId) {
   league.userTeamId = teamId;
   league.coach.teamsCoached = [teamId];
   // The previous front office's trade block doesn't carry over.

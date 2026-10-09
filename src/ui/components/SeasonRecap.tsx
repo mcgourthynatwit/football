@@ -6,14 +6,15 @@ import { archetypeEst, ovrEst, pname } from '../view';
 import { Grade, TeamChip, TeamSwatch } from './bits';
 import { CompareCheck, CompareHeader } from './Compare';
 import { Card, cx, Empty, Segmented } from './ui';
+import type { PlayerId, TeamId } from '../../engine/ids';
 
 const DIVS = ['North', 'South', 'East', 'West'];
 const ROUNDS = ['Wild Card', 'Divisional', 'Conference'];
 
 /** Row handlers are optional: the franchise picker has no player card or team pages to open yet. */
 interface Nav {
-  onTeam?: (teamId: number) => void;
-  onPlayer?: (playerId: number) => void;
+  onTeam?: (teamId: TeamId) => void;
+  onPlayer?: (playerId: PlayerId) => void;
 }
 
 export function FinalStandings({ l, season, onTeam, highlight }: { l: League; season: number; highlight?: number } & Nav) {

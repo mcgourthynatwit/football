@@ -8,12 +8,13 @@ import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/fo
 import { applyExtend, applyFire, hireProblem, reputation, staffOf, staffPool, staffPayroll, teamSchemes } from './staff';
 import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, defaultBuild, userCoach, userCoachSalary, type CoachBuild } from './user-coach';
 import { takeJob } from '../modes/mode';
+import { asTeamId } from '../ids';
 
 const U = CONFIG.staff.userCoach;
 
 function coachLeague(seed = 'uc') {
   const l = testLeague(seed, 'Pat Doe', { priorSeason: false });
-  setUserTeam(l, 3);
+  setUserTeam(l, asTeamId(3));
   return l;
 }
 
@@ -45,7 +46,7 @@ describe('building the user coach', () => {
 describe('the user as head coach', () => {
   it('takes the chair; the incumbent goes to the pool with no buyout', () => {
     const l = coachLeague();
-    const old = staffOf(l, 3, 'hc')!;
+    const old = staffOf(l, asTeamId(3), 'hc')!;
     const b = build({ schemes: { off: 'power-run', def: 'tampa-2' } });
     expect(applyUserCoach(l, b)).toBeNull();
     const me = userCoach(l)!;
@@ -57,14 +58,14 @@ describe('the user as head coach', () => {
     expect(old.teamId).toBeNull();
     expect(staffPool(l, 'hc')).toContain(old);
     expect(l.teams[3]!.staffDead ?? 0).toBe(0);
-    expect(staffPayroll(l, 3)).toBeLessThanOrEqual(CONFIG.staff.budget);
+    expect(staffPayroll(l, asTeamId(3))).toBeLessThanOrEqual(CONFIG.staff.budget);
     expect(applyUserCoach(l, b)).toMatch(/already/);
   });
 
   it('installs his own schemes over the coordinators', () => {
     const l = coachLeague();
     applyUserCoach(l, build({ schemes: { off: 'air-raid', def: 'press-man' } }));
-    const s = teamSchemes(l, 3);
+    const s = teamSchemes(l, asTeamId(3));
     expect(s.off?.id).toBe('air-raid');
     expect(s.def?.id).toBe('press-man');
   });
@@ -73,10 +74,10 @@ describe('the user as head coach', () => {
     const l = coachLeague();
     applyUserCoach(l, build());
     const me = userCoach(l)!;
-    expect(applyFire(l, 3, 'hc')).toBeNull();
+    expect(applyFire(l, asTeamId(3), 'hc')).toBeNull();
     expect(userCoach(l)).toBe(me);
-    expect(applyExtend(l, 3, 'hc')).toMatch(/yourself/);
-    expect(hireProblem(l, 3, staffPool(l, 'hc')[0]!, 'hc')).toMatch(/head coach/);
+    expect(applyExtend(l, asTeamId(3), 'hc')).toMatch(/yourself/);
+    expect(hireProblem(l, asTeamId(3), staffPool(l, 'hc')[0]!, 'hc')).toMatch(/head coach/);
     expect(reputation(l, me)).toBeCloseTo(me.tactics * 0.4 + me.develop * 0.3 + me.lead * 0.3, 6);
   });
 
@@ -87,7 +88,7 @@ describe('the user as head coach', () => {
     expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toMatch(/offseason/);
     l.phase = 'resign';
     expect(applyUserSchemes(l, { off: 'wide-zone', def: 'multiple' })).toBeNull();
-    expect(teamSchemes(l, 3).off?.id).toBe('wide-zone');
+    expect(teamSchemes(l, asTeamId(3)).off?.id).toBe('wide-zone');
   });
 
   it('survives the carousel year after year with the skills he built', () => {
@@ -111,13 +112,13 @@ describe('the user as head coach', () => {
     const l = coachLeague();
     applyUserCoach(l, build());
     const me = userCoach(l)!;
-    takeJob(l, 9);
-    expect(staffOf(l, 9, 'hc')).toBe(me);
+    takeJob(l, asTeamId(9));
+    expect(staffOf(l, asTeamId(9), 'hc')).toBe(me);
     expect(me.teamId).toBe(9);
-    expect(staffOf(l, 3, 'hc')).toBeNull();
+    expect(staffOf(l, asTeamId(3), 'hc')).toBeNull();
     advanceStaffYear(l);
-    expect(staffOf(l, 3, 'hc')?.user).toBeFalsy();
-    expect(staffOf(l, 3, 'hc')).not.toBeNull();
+    expect(staffOf(l, asTeamId(3), 'hc')?.user).toBeFalsy();
+    expect(staffOf(l, asTeamId(3), 'hc')).not.toBeNull();
   });
 
   it('is only for coach mode', () => {

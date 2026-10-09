@@ -24,6 +24,7 @@ import { ensureScouts } from '../engine/scouts';
 import { upgradeOwnerSave } from '../engine/owner/owner';
 import { computeStandings, recordStr } from '../engine/season/standings';
 import { upgradeIntel } from '../engine/intel';
+import type { GameId } from '../engine/ids';
 
 export const MAX_COMPARE = 4;
 const SAVE_DELAY_MS = 400;
@@ -53,7 +54,7 @@ interface AppState {
   /** The coached game in progress, restored from the save if needed. */
   getLive: () => { sim: GameSim; game: Game } | null;
   /** Register a freshly created sim as the live game; locks most actions until `endLive`. */
-  startLive: (sim: GameSim, gameId: number) => void;
+  startLive: (sim: GameSim, gameId: GameId) => void;
   /** The live game advanced: re-render the banner and schedule a snapshot save. */
   touchLive: (saveSoon?: boolean) => void;
   /** Drop the live game (call inside the act that applies its result). */

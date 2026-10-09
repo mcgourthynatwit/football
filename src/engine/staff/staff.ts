@@ -11,6 +11,7 @@ import { coachArchetype, roleGroup, schemeById, schemeFit, type ArchEffects, typ
 import { addNews } from '../news';
 import { rulesOf, type Sport, sportOf } from '../sport';
 import { facilityDevEdge, facilityFaAppeal } from '../club/facilities';
+import type { StaffId, TeamId } from '../ids';
 
 const S = CONFIG.staff;
 const READ = CONFIG.perception.readRange;
@@ -23,13 +24,13 @@ export type Skill = 'tactics' | 'develop' | 'lead';
 export const SKILLS: readonly Skill[] = ['tactics', 'develop', 'lead'];
 export const SKILL_LABEL: Record<Skill, string> = { tactics: 'Game planning', develop: 'Development', lead: 'Leadership' };
 
-export function staffOf(l: League, teamId: number | null, role: StaffRole): Staffer | null {
+export function staffOf(l: League, teamId: TeamId | null, role: StaffRole): Staffer | null {
   if (teamId === null) return null;
   const id = l.teams[teamId]?.staff?.[role];
   return id === undefined ? null : (l.staff?.[id] ?? null);
 }
 
-export function teamStaff(l: League, teamId: number): Partial<Record<StaffRole, Staffer>> {
+export function teamStaff(l: League, teamId: TeamId): Partial<Record<StaffRole, Staffer>> {
   const out: Partial<Record<StaffRole, Staffer>> = {};
   for (const r of ST(l).roles) {
     const s = staffOf(l, teamId, r);
@@ -38,7 +39,7 @@ export function teamStaff(l: League, teamId: number): Partial<Record<StaffRole, 
   return out;
 }
 
-export function vacancies(l: League, teamId: number): StaffRole[] {
+export function vacancies(l: League, teamId: TeamId): StaffRole[] {
   return ST(l).roles.filter((r) => !staffOf(l, teamId, r));
 }
 
@@ -78,7 +79,7 @@ export function coachRating(l: League, s: Staffer, as: StaffRole = s.role): numb
   return Math.round(reputation(l, s, as));
 }
 
-function staffScore(l: League, teamId: number): number {
+function staffScore(l: League, teamId: TeamId): number {
   let sum = 0;
   const st = ST(l);
   for (const r of st.roles) {
@@ -89,7 +90,7 @@ function staffScore(l: League, teamId: number): number {
 }
 
 /** Every team's staff, best first, with its rank (1 = best). */
-export function staffRankings(l: League): { teamId: number; rating: number; rank: number }[] {
+export function staffRankings(l: League): { teamId: TeamId; rating: number; rank: number }[] {
   return l.teams
     .map((t) => ({ teamId: t.id, score: staffScore(l, t.id) }))
     .sort((a, b) => b.score - a.score || a.teamId - b.teamId)
@@ -115,14 +116,14 @@ export function staffBudget(l: League): number {
 }
 
 /** Salaries of the current staff (coaches and scouts) plus this league year's buyouts. */
-export function staffPayroll(l: League, teamId: number): number {
+export function staffPayroll(l: League, teamId: TeamId): number {
   let sum = (l.teams[teamId]?.staffDead ?? 0) + scoutPayroll(l, teamId);
   for (const s of Object.values(teamStaff(l, teamId))) sum += s.salary;
   return sum;
 }
 
 /** The systems a team runs: its coordinators', unless the head coach installs his own (the user in coach mode). */
-export function teamSchemes(l: League, teamId: number | null): Record<Side, Scheme | null> {
+export function teamSchemes(l: League, teamId: TeamId | null): Record<Side, Scheme | null> {
   const st = ST(l);
   const own = staffOf(l, teamId, st.head)?.schemes;
   const out = {} as Record<Side, Scheme | null>;
@@ -130,14 +131,14 @@ export function teamSchemes(l: League, teamId: number | null): Record<Side, Sche
   return out;
 }
 
-export function schemeFor(l: League, teamId: number | null, pos: Pos): Scheme | null {
+export function schemeFor(l: League, teamId: TeamId | null, pos: Pos): Scheme | null {
   const side = ST(l).sideOf[pos];
   if (!side) return null;
   return teamSchemes(l, teamId)[side];
 }
 
 /** Truth fit of a player in a team's scheme (engine use; the UI reads fits through perceived archetypes). */
-export function playerFit(l: League, p: Player, teamId: number | null = p.teamId): Fit {
+export function playerFit(l: League, p: Player, teamId: TeamId | null = p.teamId): Fit {
   return fitInScheme(sportOf(l), p, schemeFor(l, teamId, p.pos));
 }
 
@@ -158,7 +159,7 @@ function teaches(st: StaffSpec, s: Staffer, pos: Pos, side: Side | null): boolea
 }
 
 /** Development edge a player gets from his coaches (effect units, 0 = typical staff), before scheme fit. */
-export function devEdge(l: League, p: Player, teamId: number | null = p.teamId): number {
+export function devEdge(l: League, p: Player, teamId: TeamId | null = p.teamId): number {
   if (!l.staff || teamId === null || p.status !== 'active') return 0;
   const D = S.dev;
   const st = ST(l);
@@ -187,14 +188,14 @@ export function trainingMult(l: League, p: Player): number {
 }
 
 /** Morale target points from the head coach (leadership and style). */
-export function hcMorale(l: League, teamId: number): number {
+export function hcMorale(l: League, teamId: TeamId): number {
   const hc = staffOf(l, teamId, ST(l).head);
   if (!hc) return S.morale.hcK * S.vacant;
   return S.morale.hcK * skillEdge(hc.lead) + (archEffects(l, hc).morale ?? 0);
 }
 
 /** A free agent's extra pull toward a team: scheme fit, the head coach's reputation and the player facilities. */
-export function faAppeal(l: League, p: Player, teamId: number): number {
+export function faAppeal(l: League, p: Player, teamId: TeamId): number {
   const fit = playerFit(l, p, teamId);
   const hc = staffOf(l, teamId, ST(l).head);
   const rep = hc ? skillEdge(reputation(l, hc)) : S.vacant;
@@ -210,7 +211,7 @@ export function staffName(s: Staffer) {
 }
 
 /** Budget room for hiring into `role` (the current holder's buyout replaces his salary this year). */
-export function roomFor(l: League, teamId: number, role: StaffRole): number {
+export function roomFor(l: League, teamId: TeamId, role: StaffRole): number {
   const cur = staffOf(l, teamId, role);
   const freed = cur ? cur.salary - buyoutOf(cur) : 0;
   return staffBudget(l) - staffPayroll(l, teamId) + freed;
@@ -221,7 +222,7 @@ function buyoutOf(s: Staffer): number {
 }
 
 /** Let a coach go. His buyout counts against this league year's staff budget (not for an expired deal or a promotion elsewhere). */
-export function applyFire(l: League, teamId: number, role: StaffRole, opts: { quiet?: boolean; noBuyout?: boolean } = {}): Staffer | null {
+export function applyFire(l: League, teamId: TeamId, role: StaffRole, opts: { quiet?: boolean; noBuyout?: boolean } = {}): Staffer | null {
   const s = staffOf(l, teamId, role);
   const t = l.teams[teamId]!;
   if (!s || s.user) return null;
@@ -238,7 +239,7 @@ export function applyFire(l: League, teamId: number, role: StaffRole, opts: { qu
 export const roleName = (l: League, r: StaffRole) => ST(l).noun[r];
 
 /** Why a hire can't happen, or null. */
-export function hireProblem(l: League, teamId: number, s: Staffer, role: StaffRole = s.role): string | null {
+export function hireProblem(l: League, teamId: TeamId, s: Staffer, role: StaffRole = s.role): string | null {
   if (s.teamId !== null || s.retired) return `${staffName(s)} isn't available.`;
   if (staffOf(l, teamId, role)?.user) return "You're the head coach.";
   const st = ST(l);
@@ -249,7 +250,7 @@ export function hireProblem(l: League, teamId: number, s: Staffer, role: StaffRo
 }
 
 /** Hire a free-agent coach into `role`, replacing (and paying off) whoever holds it. `force` skips the budget (AI teams must field a staff). */
-export function applyHire(l: League, teamId: number, staffId: number, role?: StaffRole, force = false): string | null {
+export function applyHire(l: League, teamId: TeamId, staffId: StaffId, role?: StaffRole, force = false): string | null {
   const s = l.staff?.[staffId];
   if (!s) return 'No such coach.';
   const r = role ?? s.role;
@@ -272,7 +273,7 @@ export function extensionTerms(l: League, s: Staffer): { salary: number; years: 
   return { salary: Math.max(s.salary, askingSalary(l, s)), years: s.yearsLeft + S.extendYears };
 }
 
-export function applyExtend(l: League, teamId: number, role: StaffRole): string | null {
+export function applyExtend(l: League, teamId: TeamId, role: StaffRole): string | null {
   const s = staffOf(l, teamId, role);
   if (!s) return 'Nobody to extend.';
   if (s.user) return "You don't negotiate with yourself.";

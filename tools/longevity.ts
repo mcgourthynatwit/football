@@ -10,11 +10,12 @@ import { football } from '../src/sports/football';
 import { FACILITY_IDS, facilityLevel } from '../src/engine/club/facilities';
 import { teamPlayers } from '../src/engine/roster';
 import { payroll } from '../src/engine/cap';
+import { asTeamId } from '../src/engine/ids';
 
 const args = process.argv.slice(2);
 const n = Number(args[args.indexOf('--seasons') + 1] || 10);
 const lg = generateLeague(String(args[args.indexOf('--seed') + 1] || 'longevity'));
-setUserTeam(lg, 0);
+setUserTeam(lg, asTeamId(0));
 
 export function snapshot(l: League) {
   let sOvr = 0,

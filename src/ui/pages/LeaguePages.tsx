@@ -19,6 +19,7 @@ import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
 import { stayOnJob, takeJob } from '../../engine/modes/mode';
 import { rulesOf } from '../../engine/sport';
+import type { TeamId } from '../../engine/ids';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
 
@@ -131,7 +132,7 @@ export function Standings() {
   const l = useLeague();
   const go = useGo();
   const st = computeStandings(l);
-  const seedOf = (id: number) => {
+  const seedOf = (id: TeamId) => {
     for (const s of l.playoffSeeds ?? []) {
       const i = s.indexOf(id);
       if (i >= 0) return i + 1;

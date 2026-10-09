@@ -27,6 +27,7 @@ import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
 import { releasePlayer } from '../../engine/roster';
 import { applyExtension, capHit, capSpace, deadMoneyIfReleased, restructure } from '../../engine/cap';
+import type { TeamId } from '../../engine/ids';
 
 export function PlayerModal() {
   const l = useLeague();
@@ -297,7 +298,7 @@ function InterestTab({ l, p }: { l: League; p: Player }) {
   const rows = useDerived(() => tradeInterest(l, p.id, INTEREST_TEAMS), [p.id]);
   const open = tradeWindowOpen(l);
   if (!rows.length) return <p className="text-[13px] text-muted">No team sees him as a positive asset right now. His contract, age or fit outweighs what he brings.</p>;
-  const shop = (teamId: number, retain: number | null) => {
+  const shop = (teamId: TeamId, retain: number | null) => {
     openPlayer(null);
     nav(`/trade?team=${teamId}&give=${p.id}${retain ? `&retain=${retain}` : ''}`);
   };

@@ -23,6 +23,7 @@ import { CONFIG } from '../config/balance';
 import { releasePlayer, teamPlayers } from '../roster';
 import { applyExtension, capHit, capSpace } from '../cap';
 import { intelFor } from '../intel';
+import { asPickId, asPlayerId, asTeamId } from '../ids';
 
 type Draft = Omit<GameEvent, 'uid' | 'defId'>;
 
@@ -534,9 +535,9 @@ const DEFS: EventDef[] = [
     build: (l, rng) => buildTradeOffer(l, rng),
     resolve: (l, ev, c) => {
       if (c !== 'accept') return 'You pass. They say to call if anything changes.';
-      const ai = Number(ev.ctx.team);
-      const want: Asset = { kind: 'player', id: Number(ev.ctx.want) };
-      const give: Asset = ev.ctx.giveKind === 'pick' ? { kind: 'pick', id: Number(ev.ctx.give) } : { kind: 'player', id: Number(ev.ctx.give) };
+      const ai = asTeamId(Number(ev.ctx.team));
+      const want: Asset = { kind: 'player', id: asPlayerId(Number(ev.ctx.want)) };
+      const give: Asset = ev.ctx.giveKind === 'pick' ? { kind: 'pick', id: asPickId(Number(ev.ctx.give)) } : { kind: 'player', id: asPlayerId(Number(ev.ctx.give)) };
       const e = evaluateTrade(l, ai, l.userTeamId, [want], [give]);
       if (!e.accept) return `The deal fell through: ${e.reason}`;
       executeTrade(l, l.userTeamId, ai, [want], [give]);

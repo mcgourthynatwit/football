@@ -12,6 +12,7 @@ import { winProb } from '../src/sports/football/match/wp';
 import { useStore } from '../src/store/store';
 import { simCoaching } from '../src/sports/football/match/coaching';
 import { releasePlayer, teamPlayers } from '../src/engine/roster';
+import { asGameId, asTeamId } from '../src/engine/ids';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -39,36 +40,36 @@ describe('shared state', () => {
 
   it('invalidating caches makes roster moves visible to derived data in the same week', () => {
     const l = testLeague('state-cache');
-    setUserTeam(l, 0);
-    const victim = 7;
-    const before = perceivedStrengthRank(l, victim, 0);
+    setUserTeam(l, asTeamId(0));
+    const victim = asTeamId(7);
+    const before = perceivedStrengthRank(l, victim, asTeamId(0));
     // Gut the team: release every starter-quality player.
     for (const p of teamPlayers(l, victim).slice(0, 40)) releasePlayer(l, p);
-    expect(perceivedStrengthRank(l, victim, 0)).toBe(before); // stale without invalidation…
+    expect(perceivedStrengthRank(l, victim, asTeamId(0))).toBe(before); // stale without invalidation…
     invalidateCaches();
-    expect(perceivedStrengthRank(l, victim, 0)).toBeGreaterThan(before); // …fresh after
+    expect(perceivedStrengthRank(l, victim, asTeamId(0))).toBeGreaterThan(before); // …fresh after
   });
 
   it('act() commits: release and signing are visible immediately and rev bumps', () => {
     const l = testLeague('state-store');
-    setUserTeam(l, 2);
+    setUserTeam(l, asTeamId(2));
     const store = useStore.getState();
     store.setLeague(l, null); // no save id → nothing is written to IndexedDB in tests
     const rev0 = useStore.getState().rev;
-    const victim = teamPlayers(l, 2)[0]!;
+    const victim = teamPlayers(l, asTeamId(2))[0]!;
     useStore.getState().act((lg) => releasePlayer(lg, lg.players[victim.id]!));
     expect(useStore.getState().rev).toBe(rev0 + 1);
-    expect(teamPlayers(useStore.getState().league!, 2).some((p) => p.id === victim.id)).toBe(false);
+    expect(teamPlayers(useStore.getState().league!, asTeamId(2)).some((p) => p.id === victim.id)).toBe(false);
     expect(useStore.getState().league!.players[victim.id]!.status).toBe('fa');
 
-    useStore.getState().act((lg) => signPlayer(lg, lg.players[victim.id]!, 2, 1000, 1));
+    useStore.getState().act((lg) => signPlayer(lg, lg.players[victim.id]!, asTeamId(2), 1000, 1));
     expect(useStore.getState().rev).toBe(rev0 + 2);
-    expect(teamPlayers(useStore.getState().league!, 2).some((p) => p.id === victim.id)).toBe(true);
+    expect(teamPlayers(useStore.getState().league!, asTeamId(2)).some((p) => p.id === victim.id)).toBe(true);
   });
 
   it('act() still commits when the mutation throws part-way', () => {
     const l = testLeague('state-throw');
-    setUserTeam(l, 1);
+    setUserTeam(l, asTeamId(1));
     useStore.getState().setLeague(l, null);
     const rev0 = useStore.getState().rev;
     expect(() =>
@@ -84,13 +85,13 @@ describe('shared state', () => {
 describe('game in progress', () => {
   it('locks roster moves and sims until the game is finished, but not settings', async () => {
     const l = testLeague('live-lock');
-    setUserTeam(l, 0);
+    setUserTeam(l, asTeamId(0));
     const st = useStore.getState();
     st.setLeague(l, null);
-    l.live = { gameId: 1, v: 1, rng: { seed: 'x', state: [1, 2, 3, 4] }, fields: {} };
+    l.live = { gameId: asGameId(1), v: 1, rng: { seed: 'x', state: [1, 2, 3, 4] }, fields: {} };
     const fa = Object.values(l.players).find((p) => p.status === 'fa')!;
 
-    expect(st.act((lg) => signPlayer(lg, lg.players[fa.id]!, 0, 1000, 1))).toBeUndefined();
+    expect(st.act((lg) => signPlayer(lg, lg.players[fa.id]!, asTeamId(0), 1000, 1))).toBeUndefined();
     expect(l.players[fa.id]!.teamId).toBeNull();
     expect(useStore.getState().toast).toMatch(/in progress/);
 
@@ -103,7 +104,7 @@ describe('game in progress', () => {
 
     st.act((lg) => st.endLive(lg), { inGame: true });
     expect(l.live).toBeNull();
-    st.act((lg) => signPlayer(lg, lg.players[fa.id]!, 0, 1000, 1));
+    st.act((lg) => signPlayer(lg, lg.players[fa.id]!, asTeamId(0), 1000, 1));
     expect(l.players[fa.id]!.teamId).toBe(0);
   });
 });
@@ -111,10 +112,10 @@ describe('game in progress', () => {
 describe('game in progress toasts', () => {
   it('a refused action does not also announce success', () => {
     const l = testLeague('live-toast');
-    setUserTeam(l, 0);
+    setUserTeam(l, asTeamId(0));
     const st = useStore.getState();
     st.setLeague(l, null);
-    l.live = { gameId: 1, v: 1, rng: { seed: 'x', state: [1, 2, 3, 4] }, fields: {} };
+    l.live = { gameId: asGameId(1), v: 1, rng: { seed: 'x', state: [1, 2, 3, 4] }, fields: {} };
     st.act((lg) => lg.players);
     st.notify('Player released.');
     expect(useStore.getState().toast).toMatch(/in progress/);

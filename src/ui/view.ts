@@ -13,6 +13,7 @@ import { POSITIONS } from '../sports/football/keys';
 import { football } from '../sports/football';
 import { type Fit, type Scheme, schemeFit } from '../engine/staff/model';
 import { capHit } from '../engine/cap';
+import type { TeamId } from '../engine/ids';
 
 export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((p, i) => [p, i])) as Record<Pos, number>;
 
@@ -20,7 +21,7 @@ export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((
  * Whose read we show: the user's front office; in a player career, his own team's coaches (the media
  * while he's a free agent); the media before a franchise is picked.
  */
-export function viewer(l: League): number {
+export function viewer(l: League): TeamId {
   if (l.career) {
     const p = l.players[l.career.playerId];
     return p && p.status === 'active' && p.teamId !== null ? p.teamId : MEDIA;
@@ -69,10 +70,10 @@ export function suggestedMoveFor(l: League, p: Player): PositionFit | null {
 }
 
 /** A specific front office's read (the franchise picker shows each team's own view of its roster). */
-export function ovrEstAs(l: League, teamId: number, p: Player): Estimate {
+export function ovrEstAs(l: League, teamId: TeamId, p: Player): Estimate {
   return perceivedOverall(l, teamId, p);
 }
-export function potEstAs(l: League, teamId: number, p: Player): Estimate {
+export function potEstAs(l: League, teamId: TeamId, p: Player): Estimate {
   return perceivedPotential(l, teamId, p);
 }
 
@@ -162,14 +163,14 @@ export const POS_NAMES: Record<Pos, string> = {
 };
 
 /** Scheme fit as our staff reads the player's style (a misread style means a misread fit). */
-export function fitEst(l: League, p: Player, teamId: number | null = p.teamId): { fit: Fit; scheme: Scheme | null } {
+export function fitEst(l: League, p: Player, teamId: TeamId | null = p.teamId): { fit: Fit; scheme: Scheme | null } {
   const scheme = schemeFor(l, teamId, p.pos);
   if (!scheme) return { fit: 0, scheme: null };
   return { fit: schemeFit(scheme, p.pos, archetypeEst(l, p).id), scheme };
 }
 
 /** How many of a team's starters would fit (or clash with) a scheme, by `by`'s read of their styles (default: ours). */
-export function rosterFitEst(l: League, tid: number, scheme: Scheme | null, by: number = viewer(l)): { fit: number; poor: number; n: number } {
+export function rosterFitEst(l: League, tid: TeamId, scheme: Scheme | null, by: TeamId = viewer(l)): { fit: number; poor: number; n: number } {
   const out = { fit: 0, poor: 0, n: 0 };
   const t = l.teams[tid];
   if (!scheme || !t) return out;

@@ -1,12 +1,13 @@
 import { emptyLine } from './match/game';
 import type { Game, Pos } from '../../engine/types';
 import type { StatLine, TeamBox } from './types';
+import type { TeamId } from '../../engine/ids';
 
 /** One played game from a team's point of view. */
 export interface TeamGame {
   game: Game;
   side: 0 | 1; // 0 home, 1 away
-  opp: number;
+  opp: TeamId;
   pf: number;
   pa: number;
   us: TeamBox;
@@ -18,7 +19,7 @@ export type GameScope = 'regular' | 'playoffs' | 'all';
 export const inScope = (g: Game, scope: GameScope) => scope === 'all' || (scope === 'playoffs') === !!g.playoffRound;
 
 /** Played games with box scores for `teamId`, in week order. */
-export function teamGames(games: Game[], teamId: number, scope: GameScope = 'all'): TeamGame[] {
+export function teamGames(games: Game[], teamId: TeamId, scope: GameScope = 'all'): TeamGame[] {
   const out: TeamGame[] = [];
   for (const g of games) {
     if (!g.played || !g.box || !g.score || !inScope(g, scope)) continue;

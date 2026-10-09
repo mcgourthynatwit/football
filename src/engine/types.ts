@@ -1,6 +1,8 @@
+import type { GameId, Money, PickId, PlayerId, ScoutId, StaffId, TeamId } from './ids';
 import type { Intel } from './intel';
 import type { AwardKey, Attr, BoxScore, DecisionRecord, GamePlan, MomentRecord, Pos, Side, SportPlayerFields, SportStafferFields, StaffRole, StatLine, Weather } from './sport';
 
+export type { GameId, Money, PickId, PlayerId, ScoutId, StaffId, TeamId } from './ids';
 export type { Attr, AwardKey, BoxScore, DecisionRecord, GamePlan, MomentRecord, Pos, StatKey, StatLine, Weather } from './sport';
 export type Ratings = Record<Attr, number>;
 
@@ -21,12 +23,12 @@ export interface DevCurve {
 }
 
 export interface Contract {
-  salary: number; // $K per year (base)
-  proration: number; // $K per year of prorated signing bonus
+  salary: Money; // per year (base)
+  proration: Money; // per year of prorated signing bonus
   yearsLeft: number; // including current league year
   rookie: boolean;
   tagged?: boolean;
-  baseCut?: number; // this league year's base converted to bonus by a restructure
+  baseCut?: Money; // this league year's base converted to bonus by a restructure
   signedSeason: number;
 }
 
@@ -47,7 +49,7 @@ export interface MoodNote {
 export type Player = PlayerBase & SportPlayerFields;
 
 interface PlayerBase {
-  id: number;
+  id: PlayerId;
   first: string;
   last: string;
   pos: Pos;
@@ -63,7 +65,7 @@ interface PlayerBase {
   dev: DevCurve;
   prefs: { money: number; winning: number; role: number };
   illusion: number; // hidden league-wide misread (overall points) that fades with pro film
-  teamId: number | null;
+  teamId: TeamId | null;
   status: 'active' | 'fa' | 'prospect' | 'retired';
   contract: Contract | null;
   injury: Injury | null;
@@ -73,18 +75,18 @@ interface PlayerBase {
   moodMemory?: number; // lingering morale effect of recent events; fades weekly
   experience: number;
   yearsWithTeam: number;
-  draft: { season: number; round: number; pick: number; teamId: number } | null;
-  stats: Record<number, StatLine & { teamId: number }>;
+  draft: { season: number; round: number; pick: number; teamId: TeamId } | null;
+  stats: Record<number, StatLine & { teamId: TeamId }>; // by season
   awards: string[];
   onBlock?: boolean;
   blockReason?: string; // why an AI team is shopping him
   retiredSeason?: number;
 }
 
-export type DepthChart = Record<Pos, number[]>;
+export type DepthChart = Record<Pos, PlayerId[]>;
 
 export interface Team {
-  id: number;
+  id: TeamId;
   city: string;
   name: string;
   abbrev: string;
@@ -96,21 +98,21 @@ export interface Team {
   climate: 'warm' | 'mild' | 'cold';
   depth: DepthChart;
   plan: GamePlan;
-  deadCap: number;
-  capBonus?: number; // $K of cheat cap credit for the current league year; absent in older saves
+  deadCap: Money;
+  capBonus?: Money; //  cheat cap credit for the current league year; absent in older saves
   mode: 'contend' | 'balanced' | 'rebuild';
-  staff?: Partial<Record<StaffRole, number>>; // role -> staffer id; a missing role is a vacancy (absent in older saves)
-  staffDead?: number; // $K of buyouts charged to this league year's staff budget
+  staff?: Partial<Record<StaffRole, StaffId>>; // role -> staffer id; a missing role is a vacancy (absent in older saves)
+  staffDead?: Money; // buyouts charged to this league year's staff budget
   history: { season: number; w: number; l: number; t: number; result: string; pf?: number; pa?: number; seed?: number }[]; // pf/pa/seed absent in older saves
 }
 
 export interface Game {
-  id: number;
+  id: GameId;
   season: number;
   week: number; // regular-season weeks, then the postseason rounds
   day?: number; // matchday within the week, for a sport that plays more than once a week (absent: one matchday)
-  home: number;
-  away: number;
+  home: TeamId;
+  away: TeamId;
   played: boolean;
   score?: [number, number];
   ot?: boolean;
@@ -125,31 +127,31 @@ export interface Game {
 
 /** A coached game in progress, saved so it survives navigation and reloads (GameSim.snapshot). */
 export interface LiveGame {
-  gameId: number;
+  gameId: GameId;
   v: number; // snapshot format version; a mismatch discards the snapshot and restarts the game
   rng: { seed: string; state: [number, number, number, number] };
   fields: Record<string, unknown>; // the sim's plain-data fields
 }
 
 export interface DraftPick {
-  id: number;
+  id: PickId;
   season: number; // draft year
   round: number;
-  originalTeam: number;
-  owner: number;
+  originalTeam: TeamId;
+  owner: TeamId;
   overall?: number;
 }
 
 /** An asset as it stood when traded. Snapshotted because retired players get pruned and used picks dropped. */
 export type TradedAsset =
-  | { kind: 'player'; id: number; name: string; pos: Pos; age: number; capHit: number; yearsLeft: number; retained: number }
-  | { kind: 'pick'; id: number; season: number; round: number; originalTeam: number; overall?: number; playerId?: number }; // overall/playerId stamped at the draft
+  | { kind: 'player'; id: PlayerId; name: string; pos: Pos; age: number; capHit: Money; yearsLeft: number; retained: Money }
+  | { kind: 'pick'; id: PickId; season: number; round: number; originalTeam: TeamId; overall?: number; playerId?: PlayerId }; // overall/playerId stamped at the draft
 
 export interface TradeRecord {
   season: number;
   phase: Phase;
   week: number;
-  teams: [number, number];
+  teams: [TeamId, TeamId];
   sent: [TradedAsset[], TradedAsset[]]; // sent[i] = what teams[i] gave up
 }
 
@@ -189,7 +191,7 @@ export interface Coach {
   titles: number;
   playoffApps: number;
   seasons: number;
-  teamsCoached: number[];
+  teamsCoached: TeamId[];
   goal: { text: string; wins: number; kind: 'wins' | 'playoffs' | 'division' | 'conf' | 'title' };
 }
 
@@ -199,7 +201,7 @@ export type { Side, StaffRole } from './sport';
 export type Staffer = StafferBase & SportStafferFields;
 
 interface StafferBase {
-  id: number;
+  id: StaffId;
   first: string;
   last: string;
   role: StaffRole;
@@ -211,54 +213,54 @@ interface StafferBase {
   lead: number; // leadership and discipline
   user?: boolean; // the user as head coach (coach mode): built from skill points, never fired, aged or poached
   schemes?: Record<Side, string>; // a head coach who installs his own systems (the user); overrides the coordinators'
-  teamId: number | null;
-  salary: number; // $K per league year
+  teamId: TeamId | null;
+  salary: Money; // per league year
   yearsLeft: number; // including this league year (0 while unemployed)
   exp: number; // seasons coached in this league (sharpens his reputation)
   since: number; // season he joined his current team, or became a free agent
-  record: { season: number; teamId: number; role: StaffRole; w: number; l: number; t: number }[]; // newest first
+  record: { season: number; teamId: TeamId; role: StaffRole; w: number; l: number; t: number }[]; // newest first
   retired?: boolean;
 }
 
 export type Phase = 'regular' | 'playoffs' | 'seasonEnd' | 'fired' | 'resign' | 'freeAgency' | 'draft' | 'preseason';
 
 export interface FaOffer {
-  playerId: number;
-  teamId: number;
-  aav: number;
+  playerId: PlayerId;
+  teamId: TeamId;
+  aav: Money;
   years: number;
 }
 
 export interface DraftState {
   season: number;
-  order: number[]; // pick ids in order
+  order: PickId[]; // in order
   index: number;
-  log: { pickId: number; playerId: number; teamId: number; overall: number }[];
+  log: { pickId: PickId; playerId: PlayerId; teamId: TeamId; overall: number }[];
 }
 
 /** One finished season. Award winners are keyed by the sport's award ids. */
-export type SeasonHistory = SeasonHistoryBase & Partial<Record<AwardKey, number>>;
+export type SeasonHistory = SeasonHistoryBase & Partial<Record<AwardKey, PlayerId>>;
 
 interface SeasonHistoryBase {
   season: number;
-  champion: number;
-  runnerUp: number;
-  userTeam: number; // NO_USER for seasons played before the user took a job
+  champion: TeamId;
+  runnerUp: TeamId;
+  userTeam: TeamId; // NO_USER for seasons played before the user took a job
   userRecord: string;
   userResult: string;
   playoffs?: PlayoffResult[]; // absent in older saves
 }
 
 export interface PlayoffResult {
-  round: number; // 1 WC, 2 DIV, 3 CONF, 4 FINAL
-  home: number;
-  away: number;
+  round: number; // the sport's postseason round (sport.season.roundName)
+  home: TeamId;
+  away: TeamId;
   score: [number, number];
   ot?: boolean;
 }
 
 /** `League.userTeamId` before the user has picked a franchise (the generated prior season). */
-export const NO_USER = -2; // distinct from perception.MEDIA (-1)
+export const NO_USER = -2 as TeamId; // distinct from perception.MEDIA (-1)
 
 export type AutoScoutFocus = 'range' | 'needs' | 'top';
 
@@ -279,15 +281,15 @@ export interface Settings {
 
 /** Player career (§13): the one player the user controls. */
 export interface Career {
-  playerId: number;
+  playerId: PlayerId;
   startSeason: number;
   energy: number; // actions left this week (or offseason step)
   trust: number; // head coach's confidence 0–100 (moves the depth chart)
   chem: number; // teammates 0–100
   fame: number; // 0–100
   health: number; // body 0–100 (wear; feeds game form)
-  cash: number; // $K personal savings
-  film: { teamId: number; level: number } | null; // film study on this week's opponent
+  cash: Money; // personal savings
+  film: { teamId: TeamId; level: number } | null; // film study on this week's opponent
   trained: Partial<Record<Attr, number>>; // rating points gained from training this season (drives the seasonal cap)
   trend: Partial<Record<Attr, number>>; // season-to-date training direction, for trend arrows (+ only)
   owned: string[]; // lifestyle purchase ids
@@ -296,7 +298,7 @@ export interface Career {
   recent?: string[]; // recent career event ids, so the same one doesn't repeat right away
   ceilingGain?: number; // ceiling points added so far (capped per career)
   programYear?: number; // offseason (by the season it leads into) the elite program was last done
-  grades: { season: number; week: number; gameId: number; read: number | null; perf: number | null }[]; // read = % good reads when played
+  grades: { season: number; week: number; gameId: GameId; read: number | null; perf: number | null }[]; // read = % good reads when played
   heldOut?: boolean; // held out for more this re-sign period
   retired?: boolean;
   level?: 'key' | 'more' | 'all'; // which snaps pause for a moment
@@ -319,20 +321,20 @@ export interface Sponsor {
   id: number;
   name: string;
   kind: 'naming' | 'patch' | 'pouring';
-  annual: number; // $K per season
+  annual: Money; // per season
   yearsLeft: number; // including this league year
 }
 
 export interface GateReport {
-  gameId: number;
+  gameId: GameId;
   week: number;
-  opp: number;
+  opp: TeamId;
   attendance: number;
   capacity: number;
   demand: number; // fans who wanted a seat at this price
   ticket: number; // $ average price charged
-  revenue: number; // $K game-day revenue (tickets, concessions, parking)
-  cost: number; // $K game-day cost (crews, goods, levy)
+  revenue: Money; // game-day revenue (tickets, concessions, parking)
+  cost: Money; // game-day cost (crews, goods, levy)
 }
 
 export interface OwnerSeason {
@@ -346,9 +348,9 @@ export interface OwnerSeason {
 }
 
 export interface OwnerState {
-  teamId: number;
-  cash: number; // $K operating account (negative = overdraft)
-  debt: number; // $K borrowed
+  teamId: TeamId;
+  cash: Money; // operating account (negative = overdraft)
+  debt: Money; // borrowed
   market: number; // market-size multiplier, fixed per franchise
   stadium: { capacity: number; suites: number; condition: number; amenities: number };
   facilities: Record<FacilityId, number>; // levels 0–5
@@ -390,17 +392,17 @@ export interface League {
   season: number;
   phase: Phase;
   week: number;
-  cap: number;
+  cap: Money;
   teams: Team[];
   players: Record<number, Player>;
   nextPlayerId: number;
   nextGameId: number;
   nextPickId: number;
   nextEventId: number;
-  userTeamId: number;
+  userTeamId: TeamId;
   coach: Coach;
   user: { intel: Record<number, Intel> }; // what the user's front office knows (engine/intel.ts)
-  staff?: Record<number, Staffer>; // every coach, employed or not (absent in older saves until backfilled)
+  staff?: Record<number, Staffer>; // by StaffId // every coach, employed or not (absent in older saves until backfilled)
   nextStaffId?: number;
   games: Game[]; // current season (regular + playoffs)
   live?: LiveGame | null; // the user's game in progress; most actions are blocked while set
@@ -415,9 +417,9 @@ export interface League {
   scoutPoints: number;
   history: SeasonHistory[];
   settings: Settings;
-  weekBoosts: Record<number, number>; // teamId -> one-game rating boost from events
-  playoffSeeds?: number[][];
-  lastStandings?: number[]; // team ids final order of last season (for draft & same-place scheduling)
+  weekBoosts: Record<number, number>; // by TeamId: a one-game rating boost from events
+  playoffSeeds?: TeamId[][];
+  lastStandings?: TeamId[]; // final order of last season (for draft & same-place scheduling)
   mode?: 'coach' | 'player' | 'owner'; // absent in older saves (= coach)
   career?: Career; // player mode only
   owner?: OwnerState; // owner mode only (§14)
@@ -433,21 +435,21 @@ export type ScoutGroup = string;
 export type ScoutBias = 'athletes' | 'polish' | 'upside' | 'smallSchool' | 'harsh';
 
 export interface Scout {
-  id: number;
+  id: ScoutId;
   first: string;
   last: string;
   age: number;
   skill: number; // hidden 0–100
   specialty: ScoutGroup | null;
   bias: ScoutBias | null; // hidden
-  salary: number; // $K per league year
+  salary: Money; // per league year
   years: number; // left on his deal, including this league year
-  teamId: number | null; // null = on the market
+  teamId: TeamId | null; // null = on the market
 }
 
 export interface ScoutRecord {
-  scoutId: number;
-  playerId: number;
+  scoutId: ScoutId;
+  playerId: PlayerId;
   season: number; // draft year
   looks: number;
   ovr: number; // his read of the overall on draft day

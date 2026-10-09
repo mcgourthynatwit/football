@@ -13,6 +13,7 @@ import { football } from '.';
 import { rosterChanged } from '../../engine/roster';
 import { acceptOffer, careerWeekGame, simCareer, startCareer } from '../../engine/modes/career';
 import { advance } from '../../engine/season/flow';
+import { asGameId } from '../../engine/ids';
 
 const K = CONFIG.career;
 
@@ -181,7 +182,7 @@ describe('player career', () => {
     for (let i = 0; i < 40 && l.phase !== 'playoffs' && l.phase !== 'seasonEnd'; i++) playWeek(l);
     const c = l.career!;
     c.grades = c.grades.filter((g) => g.season !== l.season);
-    for (let w = 1; w <= 10; w++) c.grades.push({ season: l.season, week: w, gameId: -w, read: null, perf: 85 });
+    for (let w = 1; w <= 10; w++) c.grades.push({ season: l.season, week: w, gameId: asGameId(-w), read: null, perf: 85 });
     const before = p.potential;
     for (let i = 0; i < 8 && l.phase !== 'seasonEnd'; i++) {
       while (l.events.length) resolveEvent(l, l.events[0]!.uid, l.events[0]!.choices.at(-1)!.id);

@@ -7,6 +7,7 @@ import { autoResolveEvents } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { advance, applyCutDown, rosterLimitProblem } from '../src/engine/season/flow';
 import type { League, Phase } from '../src/engine/types';
+import { asTeamId } from '../src/engine/ids';
 
 const args = process.argv.slice(2);
 const opt = (k: string, d: string) => (args.includes(k) ? args[args.indexOf(k) + 1]! : d);
@@ -28,7 +29,7 @@ function once(): Record<string, number> {
   let t = performance.now();
   const l = generateLeague(seed);
   out['generate (with prior season)'] = performance.now() - t;
-  setUserTeam(l, 0);
+  setUserTeam(l, asTeamId(0));
   step(l); // preseason → regular
   t = performance.now();
   step(l);

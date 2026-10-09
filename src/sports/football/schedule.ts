@@ -4,12 +4,13 @@ import { CONFIG } from '../../engine/config/balance';
 import type { Rng } from '../../engine/core/rng';
 import type { Game, League } from '../../engine/types';
 import { rulesOf } from '../../engine/sport';
+import { asGameId, TeamId } from '../../engine/ids';
 
-type Pair = [number, number]; // [home, away]
+type Pair = [TeamId, TeamId]; // [home, away]
 
-function divisionTeams(league: League): number[][][] {
+function divisionTeams(league: League): TeamId[][][] {
   // [conf][div] → team ids ordered by last season's division finish (or id order)
-  const out: number[][][] = [[[], [], [], []], [[], [], [], []]];
+  const out: TeamId[][][] = [[[], [], [], []], [[], [], [], []]];
   for (const t of league.teams) out[t.conf]![t.div]!.push(t.id);
   if (league.lastStandings) {
     const rank = new Map(league.lastStandings.map((id, i) => [id, i]));
@@ -125,7 +126,7 @@ export function makeSchedule(league: League, rng: Rng): Game[] {
     const result = tryAssign(pairs, weeks, league.teams.length, r);
     if (result) {
       return result.map(([h, a, w]) => ({
-        id: league.nextGameId++,
+        id: asGameId(league.nextGameId++),
         season: league.season,
         week: w,
         home: h,
@@ -137,7 +138,7 @@ export function makeSchedule(league: League, rng: Rng): Game[] {
   throw new Error('schedule generation failed');
 }
 
-function tryAssign(pairs: Pair[], weeks: number, nTeams: number, rng: Rng): [number, number, number][] | null {
+function tryAssign(pairs: Pair[], weeks: number, nTeams: number, rng: Rng): [TeamId, TeamId, number][] | null {
   // Byes: weeks 5–14, six weeks with 4 teams and four weeks with 2.
   const byeWeek = new Array<number>(nTeams).fill(0);
   const sizes = rng.shuffle([4, 4, 4, 4, 4, 4, 2, 2, 2, 2]);
@@ -148,7 +149,7 @@ function tryAssign(pairs: Pair[], weeks: number, nTeams: number, rng: Rng): [num
   });
   const remaining = pairs.map((p, i) => ({ h: p[0], a: p[1], i, used: false }));
   rng.shuffle(remaining);
-  const out: [number, number, number][] = [];
+  const out: [TeamId, TeamId, number][] = [];
   for (let w = 1; w <= weeks; w++) {
     const avail = new Set<number>();
     for (let t = 0; t < nTeams; t++) if (byeWeek[t] !== w) avail.add(t);

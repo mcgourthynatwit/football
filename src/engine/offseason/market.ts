@@ -14,6 +14,7 @@ import { fmtM } from '../format';
 import { isSpecialist, rulesOf, sportOf } from '../sport';
 import { rosterChanged, teamPlayers } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased, makeContract } from '../cap';
+import type { TeamId } from '../ids';
 
 export function askingAav(league: League, p: Player): number {
   const e = perceivedOverall(league, MEDIA, p).mean;
@@ -39,14 +40,14 @@ export function willingToResign(league: League, p: Player): boolean {
   return score + hashUniform(league.seed, 'resign', p.id, league.season) * R.jitter > R.threshold;
 }
 
-export function teamWinPct(league: League, teamId: number): number {
+export function teamWinPct(league: League, teamId: TeamId): number {
   const h = league.teams[teamId]!.history.at(-1);
   if (h && h.season >= league.season - 1) return pct(h.w, h.l, h.t);
   const st = computeStandings(league)[teamId]!;
   return st.w + st.l + st.t > 0 ? pct(st.w, st.l, st.t) : 0.5;
 }
 
-export function signPlayer(league: League, p: Player, teamId: number, aav: number, years: number, opts: { tag?: boolean } = {}) {
+export function signPlayer(league: League, p: Player, teamId: TeamId, aav: number, years: number, opts: { tag?: boolean } = {}) {
   p.teamId = teamId;
   p.status = 'active';
   rosterChanged(league);

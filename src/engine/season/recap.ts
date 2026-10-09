@@ -4,6 +4,7 @@ import type { League, Player, Team } from '../types';
 import { teamPlayers } from '../roster';
 import { capSpace, payroll } from '../cap';
 import { rulesOf } from '../sport';
+import type { TeamId } from '../ids';
 
 export interface FinalRow {
   team: Team;
@@ -28,7 +29,7 @@ export function finalStandings(l: League, season: number): FinalRow[][][] {
   }
   // lastStandings is only the most recent season's order; older seasons fall back to record alone.
   const order = l.history.at(-1)?.season === season ? (l.lastStandings ?? []) : [];
-  const rank = (id: number) => (order.includes(id) ? order.indexOf(id) : 99);
+  const rank = (id: TeamId) => (order.includes(id) ? order.indexOf(id) : 99);
   const pct = (r: FinalRow) => (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
   for (const conf of out) for (const div of conf) div.sort((a, b) => pct(b) - pct(a) || rank(a.team.id) - rank(b.team.id));
   return out;
@@ -74,7 +75,7 @@ export interface Departure {
 }
 
 /** Players who played for `teamId` last season and are no longer on the roster. */
-export function departures(l: League, teamId: number): Departure[] {
+export function departures(l: League, teamId: TeamId): Departure[] {
   const last = l.season - 1;
   const out: Departure[] = [];
   for (const id in l.players) {

@@ -6,6 +6,7 @@ import { applyMoraleChange } from '../morale';
 import { posOverall } from '../ratings';
 import type { Career, CareerLogEntry, League, Player } from '../types';
 import { sportOf } from '../sport';
+import type { PlayerId, TeamId } from '../ids';
 
 const K = CONFIG.career;
 
@@ -14,7 +15,7 @@ export function careerPlayer(l: League): Player | null {
 }
 
 /** The career player's team, or null while he's a free agent (or retired). */
-export function careerTeamId(l: League): number | null {
+export function careerTeamId(l: League): TeamId | null {
   const p = careerPlayer(l);
   return p && p.status === 'active' ? p.teamId : null;
 }
@@ -56,7 +57,7 @@ export function adjustCeiling(l: League, delta: number): number {
   return applied;
 }
 
-export function newCareer(playerId: number, season: number, fame: number): Career {
+export function newCareer(playerId: PlayerId, season: number, fame: number): Career {
   const m = K.startMeters;
   return {
     playerId,

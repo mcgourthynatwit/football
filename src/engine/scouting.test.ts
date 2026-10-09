@@ -13,11 +13,12 @@ import { teamPlayers } from './roster';
 import { capSpace, draftYearCapSpace } from './cap';
 import { intelFor, intelOf } from './intel';
 import { rulesOf } from './sport';
+import { asTeamId } from './ids';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league
   const lg = testLeague(seed);
-  setUserTeam(lg, 5);
+  setUserTeam(lg, asTeamId(5));
   return lg;
 }
 

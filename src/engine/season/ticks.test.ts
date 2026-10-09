@@ -6,6 +6,7 @@ import { startOwner } from '../owner/owner';
 import type { League } from '../types';
 import { advance, CORE_TICKS } from './flow';
 import { tickHandlers, type Tick } from './ticks';
+import { asTeamId } from '../ids';
 
 const ids = (l: League, tick: Tick) => tickHandlers(l, tick, CORE_TICKS[tick]).map((h) => h.id);
 
@@ -22,12 +23,12 @@ describe('season ticks (§16.3 phase runner)', () => {
 
   it("slots each mode's handlers between core's by order", () => {
     const coach = testLeague('ticks');
-    setUserTeam(coach, 3);
+    setUserTeam(coach, asTeamId(3));
     expect(ids(coach, 'preseason').slice(3, 5)).toEqual(['draft-class', 'owner-goal']);
     expect(ids(coach, 'week')).toEqual(['injuries', 'medical']);
     const owner = testLeague('ticks');
-    setUserTeam(owner, 3);
-    startOwner(owner, 3);
+    setUserTeam(owner, asTeamId(3));
+    startOwner(owner, asTeamId(3));
     expect(ids(owner, 'week')).toEqual(['injuries', 'medical', 'owner-books', 'owner-events']);
     expect(ids(owner, 'newYear').slice(4, 7)).toEqual(['clock', 'owner-year', 'scouts']);
     expect(ids(owner, 'preseason').slice(3, 7)).toEqual(['draft-class', 'owner-goal', 'owner-projects', 'depth']);
@@ -35,7 +36,7 @@ describe('season ticks (§16.3 phase runner)', () => {
 
   it('plays a week as matchdays, each followed by the matchday tick, then the week tick once', () => {
     const l = testLeague('ticks-days');
-    setUserTeam(l, 0);
+    setUserTeam(l, asTeamId(0));
     while (l.phase !== 'regular') advance(l);
     const week = l.games.filter((g) => g.week === l.week);
     week.forEach((g, i) => (g.day = i % 2 ? 0 : 1)); // two matchdays, day 1 listed first

@@ -7,6 +7,7 @@ import { Card, Empty, PageHeader, Tabs } from '../components/ui';
 import { Crumbs, useBase, type Crumb } from '../crumbs';
 import { teamName } from '../view';
 import { GameRow, usePowerRanks } from './LeaguePages';
+import { asTeamId, type TeamId } from '../../engine/ids';
 
 export type TeamSection = 'roster' | 'outlook' | 'schedule' | 'stats' | 'staff';
 
@@ -21,10 +22,10 @@ const SECTIONS: { value: TeamSection; label: string; path: string }[] = [
 // Team pages opened without a trail (a pasted URL) hang off Standings.
 export const TEAM_ROOT: Crumb = { label: 'Standings', to: '/standings' };
 
-export const teamPath = (tid: number, s: TeamSection = 'roster') => `/team/${tid}${SECTIONS.find((x) => x.value === s)!.path}`;
+export const teamPath = (tid: TeamId, s: TeamSection = 'roster') => `/team/${tid}${SECTIONS.find((x) => x.value === s)!.path}`;
 
 /** Switch between a team's sections, keeping the trail that led to the team. */
-export function useTeamNav(tid: number) {
+export function useTeamNav(tid: TeamId) {
   const nav = useNavigate();
   const base = useBase(TEAM_ROOT);
   return (s: TeamSection) => nav(teamPath(tid, s), { state: { trail: base } });
@@ -38,7 +39,7 @@ export function TeamShell({
   actions,
   children,
 }: {
-  tid: number;
+  tid: TeamId;
   section: TeamSection;
   description?: ReactNode;
   actions?: ReactNode;
@@ -75,7 +76,7 @@ export function TeamShell({
 
 export function TeamSchedule() {
   const l = useLeague();
-  const tid = Number(useParams().teamId);
+  const tid = asTeamId(Number(useParams().teamId));
   const games = l.games.filter((g) => g.home === tid || g.away === tid).sort((a, b) => a.week - b.week);
   const ranks = usePowerRanks();
   return (

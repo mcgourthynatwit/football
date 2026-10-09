@@ -5,6 +5,7 @@ import { minSalary } from './ratings';
 import { teamPlayers } from './roster';
 import { rulesOf, sportOf, type Sport } from './sport';
 import type { Contract, League, Player, Team } from './types';
+import type { TeamId } from './ids';
 
 export interface CapModel {
   id: string;
@@ -48,7 +49,7 @@ export function applyExtension(l: League, p: Player, aav: number, years: number)
   p.contract = makeContract(sportOf(l), aav, running + years, l.season);
 }
 
-export function payroll(league: League, teamId: number): number {
+export function payroll(league: League, teamId: TeamId): number {
   let s = 0;
   for (const p of teamPlayers(league, teamId)) s += capHit(p.contract);
   return s;

@@ -25,19 +25,20 @@ import { intelOf } from '../src/engine/intel';
 import { jobOffers } from '../src/engine/modes/coach';
 import { takeJob } from '../src/engine/modes/mode';
 import { careerWeekGame } from '../src/engine/modes/career';
+import { asTeamId, type TeamId } from '../src/engine/ids';
 
 export type Mode = 'coach' | 'owner' | 'career';
 export interface RunSpec {
   name: string;
   mode: Mode;
   seed: string;
-  team: number;
+  team: TeamId;
 }
 
 export const RUNS: RunSpec[] = [
-  { name: 'coach', mode: 'coach', seed: 'golden-coach', team: 7 },
-  { name: 'owner', mode: 'owner', seed: 'golden-owner', team: 20 },
-  { name: 'career', mode: 'career', seed: 'golden-career', team: 0 },
+  { name: 'coach', mode: 'coach', seed: 'golden-coach', team: asTeamId(7) },
+  { name: 'owner', mode: 'owner', seed: 'golden-owner', team: asTeamId(20) },
+  { name: 'career', mode: 'career', seed: 'golden-career', team: asTeamId(0) },
 ];
 
 export interface Checkpoint {

@@ -11,6 +11,7 @@ import { Button, Card, Empty, IconButton, Segmented, Switch, TextInput } from '.
 import { PlayerStart } from './career/PlayerStart';
 import { CoachCreate } from './CoachCreate';
 import { FranchisePicker } from './FranchisePicker';
+import type { TeamId } from '../../engine/ids';
 
 const G = CONFIG.gen;
 const GO = G.options;
@@ -141,7 +142,7 @@ export function StartScreen() {
   const [seed, setSeed] = useState(() => Math.random().toString(36).slice(2, 8));
   const [levels, setLevels] = useState<GenLevels>(DEFAULT_LEVELS);
   const [preview, setPreview] = useState<League | null>(null);
-  const [building, setBuilding] = useState<number | null>(null); // coach mode: the team whose job we're building a coach for
+  const [building, setBuilding] = useState<TeamId | null>(null); // coach mode: the team whose job we're building a coach for
   const [generating, setGenerating] = useState(false);
   const [err, setErr] = useState('');
 
@@ -182,7 +183,7 @@ export function StartScreen() {
     }, 30);
   };
 
-  const takeJob = async (lg: League, teamId: number, build?: CoachBuild) => {
+  const takeJob = async (lg: League, teamId: TeamId, build?: CoachBuild) => {
     setUserTeam(lg, teamId);
     if (mode === 'owner') startOwner(lg, teamId);
     if (build) {

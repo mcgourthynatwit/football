@@ -4,14 +4,15 @@ import { addNews } from '../../engine/news';
 import { computeStandings, divisionOrder, rankTeams, type Standing } from '../../engine/season/standings';
 import { rulesOf, type PostseasonResult } from '../../engine/sport';
 import { NO_USER, type Game, type League } from '../../engine/types';
+import { asGameId, type TeamId } from '../../engine/ids';
 
 /** Wild card, divisional, conference, final. */
 export const ROUNDS = 4;
 
 /** Seeds 1–7 for a conference: 4 division winners then 3 wild cards. */
-export function playoffSeeds(league: League, conf: number, st: Record<number, Standing>): number[] {
-  const winners: number[] = [];
-  const rest: number[] = [];
+export function playoffSeeds(league: League, conf: number, st: Record<number, Standing>): TeamId[] {
+  const winners: TeamId[] = [];
+  const rest: TeamId[] = [];
   for (let d = 0; d < 4; d++) {
     const o = divisionOrder(league, conf, d, st);
     winners.push(o[0]!);
@@ -24,7 +25,7 @@ export function playoffSeeds(league: League, conf: number, st: Record<number, St
 
 const userIn = (l: League, g: Game) => g.home === l.userTeamId || g.away === l.userTeamId;
 const hasUser = (l: League) => l.userTeamId !== NO_USER;
-const winner = (g: Game) => (g.score![0] > g.score![1] ? g.home : g.away);
+const winner = (g: Game): TeamId => (g.score![0] > g.score![1] ? g.home : g.away);
 
 /** After the last regular-season week: seed both conferences and schedule the wild-card round. */
 export function startPostseason(l: League) {
@@ -49,7 +50,7 @@ export function startPostseason(l: League) {
       [2, 5],
       [3, 4],
     ] as const)
-      l.games.push({ id: l.nextGameId++, season: l.season, week: rulesOf(l).regularWeeks + 1, home: seeds[a]!, away: seeds[b]!, played: false, playoffRound: 1 });
+      l.games.push({ id: asGameId(l.nextGameId++), season: l.season, week: rulesOf(l).regularWeeks + 1, home: seeds[a]!, away: seeds[b]!, played: false, playoffRound: 1 });
   }
 }
 
@@ -59,7 +60,7 @@ export function advancePostseason(l: League): boolean {
   const games = l.games.filter((g) => g.playoffRound === round);
   if (games.some((g) => !g.played)) return false;
   const seeds = l.playoffSeeds!;
-  const seedOf = (id: number) => {
+  const seedOf = (id: TeamId) => {
     for (const s of seeds) {
       const i = s.indexOf(id);
       if (i >= 0) return i;
@@ -72,8 +73,8 @@ export function advancePostseason(l: League): boolean {
     if (round === 1) winners.push(s[0]!);
     return winners.sort((a, b) => seedOf(a) - seedOf(b));
   };
-  const add = (h: number, a: number, r: number, neutral = false) =>
-    l.games.push({ id: l.nextGameId++, season: l.season, week: rulesOf(l).regularWeeks + r, home: h, away: a, played: false, playoffRound: r, neutral });
+  const add = (h: TeamId, a: TeamId, r: number, neutral = false) =>
+    l.games.push({ id: asGameId(l.nextGameId++), season: l.season, week: rulesOf(l).regularWeeks + r, home: h, away: a, played: false, playoffRound: r, neutral });
   if (round === 1) {
     for (const c of [0, 1]) {
       const w = alive(c);
@@ -97,7 +98,7 @@ export function advancePostseason(l: League): boolean {
 }
 
 /** How far a team went: the label history shows, the deepest round played (0 = missed) and the title. */
-export function postseasonResult(l: League, teamId: number): PostseasonResult {
+export function postseasonResult(l: League, teamId: TeamId): PostseasonResult {
   let depth = 0;
   let champion = false;
   for (const g of l.games) {

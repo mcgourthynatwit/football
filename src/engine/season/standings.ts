@@ -1,9 +1,10 @@
 import { registerCache } from '../core/cache';
 import { hashUniform } from '../core/rng';
 import type { League } from '../types';
+import type { TeamId } from '../ids';
 
 export interface Standing {
-  teamId: number;
+  teamId: TeamId;
   w: number;
   l: number;
   t: number;
@@ -82,7 +83,7 @@ function computeStandingsUncached(league: League): Record<number, Standing> {
   return s;
 }
 
-function h2hPct(league: League, team: number, group: Set<number>): number {
+function h2hPct(league: League, team: TeamId, group: Set<number>): number {
   let w = 0,
     l = 0,
     t = 0;
@@ -100,11 +101,11 @@ function h2hPct(league: League, team: number, group: Set<number>): number {
 }
 
 /** Sort teams: win %, head-to-head, division %, conference %, point diff, seeded coin flip. */
-export function rankTeams(league: League, ids: number[], st: Record<number, Standing>): number[] {
+export function rankTeams(league: League, ids: TeamId[], st: Record<number, Standing>): TeamId[] {
   const byPct = (id: number) => pct(st[id]!.w, st[id]!.l, st[id]!.t);
   const sorted = [...ids].sort((a, b) => byPct(b) - byPct(a));
   // Group ties and apply tiebreakers within each group
-  const out: number[] = [];
+  const out: TeamId[] = [];
   let i = 0;
   while (i < sorted.length) {
     let j = i + 1;
@@ -135,7 +136,7 @@ export function rankTeams(league: League, ids: number[], st: Record<number, Stan
   return out;
 }
 
-export function divisionOrder(league: League, conf: number, div: number, st: Record<number, Standing>): number[] {
+export function divisionOrder(league: League, conf: number, div: number, st: Record<number, Standing>): TeamId[] {
   return rankTeams(
     league,
     league.teams.filter((t) => t.conf === conf && t.div === div).map((t) => t.id),

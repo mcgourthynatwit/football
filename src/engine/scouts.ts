@@ -10,11 +10,12 @@ import { randomName } from './gen/names';
 import type { Attr, League, Player, Pos, Scout, ScoutBias } from './types';
 import { rulesOf, type Sport, sportOf } from './sport';
 import { intelOf } from './intel';
+import { asScoutId, type TeamId } from './ids';
 
 const S = CONFIG.scouts;
 
 /** Departed scouts stay in `l.scouts` (their past looks still shape our reads and records) under this team id. */
-export const SCOUT_GONE = -1;
+export const SCOUT_GONE = -1 as TeamId; // a scout who has left the game (not on the market)
 
 /** A position's scouting group (scout specialties), or null for positions no scout specializes in. */
 export const scoutGroup = (sport: Sport, pos: Pos): string | null => sport.scoutGroups.of[pos];
@@ -115,10 +116,10 @@ export function pickScout(l: League, p: Player): Scout | null {
   return [...staff].sort((a, b) => Number(b.specialty === g) - Number(a.specialty === g) || looks(a) - looks(b) || a.id - b.id)[0]!;
 }
 
-function newScout(l: League, rng: Rng, teamId: number | null): Scout {
+function newScout(l: League, rng: Rng, teamId: TeamId | null): Scout {
   const { first, last } = randomName(rng);
   const s: Scout = {
-    id: l.nextScoutId!++,
+    id: asScoutId(l.nextScoutId!++),
     first,
     last,
     age: rng.int(S.ages[0], S.ages[1]),
@@ -134,7 +135,7 @@ function newScout(l: League, rng: Rng, teamId: number | null): Scout {
 }
 
 /** A club you take over comes with the previous regime's scouts. */
-export function applyStaffClubScouts(l: League, teamId: number): void {
+export function applyStaffClubScouts(l: League, teamId: TeamId): void {
   if (teamId < 0 || teamScouts(l, teamId).length) return;
   const rng = new Rng(l.seed).fork('scouts-club', teamId, l.season);
   for (let i = 0; i < S.start; i++) l.scouts!.push(newScout(l, rng.fork(i), teamId));
@@ -158,7 +159,7 @@ export function ensureScouts(l: League): void {
 }
 
 /** $K the user club pays its scouts this league year. */
-export function scoutPayroll(l: League, teamId: number): number {
+export function scoutPayroll(l: League, teamId: TeamId): number {
   return teamScouts(l, teamId).reduce((s, x) => s + x.salary, 0);
 }
 

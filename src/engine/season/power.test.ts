@@ -4,10 +4,11 @@ import { testLeague } from '../../../test/fixtures';
 import { advance, simWeek } from './flow';
 import { lastPlayedWeek, powerRankings } from './power';
 import { computeStandings } from './standings';
+import { asTeamId } from '../ids';
 
 describe('power rankings', () => {
   const lg = testLeague('power');
-  setUserTeam(lg, 5);
+  setUserTeam(lg, asTeamId(5));
   for (let i = 0; i < 10 && lg.phase !== 'regular'; i++) advance(lg);
   const pre = powerRankings(lg);
   for (let w = 0; w < 8; w++) simWeek(lg);

@@ -6,6 +6,7 @@ import { clamp, hashNormal, Rng } from './core/rng';
 import { infoLevel, perceivedTrait } from './perception';
 import { sportOf, type Sport } from './sport';
 import { MAKEUP_TRAITS, TRAITS, type CoreTraitKey, type DevCurve, type League, type MakeupTraitKey, type Player, type TraitKey } from './types';
+import type { TeamId } from './ids';
 
 const K = CONFIG.makeup;
 
@@ -118,7 +119,7 @@ export interface TeamLeaders {
   second: Player | null; // the best excluding `best`
 }
 
-export function teamLeaders(l: League, teamId: number): TeamLeaders {
+export function teamLeaders(l: League, teamId: TeamId): TeamLeaders {
   const t = l.teams[teamId];
   if (!t) return { best: null, second: null };
   const sp = sportOf(l);
@@ -155,7 +156,7 @@ export interface DevRead {
 }
 
 /** How a team reads a player's development curve, or null without enough information. */
-export function perceivedDev(l: League, teamId: number, p: Player): DevRead | null {
+export function perceivedDev(l: League, teamId: TeamId, p: Player): DevRead | null {
   const info = infoLevel(l, teamId, p);
   if (info < K.devRevealInfo) return null;
   const blur = 1 + K.devBlur * (1 - info / 100);
@@ -217,7 +218,7 @@ function matches(r: Reads, p: Player, id: string): boolean {
 }
 
 /** Up to `max` personas from what `teamId` believes about the player's makeup. */
-export function personas(l: League, teamId: number, p: Player, max = 3): Persona[] {
+export function personas(l: League, teamId: TeamId, p: Player, max = 3): Persona[] {
   const r: Reads = {};
   for (const k of TRAITS) {
     const v = perceivedTrait(l, teamId, p, k);

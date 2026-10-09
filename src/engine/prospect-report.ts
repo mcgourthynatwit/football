@@ -6,6 +6,7 @@ import { CONFIG } from './config/balance';
 import { infoLevel, MEDIA, perceivedAttr, perceivedOverall, perceivedPotential } from './perception';
 import type { Attr, League, Player } from './types';
 import { isSpecialist, sportOf } from './sport';
+import type { TeamId } from './ids';
 
 const C = CONFIG.prospects;
 
@@ -17,7 +18,7 @@ export interface Tier {
 }
 
 /** Blend of perceived ceiling and current ability; the draft board and tiers both rank on it. */
-export function projectionScore(l: League, teamId: number, p: Player): number {
+export function projectionScore(l: League, teamId: TeamId, p: Player): number {
   return C.potWeight * perceivedPotential(l, teamId, p).mean + C.ovrWeight * perceivedOverall(l, teamId, p).mean;
 }
 
@@ -30,7 +31,7 @@ export function tierFor(score: number, specialist = false): Tier {
 }
 
 /** How a team (or the media, for the consensus) projects a player. */
-export function projectionTier(l: League, teamId: number, p: Player): Tier {
+export function projectionTier(l: League, teamId: TeamId, p: Player): Tier {
   const score = projectionScore(l, teamId, p);
   const t = tierFor(score, isSpecialist(sportOf(l), p.pos));
   if (t.rank > 1) return t;
@@ -52,7 +53,7 @@ export function projectedRound(rank: number, teams: number): string {
   return round <= 7 ? `Round ${round}` : 'Undrafted';
 }
 
-export function perceivedArchetype(l: League, teamId: number, p: Player): Archetype {
+export function perceivedArchetype(l: League, teamId: TeamId, p: Player): Archetype {
   return classifyArchetype(sportOf(l), p.pos, (a) => perceivedAttr(l, teamId, p, a).mean);
 }
 
@@ -62,7 +63,7 @@ export interface Note {
 }
 
 /** Scouting notes from `teamId`'s point of view: strengths, weaknesses, frame, and draft context (makeup is `traitSignals`). */
-export function scoutingNotes(l: League, teamId: number, p: Player): Note[] {
+export function scoutingNotes(l: League, teamId: TeamId, p: Player): Note[] {
   const notes: Note[] = [];
   const prospect = p.status === 'prospect';
   const ovr = perceivedOverall(l, teamId, p).mean;
