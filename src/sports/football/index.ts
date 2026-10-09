@@ -15,17 +15,7 @@ import { emptyLine } from './match/resolve';
 import { aiPlan, defaultPlan, keepOnly } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
-import {
-  MIN_ON_ROSTER,
-  PEAK_AGE,
-  PROTECTED_STARTERS,
-  RETIRE_AGE,
-  ROSTER_TEMPLATE,
-  SPECIALISTS,
-  STARTERS,
-  STRUCTURE,
-  VALUE,
-} from './rules';
+import { MIN_ON_ROSTER, PEAK_AGE, PROTECTED_STARTERS, RETIRE_AGE, ROSTER_TEMPLATE, SPECIALISTS, STARTERS, STRUCTURE, VALUE } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
 import { FB } from './balance';
 import { REAL_NICKNAMES } from './notes';
@@ -35,6 +25,7 @@ import { FOOTBALL_EVENTS } from './events';
 
 export const football = defineSport<SportKeys['football']>({
   id: 'football',
+  name: 'Football',
   positions: POSITIONS,
   attrs: ATTRS,
   attrLabels: ATTR_LABELS,
@@ -67,6 +58,7 @@ export const football = defineSport<SportKeys['football']>({
     realNicknames: REAL_NICKNAMES,
   },
   career: {
+    available: true,
     blurb: 'Be one quarterback or running back: train, live your life, and make the reads on the field. The AI runs every front office.',
     drills: { attrs: { QB: ['sac', 'mac', 'dac'], RB: ['elu', 'bsc', 'cth'] }, detail: 'QB: accuracy at every level. RB: cuts, ball security, hands.' },
     weights: { attrs: { QB: ['str', 'thp'], RB: ['str', 'btk'] }, detail: 'Strength, plus arm strength (QB) or tackle-breaking (RB).' },
@@ -81,9 +73,14 @@ export const football = defineSport<SportKeys['football']>({
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
   match: { create: createHeadlessSim, live: createLiveSim },
   stats: { empty: emptyLine, columns: (pos) => STAT_COLUMNS[pos], leaders: LEADERS, line: seasonLine },
-  terms: { week: 'Week', game: 'game' },
+  terms: { week: 'Week', game: 'game', coach: 'Head coach', semifinal: 'conference championship' },
   posNames: POS_NAMES,
   positionGroups: POSITION_GROUPS,
-  measurables: { tests: DRILLS, value: (p, key) => drillValue(p, key as DrillKey), percentile: (l, p, key) => drillPercentile(l, p, key as DrillKey), format: (key, v) => drillText(key as DrillKey, v) },
+  measurables: {
+    tests: DRILLS,
+    value: (p, key) => drillValue(p, key as DrillKey),
+    percentile: (l, p, key) => drillPercentile(l, p, key as DrillKey),
+    format: (key, v) => drillText(key as DrillKey, v),
+  },
   plans: { initial: defaultPlan, ai: aiPlan, keepOnly },
 });

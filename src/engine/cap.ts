@@ -11,6 +11,8 @@ import type { TeamId } from './ids';
 
 export interface CapModel {
   id: string;
+  /** What the UI calls the room ("Cap space"). */
+  roomLabel: string;
   /** Spending room this league year (negative: over). */
   room(l: League, team: Team): number;
   /** Room when the upcoming draft class signs: this league year's once it has rolled over, else next year's. */
@@ -70,6 +72,7 @@ export function applyCapBonus(team: Team, amount: number) {
 /** A hard cap with flat proration: remaining bonus accelerates on a release or trade, and restructures push it out. */
 export const hardCap: CapModel = {
   id: 'hardCap',
+  roomLabel: 'Cap space',
   room: (l, team) => l.cap - payroll(l, team.id) - team.deadCap + team.capBonus,
   draftYearRoom(l, team) {
     if (l.season === l.draftClassSeason) return this.room(l, team);
@@ -113,6 +116,7 @@ export const hardCap: CapModel = {
  */
 export const luxuryTax: CapModel = {
   id: 'luxuryTax',
+  roomLabel: 'Payroll room',
   room: (l, team) => payrollBudget(l, team) - payroll(l, team.id) - team.deadCap + team.capBonus,
   draftYearRoom(l, team) {
     return this.room(l, team);
@@ -133,12 +137,14 @@ export const luxuryTax: CapModel = {
   restructure: () => 0,
 };
 
-/** A club's payroll budget under the luxury tax: its market's share of the tax line, more for a contender. */
+const budgetShare = (market: number) => CONFIG.luxuryTax.budget[0] + (CONFIG.luxuryTax.budget[1] - CONFIG.luxuryTax.budget[0]) * marketT(market);
+
+/** Revenue sharing (§16.10): $K a season a club below the median market receives, closing part of its payroll gap. */
+export function revenueSharing(l: League, teamId: TeamId): number {
+  return Math.round(l.cap * rulesOf(l).market.revenueShare * Math.max(0, budgetShare(1) - budgetShare(marketOf(l, teamId))));
+}
+
+/** A club's payroll budget under the luxury tax: its market's share of the tax line plus revenue sharing, more for a contender. */
 export function payrollBudget(l: League, team: Team): number {
-  const T = CONFIG.luxuryTax;
-  const at = (market: number) => T.budget[0] + (T.budget[1] - T.budget[0]) * marketT(market);
-  let share = at(marketOf(l, team.id));
-  const median = at(1);
-  if (share < median) share += rulesOf(l).market.revenueShare * (median - share); // revenue sharing (§16.10)
-  return Math.round(l.cap * share * T.mode[team.mode]);
+  return Math.round((l.cap * budgetShare(marketOf(l, team.id)) + revenueSharing(l, team.id)) * CONFIG.luxuryTax.mode[team.mode]);
 }

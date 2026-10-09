@@ -59,7 +59,7 @@ function CoachCard({ l }: { l: League }) {
       </Card>
     );
   return (
-    <Card title="Head coach & GM">
+    <Card title={`${sportOf(l).terms.coach} & GM`}>
       <div className="text-lg font-semibold text-fg">{c.name}</div>
       <div className="mb-4 text-[13px] text-muted tabular">
         {c.careerW}-{c.careerL}

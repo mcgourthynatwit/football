@@ -21,6 +21,7 @@ import type { StatLine } from './types';
 
 export const baseball = defineSport<SportKeys['baseball']>({
   id: 'baseball',
+  name: 'Baseball',
   positions: POSITIONS,
   attrs: ATTRS,
   attrLabels: ATTR_LABELS,
@@ -55,6 +56,7 @@ export const baseball = defineSport<SportKeys['baseball']>({
   },
   // A player career isn't built for baseball yet (PLAN §16.6 R7: deferred); the start screen says so.
   career: {
+    available: false,
     blurb: 'A player career is coming to baseball later. Coach or own a club for now.',
     drills: { attrs: {}, detail: '' },
     weights: { attrs: {}, detail: '' },
@@ -69,7 +71,7 @@ export const baseball = defineSport<SportKeys['baseball']>({
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
   match: { create: createHeadlessSim, live: createLiveSim },
   stats: { empty: emptyLine, columns: statColumns, leaders: LEADERS, line: seasonLine },
-  terms: { week: 'Week', game: 'game' },
+  terms: { week: 'Week', game: 'game', coach: 'Manager', semifinal: 'League Championship Series' },
   posNames: POS_NAMES,
   positionGroups: POSITION_GROUPS,
   measurables: { tests: TESTS, value: testValue, percentile: testPercentile, format: testText },

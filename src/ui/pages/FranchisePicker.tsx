@@ -19,7 +19,7 @@ import { CoachRankings, SchemeFitCard, StaffTable } from './Staff';
 import { money, ovrEstAs, pname, posName, posOptions, posOrder, potEstAs, teamName } from '../view';
 import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 import { teamPlayers } from '../../engine/roster';
-import { capHit } from '../../engine/cap';
+import { capHit, capModel } from '../../engine/cap';
 import { ownerGoalFor } from '../../engine/modes/coach';
 import { rulesOf, sportOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
@@ -265,7 +265,7 @@ function TeamPreview({
               ['Cap', money(cap.cap)],
               ['Payroll', money(cap.payroll)],
               ['Dead money', money(cap.dead)],
-              ['Cap space', <span className={spaceTone(cap.space)}>{money(cap.space)}</span>],
+              [capModel(l).roomLabel, <span className={spaceTone(cap.space)}>{money(cap.space)}</span>],
               [`Committed for ${l.season + 1}`, `${money(cap.nextYearCommitted)} of ${money(cap.nextYearCap)}`],
               [`${l.season + 1} space`, money(row.nextSpace)],
             ]}
@@ -434,7 +434,7 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
                   {prior ?? 'Last'}
                 </SortTh>
                 <SortTh k="space" {...th} num className="w-24">
-                  Cap space
+                  {capModel(l).roomLabel}
                 </SortTh>
                 <SortTh k="next" {...th} num className="w-24">
                   {l.season + 1} room
@@ -477,7 +477,10 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
                     {r.firsts !== 1 && <span className={cx('ml-1 text-xs', r.firsts ? 'text-good' : 'text-warn')}>{r.firsts ? `${r.firsts}×R1` : 'no R1'}</span>}
                   </td>
                   <td className="num text-muted">{r.starterAge.toFixed(1)}</td>
-                  <td className={cx('num', r.staff.rank <= 8 ? 'text-good' : r.staff.rank >= 25 ? 'text-warn' : 'text-fg')} title={`Coaching staff: ${r.staff.rating} overall, ${ordinal(r.staff.rank)}`}>
+                  <td
+                    className={cx('num', r.staff.rank <= 8 ? 'text-good' : r.staff.rank >= 25 ? 'text-warn' : 'text-fg')}
+                    title={`Coaching staff: ${r.staff.rating} overall, ${ordinal(r.staff.rank)}`}
+                  >
                     {r.staff.rank}
                   </td>
                   {sportOf(l).positions.map((pos) => {
@@ -496,8 +499,8 @@ function JobBoard({ l, rows, onTeam }: { l: League; rows: JobRow[]; onTeam: (id:
       </Card>
       <p className="mt-3 text-xs text-faint">
         # is the preseason power ranking. Position columns rank each starting unit against the league, 1 = best (green top 8, amber 21–27, red 28 and below). Room is next year's
-        cap minus the deals already on the books. Picks are owned selections in the {l.season + 1} draft. Age is the average age of the projected starters. Staff ranks the coaching staff by reputation (Coaches tab for the full list). Every grade here is the
-        media's read and can be wrong.
+        cap minus the deals already on the books. Picks are owned selections in the {l.season + 1} draft. Age is the average age of the projected starters. Staff ranks the coaching
+        staff by reputation (Coaches tab for the full list). Every grade here is the media's read and can be wrong.
       </p>
     </>
   );

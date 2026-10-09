@@ -139,7 +139,13 @@ export function StartScreen() {
   const setLeague = useStore((s) => s.setLeague);
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [where, setWhere] = useState<'sqlite' | 'browser' | null>(null);
+  const [sportId, setSportId] = useState(() => registeredSports()[0]!.id);
+  const sport = registeredSports().find((s) => s.id === sportId)!;
   const [mode, setMode] = useState<'coach' | 'player' | 'owner'>('coach');
+  const pickSport = (id: string) => {
+    setSportId(id);
+    if (!registeredSports().find((s) => s.id === id)!.career.available && mode === 'player') setMode('coach');
+  };
   const [coach, setCoach] = useState('Coach');
   const [seed, setSeed] = useState(() => Math.random().toString(36).slice(2, 8));
   const [levels, setLevels] = useState<GenLevels>(DEFAULT_LEVELS);
@@ -180,7 +186,7 @@ export function StartScreen() {
     setErr('');
     setTimeout(() => {
       try {
-        setPreview(generateLeague(seed, coach || 'Coach', { priorSeason: levels.prior, tuning: toTuning(levels) }));
+        setPreview(generateLeague(seed, coach || 'Coach', { sport: sportId, priorSeason: levels.prior, tuning: toTuning(levels) }));
       } catch (e) {
         setErr(e instanceof Error ? e.message : String(e));
       } finally {
@@ -225,13 +231,18 @@ export function StartScreen() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight text-fg">Front Office Football</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-fg">Front Office {sport.name}</h1>
       <p className="mt-2 max-w-xl text-[15px] text-muted">
         Run a franchise as general manager and head coach, or live one player's career from draft day to retirement. Every player is a mystery wrapped in a scouting report.
       </p>
       <div className="mt-10 grid gap-4 md:grid-cols-2">
         <Card title="New career">
           <div className="flex flex-col gap-3">
+            {registeredSports().length > 1 && (
+              <div className="text-[13px]">
+                <Segmented<string> full value={sportId} onChange={pickSport} options={registeredSports().map((s) => ({ value: s.id, label: s.name }))} />
+              </div>
+            )}
             <div className="text-[13px]">
               <Segmented<'coach' | 'player' | 'owner'>
                 full
@@ -240,7 +251,7 @@ export function StartScreen() {
                 options={[
                   { value: 'coach', label: 'Coach & GM' },
                   { value: 'owner', label: 'Owner' },
-                  { value: 'player', label: 'Player career' },
+                  ...(sport.career.available ? [{ value: 'player' as const, label: 'Player career' }] : []),
                 ]}
               />
               <span className="mt-1 block text-xs text-faint">
@@ -248,7 +259,7 @@ export function StartScreen() {
                   ? "You're the head coach and the GM: build your coach, install your schemes, build the roster and make the calls."
                   : mode === 'owner'
                     ? 'Everything the GM does, plus the business: ticket prices, suppliers, sponsors, the stadium and payroll. Nobody can fire you, but the bank can force a sale if the money runs out.'
-                    : registeredSports()[0]!.career.blurb}
+                    : sport.career.blurb}
               </span>
             </div>
             {mode !== 'player' && (

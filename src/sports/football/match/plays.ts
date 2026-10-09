@@ -118,14 +118,19 @@ export class PlaySim extends GameFlow {
 
   // ---------- composites ----------
   protected passBlockComposite(t: SimTeam): number {
-    const ot0 = this.first(t, 'OT', 0), ot1 = this.first(t, 'OT', 1);
-    const i0 = this.first(t, 'IOL', 0), i1 = this.first(t, 'IOL', 1), i2 = this.first(t, 'IOL', 2);
+    const ot0 = this.first(t, 'OT', 0),
+      ot1 = this.first(t, 'OT', 1);
+    const i0 = this.first(t, 'IOL', 0),
+      i1 = this.first(t, 'IOL', 1),
+      i2 = this.first(t, 'IOL', 2);
     return (this.R(t, ot0, 'pbk') * 1.25 + this.R(t, ot1, 'pbk') * 1.15 + this.R(t, i0, 'pbk') + this.R(t, i1, 'pbk') + this.R(t, i2, 'pbk')) / 5.4;
   }
 
   protected passRushComposite(t: SimTeam): number {
-    const e0 = this.first(t, 'EDGE', 0), e1 = this.first(t, 'EDGE', 1);
-    const d0 = this.first(t, 'DT', 0), d1 = this.first(t, 'DT', 1);
+    const e0 = this.first(t, 'EDGE', 0),
+      e1 = this.first(t, 'EDGE', 1);
+    const d0 = this.first(t, 'DT', 0),
+      d1 = this.first(t, 'DT', 1);
     return (this.R(t, e0, 'prs') * 1.3 + this.R(t, e1, 'prs') * 1.1 + this.R(t, d0, 'prs') * 0.9 + this.R(t, d1, 'prs') * 0.7) / 4;
   }
 
@@ -138,19 +143,31 @@ export class PlaySim extends GameFlow {
   }
 
   protected runDefComposite(t: SimTeam): number {
-    const d0 = this.first(t, 'DT', 0), d1 = this.first(t, 'DT', 1);
-    const e0 = this.first(t, 'EDGE', 0), e1 = this.first(t, 'EDGE', 1);
-    const l0 = this.first(t, 'LB', 0), l1 = this.first(t, 'LB', 1);
+    const d0 = this.first(t, 'DT', 0),
+      d1 = this.first(t, 'DT', 1);
+    const e0 = this.first(t, 'EDGE', 0),
+      e1 = this.first(t, 'EDGE', 1);
+    const l0 = this.first(t, 'LB', 0),
+      l1 = this.first(t, 'LB', 1);
     const s0 = this.first(t, 'S', 0);
     const lbv = (p: SimPlayer) => (this.R(t, p, 'rds') + this.R(t, p, 'tkl')) / 2;
     return (
-      (this.R(t, d0, 'rds') * 1.2 + this.R(t, d1, 'rds') * 1.0 + this.R(t, e0, 'rds') * 0.9 + this.R(t, e1, 'rds') * 0.8 + lbv(l0) * 1.0 + lbv(l1) * 0.8 + this.R(t, s0, 'tkl') * 0.4) /
+      (this.R(t, d0, 'rds') * 1.2 +
+        this.R(t, d1, 'rds') * 1.0 +
+        this.R(t, e0, 'rds') * 0.9 +
+        this.R(t, e1, 'rds') * 0.8 +
+        lbv(l0) * 1.0 +
+        lbv(l1) * 0.8 +
+        this.R(t, s0, 'tkl') * 0.4) /
       6.1
     );
   }
 
   protected tackleComposite(t: SimTeam): number {
-    const l0 = this.first(t, 'LB', 0), s0 = this.first(t, 'S', 0), s1 = this.first(t, 'S', 1), c0 = this.first(t, 'CB', 0);
+    const l0 = this.first(t, 'LB', 0),
+      s0 = this.first(t, 'S', 0),
+      s1 = this.first(t, 'S', 1),
+      c0 = this.first(t, 'CB', 0);
     return (this.R(t, l0, 'tkl') + this.R(t, s0, 'tkl') + this.R(t, s1, 'tkl') + this.R(t, c0, 'tkl') * 0.7) / 3.7;
   }
 
@@ -196,8 +213,7 @@ export class PlaySim extends GameFlow {
     this.usedMan = man;
 
     // Protection
-    let pressureLogit =
-      S.pressureBase + (S.pressureK * (this.passRushComposite(def) - this.passBlockComposite(off))) / S.edgeScale + (blitz ? S.blitzPressure : 0);
+    let pressureLogit = S.pressureBase + (S.pressureK * (this.passRushComposite(def) - this.passBlockComposite(off))) / S.edgeScale + (blitz ? S.blitzPressure : 0);
     if (concept === 'quick' || concept === 'screen') pressureLogit -= 0.7;
     if (concept === 'deep') pressureLogit += 0.35;
     if (concept === 'playAction') pressureLogit += 0.2;
@@ -404,7 +420,8 @@ export class PlaySim extends GameFlow {
         let ret = Math.max(0, Math.round(this.rng.normal(8, 8)));
         const pick6 = this.rng.chance(0.06);
         if (pick6) ret = spot;
-        if (this.talk) this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} intended for ${rcv.name} — INTERCEPTED by ${picker.name}!${pick6 ? ' Returned for a TOUCHDOWN!' : ''}`);
+        if (this.talk)
+          this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} intended for ${rcv.name} — INTERCEPTED by ${picker.name}!${pick6 ? ' Returned for a TOUCHDOWN!' : ''}`);
         if (wasThird) tb.thirdAtt++;
         if (pick6) {
           this.endDrive('Interception');
@@ -489,7 +506,10 @@ export class PlaySim extends GameFlow {
   protected pickConcept(off: SimTeam, dist: number): Concept {
     const w = this.conceptWeights(off, dist, this.down, this.toGo);
     const keys = Object.keys(w) as Concept[];
-    return this.rng.weighted(keys, keys.map((k) => w[k]));
+    return this.rng.weighted(
+      keys,
+      keys.map((k) => w[k]),
+    );
   }
 
   protected conceptWeights(off: SimTeam, dist: number, down: number, toGo: number): Record<Concept, number> {
@@ -526,7 +546,10 @@ export class PlaySim extends GameFlow {
 
   protected chooseTarget(off: SimTeam, def: SimTeam, concept: Concept, man: boolean, blitz: boolean): { p: SimPlayer; open: number; def: SimPlayer | null } {
     const f = this.targetField(off, def, concept, man, blitz);
-    const idx = this.rng.weighted([0, 1, 2, 3, 4], f.map((c) => c.w));
+    const idx = this.rng.weighted(
+      [0, 1, 2, 3, 4],
+      f.map((c) => c.w),
+    );
     const c = f[idx]!;
     return { p: c.p, open: c.open, def: c.d };
   }
@@ -534,10 +557,17 @@ export class PlaySim extends GameFlow {
   /** Every eligible target this snap: true openness, the QB's natural pull toward him (`w`), and the route's share (`base`). */
   protected targetField(off: SimTeam, def: SimTeam, concept: Concept, man: boolean, blitz: boolean): { p: SimPlayer; d: SimPlayer; open: number; w: number; base: number }[] {
     const qb = this.first(off, 'QB');
-    const wr0 = this.first(off, 'WR', 0), wr1 = this.first(off, 'WR', 1), wr2 = this.first(off, 'WR', 2);
-    const te = this.first(off, 'TE'), rb = this.first(off, 'RB');
-    const cb0 = this.first(def, 'CB', 0), cb1 = this.first(def, 'CB', 1), cb2 = this.first(def, 'CB', 2);
-    const lb0 = this.first(def, 'LB', 0), lb1 = this.first(def, 'LB', 1), s1 = this.first(def, 'S', 1);
+    const wr0 = this.first(off, 'WR', 0),
+      wr1 = this.first(off, 'WR', 1),
+      wr2 = this.first(off, 'WR', 2);
+    const te = this.first(off, 'TE'),
+      rb = this.first(off, 'RB');
+    const cb0 = this.first(def, 'CB', 0),
+      cb1 = this.first(def, 'CB', 1),
+      cb2 = this.first(def, 'CB', 2);
+    const lb0 = this.first(def, 'LB', 0),
+      lb1 = this.first(def, 'LB', 1),
+      s1 = this.first(def, 'S', 1);
     const recv = (p: SimPlayer) => this.R(off, p, 'rte') * 0.42 + this.R(off, p, 'spd') * 0.33 + this.R(off, p, 'agi') * 0.1 + this.R(off, p, 'awr') * 0.15;
     const cov = (p: SimPlayer) =>
       man
@@ -590,7 +620,10 @@ export class PlaySim extends GameFlow {
         : gain <= 9
           ? [0.35, 0.3, 0.3, 0.3, 2, 1.5, 0.8, 0.8, 0.6, 0.6]
           : [0.05, 0.05, 0.1, 0.1, 0.8, 0.6, 1.5, 1.4, 1.1, 1.1];
-    return this.rng.weighted(all, w.map((x, i) => x * (0.6 + this.R(def, all[i]!, 'tkl') / 100)));
+    return this.rng.weighted(
+      all,
+      w.map((x, i) => x * (0.6 + this.R(def, all[i]!, 'tkl') / 100)),
+    );
   }
 
   protected fumbleMult(t: SimTeam, p: SimPlayer): number {
@@ -621,8 +654,7 @@ export class PlaySim extends GameFlow {
     this.usedMan = false;
     this.usedPressure = false;
 
-    const skill =
-      this.R(off, carrier, 'elu') * 0.3 + this.R(off, carrier, 'btk') * 0.3 + this.R(off, carrier, 'spd') * 0.25 + this.R(off, carrier, 'agi') * 0.15;
+    const skill = this.R(off, carrier, 'elu') * 0.3 + this.R(off, carrier, 'btk') * 0.3 + this.R(off, carrier, 'spd') * 0.25 + this.R(off, carrier, 'agi') * 0.15;
     let edge = (this.runBlockComposite(off) - this.runDefComposite(def)) / S.edgeScale + ((skill - 72) / S.edgeScale) * 0.6;
     if (outside) edge += ((this.R(off, carrier, 'spd') - 75) / S.edgeScale) * 0.3 - 0.05;
     if (focus === 'stopRun') edge -= 0.55;
@@ -630,7 +662,8 @@ export class PlaySim extends GameFlow {
     if (this.isFeatured(off, carrier)) edge -= this.keyPenalty(carrier) * F.keyRunScale;
     if (def.plan.blitzRate > 0.35) edge += 0.08;
     if (this.toGo <= 2 && this.down >= 3) edge += 0.25; // short-yardage push
-    if (dist <= 10) edge -= 0.62; // compressed field
+    if (dist <= 10)
+      edge -= 0.62; // compressed field
     else if (dist <= 20) edge -= 0.2;
     edge += this.mods[this.poss].runEdge;
     if (this.snapOff && this.snapDef) edge += callEdge(this.usedOff, this.snapDef) * C.runScale;

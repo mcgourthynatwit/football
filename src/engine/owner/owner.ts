@@ -12,7 +12,7 @@ import { addNews } from '../news';
 import { fmtMoney } from '../format';
 import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
 import { marketOf, marketT } from '../club/market';
-import { payroll } from '../cap';
+import { payroll, revenueSharing } from '../cap';
 import { capIndex, indexed, rulesOf } from '../sport';
 import type { TeamId } from '../ids';
 import { coachOf } from '../modes/mode';
@@ -23,7 +23,6 @@ const O = CONFIG.ownerMode;
 
 export const BUDGET_KEYS: BudgetKey[] = ['marketing'];
 const OFFSEASON: ReadonlySet<League['phase']> = new Set(['resign', 'freeAgency', 'draft', 'preseason']);
-
 
 const lerp = ([a, b]: readonly [number, number], t: number) => a + (b - a) * clamp(t, 0, 1);
 
@@ -77,13 +76,14 @@ export function newOwner(l: League, teamId: TeamId): OwnerState {
   const market = marketOf(l, teamId);
   const t = marketT(market);
   const S = O.stadium;
+  const V = rulesOf(l).venue;
   const cond = Math.round(lerp(S.condition, hashUniform(l.seed, 'stadium', teamId)));
   const o: OwnerState = {
     teamId,
     cash: indexed(l, O.startCash),
     debt: 0,
     market,
-    stadium: { capacity: Math.round(lerp(S.capacity, t) / 100) * 100, suites: Math.round(lerp(S.suites, t)), condition: cond, amenities: 1 },
+    stadium: { capacity: Math.round(lerp(V.capacity, t) / 100) * 100, suites: Math.round(lerp(V.suites, t)), condition: cond, amenities: 1 },
     facilities: facilitiesAt(l, teamId),
     prices: { ticket: refTicket(l, market), parking: refParking(l, market), concessions: 'standard', merch: 'standard' },
     suppliers: { food: 'contract', merch: 'overseas', staffing: 'standard' },
@@ -115,21 +115,18 @@ function facilitiesAt(l: League, teamId: TeamId): Record<FacilityId, number> {
   return Object.fromEntries(FACILITY_IDS.map((id) => [id, facilityBaseline(l, teamId, id)])) as Record<FacilityId, number>;
 }
 
-export const refTicket = (l: League, market: number) => Math.round(O.gate.refTicket * market * capIndex(l));
-export const refParking = (l: League, market: number) => Math.round(O.gate.parking * market * capIndex(l));
+export const refTicket = (l: League, market: number) => Math.round(rulesOf(l).venue.ticket * market * capIndex(l));
+export const refParking = (l: League, market: number) => Math.round(rulesOf(l).venue.parking * market * capIndex(l));
 
 // ---------- demand ----------
-
-function userGameThisWeek(l: League, teamId: TeamId): Game | undefined {
-  return l.games.find((g) => g.week === l.week && (g.home === teamId || g.away === teamId));
-}
 
 /** Win% to date, shrunk toward .500 early in the season. */
 export function formWinPct(l: League, teamId: TeamId): number {
   const s = computeStandings(l)[teamId];
   if (!s) return 0.5;
   const gp = s.w + s.l + s.t;
-  return (s.w + 0.5 * s.t + 0.5 * O.gate.winPrior) / (gp + O.gate.winPrior);
+  const prior = rulesOf(l).venue.winPrior;
+  return (s.w + 0.5 * s.t + 0.5 * prior) / (gp + prior);
 }
 
 /** Fans wanting a seat per seat of capacity, at the reference price. */
@@ -139,7 +136,7 @@ export function demandIndex(l: League, o: OwnerState, opp?: TeamId): number {
   const team = l.teams[o.teamId]!;
   const rival = opp !== undefined && l.teams[opp]!.conf === team.conf && l.teams[opp]!.div === team.div ? G.rivalK : 0;
   const x =
-    G.base +
+    rulesOf(l).venue.demand +
     G.fansK * (coachOf(l).fans - 50) +
     G.winK * (formWinPct(l, o.teamId) - 0.5) +
     rival +
@@ -193,7 +190,7 @@ export function forecastGate(l: League, o: OwnerState, opts: { opp?: TeamId; pla
 function concessionsFor(l: League, o: OwnerState, fans: number) {
   const G = O.gate;
   const mult = O.priceLevels[o.prices.concessions].mult;
-  const volume = fans * G.perCap * capIndex(l) * Math.pow(mult, -G.concElasticity); // $ at standard prices
+  const volume = fans * rulesOf(l).venue.perCap * capIndex(l) * Math.pow(mult, -G.concElasticity); // $ at standard prices
   return { revenue: (volume * mult) / 1000, goods: (volume * O.suppliers.food[o.suppliers.food].cogs) / 1000 };
 }
 
@@ -203,7 +200,8 @@ function parkingFor(l: League, o: OwnerState, fans: number) {
   return (cars * o.prices.parking) / 1000;
 }
 
-const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * capIndex(l) * (o.stadium.capacity / O.stadium.quoteSeats) * O.suppliers.staffing[o.suppliers.staffing].cost;
+const gamedayCost = (l: League, o: OwnerState) =>
+  rulesOf(l).venue.gamedayCost * capIndex(l) * (o.stadium.capacity / rulesOf(l).venue.quoteSeats) * O.suppliers.staffing[o.suppliers.staffing].cost;
 
 // ---------- the week ----------
 
@@ -222,7 +220,7 @@ export function facilityUpkeep(l: League, o: OwnerState): number {
 }
 
 export function maintenanceCost(l: League, o: OwnerState): number {
-  return Math.round(O.stadium.maintenance * capIndex(l) * (o.stadium.capacity / O.stadium.quoteSeats));
+  return Math.round(O.stadium.maintenance * capIndex(l) * (o.stadium.capacity / rulesOf(l).venue.quoteSeats));
 }
 
 export function sponsorIncome(l: League, o: OwnerState): number {
@@ -245,7 +243,7 @@ export function merchWeek(l: League, o: OwnerState, playoffWeek = false): { reve
   const lvl = O.priceLevels[o.prices.merch].mult;
   const title = o.titleSeason === l.season - 1 ? M.titleBoost : 1;
   const volume =
-    M.base *
+    rulesOf(l).venue.merchWeek *
     capIndex(l) *
     o.market *
     Math.pow(Math.max(1, coachOf(l).fans) / 50, M.fansExp) *
@@ -262,8 +260,8 @@ export function applyOwnerWeek(l: League): void {
   if (!o) return;
   const regular = l.phase === 'regular';
   const W = rulesOf(l).regularWeeks;
-  const g = userGameThisWeek(l, o.teamId);
-  if (!regular && !g) return; // eliminated: the playoff weeks are someone else's money
+  const games = l.games.filter((g) => g.week === l.week && (g.home === o.teamId || g.away === o.teamId));
+  if (!regular && !games.length) return; // eliminated: the playoff weeks are someone else's money
   const rng = new Rng(l.seed).fork('owner', l.season, l.week);
   const team = l.teams[o.teamId]!;
 
@@ -272,6 +270,10 @@ export function applyOwnerWeek(l: League): void {
     earn(o, 'suites', suiteIncome(l, o) / W);
     earn(o, 'sponsors', sponsorIncome(l, o) / W);
     spend(o, 'players', (payroll(l, o.teamId) + team.deadCap) / W);
+    // Last league year's luxury-tax bill, and revenue sharing for a small market, spread over the season (§16.10).
+    if (team.taxBill) spend(o, 'tax', team.taxBill / W);
+    const shared = revenueSharing(l, o.teamId);
+    if (shared) earn(o, 'sharing', shared / W);
     spend(o, 'staff', staffPayroll(l, o.teamId) / W);
     spend(o, 'budgets', budgetCost(l, o) / W);
     spend(o, 'facilities', facilityUpkeep(l, o) / W);
@@ -280,7 +282,7 @@ export function applyOwnerWeek(l: League): void {
     adjustFans(l, O.budgets.marketing.fans[budgetLevel(o, 'marketing')]!);
     adjustFans(l, (50 - coachOf(l).fans) * O.fanRevert);
   } else {
-    earn(o, 'league', O.playoffPayout * capIndex(l));
+    earn(o, 'league', rulesOf(l).venue.playoffPayout * capIndex(l) * games.filter((g) => g.played).length);
   }
 
   const m = merchWeek(l, o, !regular);
@@ -288,7 +290,7 @@ export function applyOwnerWeek(l: League): void {
   spend(o, 'goods', m.goods);
   adjustFans(l, O.priceLevels[o.prices.merch].fans + O.suppliers.merch[o.suppliers.merch].fans);
 
-  if (g && g.home === o.teamId && !g.neutral && g.played) applyGate(l, o, g, rng.fork('gate'));
+  for (const g of games) if (g.home === o.teamId && !g.neutral && g.played) applyGate(l, o, g, rng.fork('gate', g.id));
 }
 
 function applyGate(l: League, o: OwnerState, g: Game, rng: Rng) {
@@ -328,11 +330,12 @@ function applyGate(l: League, o: OwnerState, g: Game, rng: Rng) {
   const fill = attendance / cap;
   adjustFans(
     l,
-    priceFans +
+    (priceFans +
       (fill >= G.soldOutFill ? G.soldOutFans : fill < G.emptyFill ? G.emptyFans : 0) +
       O.priceLevels[o.prices.concessions].fans +
       O.suppliers.food[o.suppliers.food].fans +
-      O.suppliers.staffing[o.suppliers.staffing].fans,
+      O.suppliers.staffing[o.suppliers.staffing].fans) *
+      rulesOf(l).venue.gameFans,
   );
   // Incidents: bad food, thin crews, a run-down stadium.
   const food = O.suppliers.food[o.suppliers.food].incident;
@@ -356,8 +359,10 @@ export function queueOwnerEvent(l: League, id: string) {
 export function baselineRevenue(l: League, o: OwnerState): number {
   const G = O.gate;
   const fans = o.stadium.capacity;
-  const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * capIndex(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
-  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * capIndex(l) * o.market * rulesOf(l).regularWeeks);
+  const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * rulesOf(l).venue.perCap * capIndex(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
+  return Math.round(
+    mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * rulesOf(l).venue.homeGames + rulesOf(l).venue.merchWeek * capIndex(l) * o.market * rulesOf(l).regularWeeks,
+  );
 }
 
 /** Any club's revenue for a league year: the user's books when he owns it, otherwise the takeover baseline (§16.10). */
@@ -730,15 +735,17 @@ export const REV_LABELS: Record<RevLine, string> = {
   parking: 'Parking',
   merch: 'Merchandise',
   sponsors: 'Sponsorships',
+  sharing: 'Revenue sharing received',
   league: 'Playoff payouts',
   other: 'Other (subsidies)',
 };
 export const COST_LABELS: Record<CostLine, string> = {
   players: 'Player payroll',
+  tax: 'Luxury tax',
   staff: 'Coaching staff',
   gameday: 'Game-day crews',
   goods: 'Cost of goods',
-  levy: 'Revenue sharing',
+  levy: 'Revenue sharing paid',
   budgets: 'Marketing',
   stadium: 'Stadium upkeep',
   facilities: 'Facility upkeep',

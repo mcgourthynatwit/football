@@ -8,14 +8,13 @@ import { sportOf } from '../../../engine/sport';
 import { teamPlayers } from '../../../engine/roster';
 import type { Game, League, Player, StaffRole, Team } from '../../../engine/types';
 import type { PlayerId, TeamId } from '../../../engine/ids';
-import type { BaseballPlayerFields, BoxScore, GamePlan, Hand, StatLine } from '../types';
+import { bbPlan, type BaseballPlayerFields, type BoxScore, type GamePlan, type Hand, type StatLine } from '../types';
 import type { BaseballAttr, BaseballPos } from '../keys';
 import { HITTERS, isPitcher } from '../ratings';
 
 const S = BB.sim;
 const R = (p: Player) => p.ratings as Record<BaseballAttr, number>;
 export const bb = (p: Player) => p as Player & BaseballPlayerFields;
-export const bbPlan = (t: Team) => t.plan as GamePlan;
 
 export interface SimBatter {
   id: PlayerId;
@@ -104,14 +103,14 @@ export function battingOrder<T extends { con: number; pow: number; eye: number; 
   const left = [...nine];
   const take = (score: (b: T) => number) => {
     left.sort((a, b) => score(b) - score(a));
-    return left.shift()!;
+    return left.shift();
   };
   const lead = take((b) => b.eye * BB.sim.leadoff.eye + b.con * BB.sim.leadoff.con + b.spd * BB.sim.leadoff.spd);
   const two = take(batScore);
   const three = take(batScore);
   const four = take((b) => b.pow * BB.sim.cleanup.pow + b.con * BB.sim.cleanup.con);
   left.sort((a, b) => batScore(b) - batScore(a));
-  return [lead, two, three, four, ...left];
+  return [lead, two, three, four, ...left].filter((b): b is T => b !== undefined); // fewer than four: just the order taken
 }
 
 // Each club's games this season in schedule order, and an ordinal for the day each is played on.
@@ -202,20 +201,28 @@ export function buildSide(l: League, team: Team, g: Game, opposingStarterThrows:
   }
   let bench = roster.filter((p) => !isPitcher(p.pos) && !used.has(p.id)).map((p) => batter(l, p, p.pos as BaseballPos));
   // Platoon: a bench bat with the advantage the starter lacks takes his spot if he's close at the plate.
+  const swapped = new Map<number, number>(); // starter id → the platoon bat batting in his place
   if (opposingStarterThrows) {
     const adv = (b: SimBatter) => b.bats === 'S' || b.bats !== opposingStarterThrows;
     for (let i = 0; i < starters.length; i++) {
       const s = starters[i]!;
       if (adv(s) || s.pos === 'C') continue;
-      const alt = bench.find((b) => adv(b) && (b.pos === s.pos || s.pos === 'DH') && batScore(b) >= batScore(s) - 3);
+      const alt = bench.find((b) => adv(b) && (b.pos === s.pos || s.pos === 'DH') && batScore(b) >= batScore(s) - S.platoonSwap);
       if (!alt) continue;
       starters[i] = { ...alt, pos: s.pos };
+      swapped.set(s.id, alt.id);
       bench = [...bench.filter((b) => b !== alt), { ...s, pos: s.pos }];
     }
   }
+  // The planned order, with a platoon bat in the slot of the man he replaced; anyone left over bats where the AI
+  // order would put him.
   const plan = bbPlan(team);
-  const planned = plan.order.map((id) => starters.find((b) => b.id === id)).filter((b): b is SimBatter => !!b);
-  const lineup = planned.length === starters.length ? planned : battingOrder(starters);
+  const lineup: SimBatter[] = [];
+  for (const id of plan.order) {
+    const b = starters.find((x) => x.id === (swapped.get(id) ?? id));
+    if (b && !lineup.includes(b)) lineup.push(b);
+  }
+  for (const b of battingOrder(starters.filter((x) => !lineup.includes(x)))) lineup.push(b);
   // Pitching.
   const sp = nextStarter(l, team, g, recent) ?? roster.find((p) => isPitcher(p.pos));
   const starter = sp ? pitcher(l, sp, true, true) : pitcher(l, roster[0]!, true, false);

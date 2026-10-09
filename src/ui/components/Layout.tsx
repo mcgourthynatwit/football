@@ -46,7 +46,7 @@ import { EventModal } from './EventModal';
 import { LiveBanner, LiveDot } from './LiveGame';
 import { PlayerModal } from './PlayerModal';
 import { Button, cx, IconButton } from './ui';
-import { capSpace } from '../../engine/cap';
+import { capModel, capSpace } from '../../engine/cap';
 import { coachOf } from '../../engine/modes/mode';
 
 const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[] = [
@@ -211,7 +211,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </span>
             )}
             <span>
-              Cap space <span className="font-medium text-fg tabular">{money(capSpace(l, team))}</span>
+              {capModel(l).roomLabel} <span className="font-medium text-fg tabular">{money(capSpace(l, team))}</span>
             </span>
             {!owner && (
               <span>

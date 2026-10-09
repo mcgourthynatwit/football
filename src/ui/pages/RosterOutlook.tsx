@@ -55,13 +55,21 @@ export function RosterOutlook({ l, teamId, onPickPos }: { l: League; teamId: Tea
           </div>
         </Card>
         <Card title="Biggest needs" pad={false}>
-          <NeedList title="Right now" items={needsNow} empty="No glaring holes." render={(o) => `${ordinal(o.rank)} in the league${o.risks[0] ? ` · ${o.risks[0]}` : ''}`} onPick={onPickPos} />
+          <NeedList
+            title="Right now"
+            items={needsNow}
+            empty="No glaring holes."
+            render={(o) => `${ordinal(o.rank)} in the league${o.risks[0] ? ` · ${o.risks[0]}` : ''}`}
+            onPick={onPickPos}
+          />
           <div className="border-t border-line" />
           <NeedList
             title="Next season"
             items={needsNext}
             empty="Nothing major on the horizon."
-            render={(o) => `${o.risks.filter((r) => !r.startsWith('No reliable') && !r.startsWith('Projected')).join(' · ') || 'Expected to slip'} · falls to ${playerGrade(o.nextGrade)}`}
+            render={(o) =>
+              `${o.risks.filter((r) => !r.startsWith('No reliable') && !r.startsWith('Projected')).join(' · ') || 'Expected to slip'} · falls to ${playerGrade(o.nextGrade)}`
+            }
             onPick={onPickPos}
           />
         </Card>
@@ -121,15 +129,33 @@ function DetailTable({ l, outlook, onPickPos }: { l: League; outlook: PosOutlook
         <table className="tbl">
           <thead>
             <tr>
-              <SortTh k="pos" {...th}>Position</SortTh>
-              <SortTh k="grade" {...th} className="w-40">Starters</SortTh>
-              <SortTh k="rank" {...th} className="w-36">League rank</SortTh>
-              <SortTh k="depth" {...th} className="w-36">Depth</SortTh>
-              <SortTh k="age" {...th} num className="w-24">Avg age</SortTh>
-              <SortTh k="exp" {...th} num className="w-24">Expiring</SortTh>
-              <SortTh k="cap" {...th} num className="w-28">Cap</SortTh>
-              <SortTh k="next" {...th} className="w-32">Next season</SortTh>
-              <SortTh k="tier" {...th} className="w-24">Outlook</SortTh>
+              <SortTh k="pos" {...th}>
+                Position
+              </SortTh>
+              <SortTh k="grade" {...th} className="w-40">
+                Starters
+              </SortTh>
+              <SortTh k="rank" {...th} className="w-36">
+                League rank
+              </SortTh>
+              <SortTh k="depth" {...th} className="w-36">
+                Depth
+              </SortTh>
+              <SortTh k="age" {...th} num className="w-24">
+                Avg age
+              </SortTh>
+              <SortTh k="exp" {...th} num className="w-24">
+                Expiring
+              </SortTh>
+              <SortTh k="cap" {...th} num className="w-28">
+                Cap
+              </SortTh>
+              <SortTh k="next" {...th} className="w-32">
+                Next season
+              </SortTh>
+              <SortTh k="tier" {...th} className="w-24">
+                Outlook
+              </SortTh>
               <th>Notes</th>
             </tr>
           </thead>

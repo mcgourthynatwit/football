@@ -25,7 +25,6 @@ interface OwnerEventDef {
   resolve: (l: League, o: OwnerState, ev: GameEvent, choice: string, rng: Rng) => string;
 }
 
-
 const DEFS: OwnerEventDef[] = [
   {
     id: 'ow_poison',

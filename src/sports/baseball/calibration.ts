@@ -16,14 +16,14 @@ export interface Band {
 }
 
 export const BANDS: Band[] = [
-  { key: 'runs', label: 'Runs / team-game', target: 4.5, lo: 4.2, hi: 4.8 },
+  { key: 'runs', label: 'Runs / team-game', target: 4.4, lo: 4.1, hi: 4.7 },
   { key: 'avg', label: 'Batting average', target: 0.245, lo: 0.235, hi: 0.255 },
   { key: 'obp', label: 'On-base %', target: 0.315, lo: 0.305, hi: 0.325 },
   { key: 'slg', label: 'Slugging %', target: 0.405, lo: 0.39, hi: 0.42 },
   { key: 'kPct', label: 'Strikeout % of PA', target: 0.225, lo: 0.21, hi: 0.24 },
   { key: 'bbPct', label: 'Walk % of PA', target: 0.085, lo: 0.075, hi: 0.095 },
-  { key: 'hr', label: 'Home runs / team-game', target: 1.15, lo: 1.0, hi: 1.3 },
-  { key: 'sb', label: 'Stolen bases / team-game', target: 0.6, lo: 0.4, hi: 0.9 },
+  { key: 'hr', label: 'Home runs / team-game', target: 1.12, lo: 1.0, hi: 1.3 },
+  { key: 'sb', label: 'Stolen bases / team-game', target: 0.75, lo: 0.55, hi: 0.95 },
   { key: 'err', label: 'Errors / team-game', target: 0.55, lo: 0.45, hi: 0.65 },
   { key: 'spIp', label: 'Starter innings / start', target: 5.2, lo: 4.9, hi: 5.6 },
   { key: 'pitches', label: 'Pitches / team-game', target: 146, lo: 138, hi: 154 },

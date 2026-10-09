@@ -311,7 +311,12 @@ export class GameSim extends CoachSim {
       -M.groundingChance * M.groundingYds,
       -eatMean - M.eatStrip * 0.5 * M.intYds,
     ];
-    const seen = [`Sack risk ${pct(o.climb)}`, `Sack risk ${pct(o.scramble)}, lane ${pct(o.lane)}`, `Grounding risk ${pct(M.groundingChance)}`, `Lose ${M.eatLoss[0]}–${M.eatLoss[1]} yds`];
+    const seen = [
+      `Sack risk ${pct(o.climb)}`,
+      `Sack risk ${pct(o.scramble)}, lane ${pct(o.lane)}`,
+      `Grounding risk ${pct(M.groundingChance)}`,
+      `Lose ${M.eatLoss[0]}–${M.eatLoss[1]} yds`,
+    ];
     const best = argmax(ev);
     this.momentMeta = {
       ...this.momentBase('qbPocket'),
@@ -330,7 +335,15 @@ export class GameSim extends CoachSim {
       look: s.blitz ? 'They sent the blitz and the pocket is collapsing.' : 'The rush is getting home.',
       options: [
         { id: 'climb', label: labels[0]!, detail: 'Slide up and find a target on the move', stats: [{ label: 'Sack risk', value: pct(o.climb) }] },
-        { id: 'scramble', label: labels[1]!, detail: 'Escape and run, if there\'s a lane', stats: [{ label: 'Sack risk', value: pct(o.scramble) }, { label: 'Lane', value: pct(o.lane) }] },
+        {
+          id: 'scramble',
+          label: labels[1]!,
+          detail: "Escape and run, if there's a lane",
+          stats: [
+            { label: 'Sack risk', value: pct(o.scramble) },
+            { label: 'Lane', value: pct(o.lane) },
+          ],
+        },
         { id: 'away', label: labels[2]!, detail: 'Live for the next down', stats: [{ label: 'Grounding risk', value: pct(M.groundingChance) }] },
         { id: 'eat', label: labels[3]!, detail: 'Go down and protect the ball', stats: [{ label: 'Loss', value: `${M.eatLoss[0]}–${M.eatLoss[1]} yds` }] },
       ].map((opt, i) => ({ ...opt, best: i === best })),
@@ -359,7 +372,11 @@ export class GameSim extends CoachSim {
       if (choice === 'away') return this.rng.chance(M.groundingChance) ? this.groundingPlay() : this.throwAwayPlay();
       if (choice === 'scramble') {
         if (this.rng.chance(o.scramble)) return this.sackPlay(s, 3, 11, 0.09);
-        return this.scramblePlay(this.rng.chance(o.lane) ? o.scrMean - S.scrambleMean - (this.R(this.off, this.first(this.off, 'QB'), 'spd') - 70) / 8 : M.noLaneMean - S.scrambleMean - (this.R(this.off, this.first(this.off, 'QB'), 'spd') - 70) / 8);
+        return this.scramblePlay(
+          this.rng.chance(o.lane)
+            ? o.scrMean - S.scrambleMean - (this.R(this.off, this.first(this.off, 'QB'), 'spd') - 70) / 8
+            : M.noLaneMean - S.scrambleMean - (this.R(this.off, this.first(this.off, 'QB'), 'spd') - 70) / 8,
+        );
       }
       if (this.rng.chance(o.climb)) return this.sackPlay(s, 3, 11, 0.09);
       s.hurried = true;
@@ -390,7 +407,8 @@ export class GameSim extends CoachSim {
       const c = f[i]!;
       const open = c.open + this.rng.normal(M.readRollMean, M.readSpread); // where the coverage rolled this snap
       const seen = open + this.rng.normal(0, sd);
-      const air = i === 4 && s.concept !== 'screen' ? Math.max(0, Math.min(100 - this.ballOn, Math.round(this.rng.normal(M.checkdownAir[0], M.checkdownAir[1])))) : this.drawAir(s.concept);
+      const air =
+        i === 4 && s.concept !== 'screen' ? Math.max(0, Math.min(100 - this.ballOn, Math.round(this.rng.normal(M.checkdownAir[0], M.checkdownAir[1])))) : this.drawAir(s.concept);
       return { pid: c.p.id, did: c.d.id, open, seen, air };
     });
     this.pending = this.readDecision(s);
@@ -444,7 +462,13 @@ export class GameSim extends CoachSim {
           best: i === best,
         })),
         { id: 'away', label: 'Throw it away', detail: 'Live for the next down', stats: [{ label: 'Grounding risk', value: pct(M.groundingChance) }], best: best === rows.length },
-        { id: 'run', label: 'Tuck and run', detail: 'Nobody open? Take what the defense gives', stats: [{ label: 'Avg gain', value: `~${Math.round(runMean)} yds` }], best: best === rows.length + 1 },
+        {
+          id: 'run',
+          label: 'Tuck and run',
+          detail: 'Nobody open? Take what the defense gives',
+          stats: [{ label: 'Avg gain', value: `~${Math.round(runMean)} yds` }],
+          best: best === rows.length + 1,
+        },
       ],
       recommended: ids[best]!,
       timer: Math.round(timerSeconds(this.focus!.read, 'qbRead') * (s.hurried ? 0.7 : 1) * 10) / 10,
@@ -563,7 +587,11 @@ export class GameSim extends CoachSim {
     const ids = ['truck', 'juke', ...(late ? ['out', 'in'] : ['secure'])];
     const labels = ['Lower the shoulder', 'Make him miss', ...(late ? ['Get out of bounds', 'Stay in bounds'] : ['Protect the ball'])];
     const safe = -M.secureCost - fumCost * M.secureFumble;
-    const ev = [o.truck * ((M.truckYds[0] + M.truckYds[1]) / 2) - (1 - o.truck) * M.truckFail - fumCost * M.truckFumble, o.juke * M.jukeGain - (1 - o.juke) * ((M.jukeMiss[0] + M.jukeMiss[1]) / 2) - fumCost, ...(late ? [safe, safe] : [safe])];
+    const ev = [
+      o.truck * ((M.truckYds[0] + M.truckYds[1]) / 2) - (1 - o.truck) * M.truckFail - fumCost * M.truckFumble,
+      o.juke * M.jukeGain - (1 - o.juke) * ((M.jukeMiss[0] + M.jukeMiss[1]) / 2) - fumCost,
+      ...(late ? [safe, safe] : [safe]),
+    ];
     const seen = [`Success ~${pct(o.truck)}`, `Success ~${pct(o.juke)}`, ...(late ? ['Stops the clock', 'Clock keeps running'] : ['Go down, keep the ball'])];
     const best = argmax(ev);
     this.momentMeta = {
@@ -577,7 +605,11 @@ export class GameSim extends CoachSim {
       tol: M.goodTol,
       bad: M.badGap,
     };
-    const details = ['Run through him: strength and break-tackle', 'Elusiveness: a shot at a big gain', ...(late ? ['Stop the clock', 'Keep the clock running'] : ['Secure it and go down'])];
+    const details = [
+      'Run through him: strength and break-tackle',
+      'Elusiveness: a shot at a big gain',
+      ...(late ? ['Stop the clock', 'Keep the clock running'] : ['Secure it and go down']),
+    ];
     return {
       kind: 'rbContact',
       prompt: `${this.downStr()} at ${this.spot()}. ${carrier.name} is through for ${s.y}.`,

@@ -3,6 +3,8 @@
 // Core sees them through the SportKeys augmentation (keys.ts).
 import type { BaseballPos } from './keys';
 import type { PlayerId } from '../../engine/ids';
+import type { Player, Pos } from '../../engine/types';
+import type { BoxScore as CoreBoxScore, DecisionRecord as CoreDecisionRecord, GamePlan as CoreGamePlan, StatLine as CoreStatLine } from '../../engine/sport';
 
 export interface StatLine {
   gp: number; // games played (every sport's)
@@ -98,3 +100,12 @@ export interface DecisionRecord {
 export type Weather = 'clear' | 'dome' | 'windOut' | 'windIn';
 
 export type BaseballAward = 'mvp' | 'cy' | 'roy';
+
+// Core's shapes are unions over every registered sport. In a baseball league they're baseball's: these narrow them.
+export type BaseballPlayer = Player & BaseballPlayerFields;
+export const bbPlayer = (p: Player): BaseballPlayer => p as BaseballPlayer;
+export const bbPos = (pos: Pos): BaseballPos => pos as BaseballPos;
+export const bbPlan = (t: { plan: CoreGamePlan }): GamePlan => t.plan as GamePlan;
+export const bbBox = (box: CoreBoxScore): BoxScore => box as BoxScore;
+export const bbLine = (line: CoreStatLine): StatLine => line as unknown as StatLine;
+export const bbDecision = (d: CoreDecisionRecord): DecisionRecord => d as DecisionRecord;

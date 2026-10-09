@@ -33,8 +33,27 @@ const RECEIVING: Col[] = [G, { key: 'tg', label: 'Tgt' }, { key: 'rec', label: '
 
 /** Season-line columns on the player card, by position. */
 export const STAT_COLUMNS: Record<FootballPos, readonly Col[]> = {
-  QB: [G, { key: 'pc', label: 'Cmp' }, { key: 'pa', label: 'Att' }, { key: 'py', label: 'Yds' }, { key: 'ptd', label: 'TD' }, { key: 'pint', label: 'Int' }, { key: 'sk', label: 'Sk' }, { key: 'ry', label: 'Rush' }, { key: 'rtd', label: 'RuTD' }],
-  RB: [G, { key: 'ra', label: 'Car' }, { key: 'ry', label: 'Yds' }, { key: 'rtd', label: 'TD' }, { key: 'rec', label: 'Rec' }, { key: 'recy', label: 'RecYd' }, { key: 'rectd', label: 'RecTD' }, { key: 'fum', label: 'Fum' }],
+  QB: [
+    G,
+    { key: 'pc', label: 'Cmp' },
+    { key: 'pa', label: 'Att' },
+    { key: 'py', label: 'Yds' },
+    { key: 'ptd', label: 'TD' },
+    { key: 'pint', label: 'Int' },
+    { key: 'sk', label: 'Sk' },
+    { key: 'ry', label: 'Rush' },
+    { key: 'rtd', label: 'RuTD' },
+  ],
+  RB: [
+    G,
+    { key: 'ra', label: 'Car' },
+    { key: 'ry', label: 'Yds' },
+    { key: 'rtd', label: 'TD' },
+    { key: 'rec', label: 'Rec' },
+    { key: 'recy', label: 'RecYd' },
+    { key: 'rectd', label: 'RecTD' },
+    { key: 'fum', label: 'Fum' },
+  ],
   WR: RECEIVING,
   TE: RECEIVING,
   OT: [G],

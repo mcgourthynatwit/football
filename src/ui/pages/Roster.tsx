@@ -250,11 +250,7 @@ export function DepthChart() {
           </Button>
         }
       />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))}
-      />
+      <Tabs value={tab} onChange={setTab} tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))} />
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groupPositions(l, tab).map((pos) => (
           <Card key={pos} title={posName(l, pos)} subtitle={`${sportOf(l).starters[pos]} starter${sportOf(l).starters[pos] > 1 ? 's' : ''}`} pad={false}>

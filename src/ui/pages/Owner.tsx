@@ -93,8 +93,8 @@ function ForcedBanner({ o }: { o: OwnerState }) {
 
 // ---------- Finances ----------
 
-const REV_ORDER: RevLine[] = ['media', 'tickets', 'suites', 'concessions', 'parking', 'merch', 'sponsors', 'league', 'other'];
-const COST_ORDER: CostLine[] = ['players', 'staff', 'gameday', 'goods', 'levy', 'budgets', 'facilities', 'stadium', 'interest', 'capex', 'other'];
+const REV_ORDER: RevLine[] = ['media', 'tickets', 'suites', 'concessions', 'parking', 'merch', 'sponsors', 'sharing', 'league', 'other'];
+const COST_ORDER: CostLine[] = ['players', 'tax', 'staff', 'gameday', 'goods', 'levy', 'budgets', 'facilities', 'stadium', 'interest', 'capex', 'other'];
 
 export function OwnerFinances() {
   const { l, o } = useOwner();
@@ -123,7 +123,11 @@ export function OwnerFinances() {
         />
         <Stat label="Debt" value={money(o.debt)} sub={`${Math.round(O.debtRate * 100)}% a year · ${money(Math.max(0, room))} more available`} />
         <Stat label={`Profit, ${l.season} so far`} value={money(ytd)} tone={ytd >= 0 ? 'good' : 'bad'} sub={last ? `${last.season}: ${money(last.profit)}` : undefined} />
-        <Stat label="Franchise value" value={money(value)} sub={last ? `${last.season} close: ${money(last.value)}` : `${MARKET_TIER_LABEL[marketTier(o.market)]} ×${o.market.toFixed(2)}`} />
+        <Stat
+          label="Franchise value"
+          value={money(value)}
+          sub={last ? `${last.season} close: ${money(last.value)}` : `${MARKET_TIER_LABEL[marketTier(o.market)]} ×${o.market.toFixed(2)}`}
+        />
         <Card>
           <div className="text-xs text-faint">The bank</div>
           <div className="mt-2 flex flex-wrap gap-2">

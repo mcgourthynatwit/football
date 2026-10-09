@@ -8,7 +8,7 @@ import { addNews } from '../news';
 import { MEDIA } from '../perception';
 import { applyStaffClubScouts } from '../scouts';
 import { computeStandings, rankTeams } from '../season/standings';
-import { sportOf, type PostseasonResult } from '../sport';
+import { rulesOf, sportOf, type PostseasonResult } from '../sport';
 import { moveUserCoach } from '../staff/user-coach';
 import { NO_USER, type Coach, type Game, type League } from '../types';
 import type { Mode } from './mode';
@@ -93,9 +93,9 @@ export function ownerGoalFor(l: League, teamId: TeamId): Coach['goal'] {
   const ranks = [...l.teams].sort((a, b) => perceivedStrength(l, b, MEDIA) - perceivedStrength(l, a, MEDIA)).map((t) => t.id);
   const r = ranks.indexOf(teamId);
   const R = O.goalRanks;
-  const W = O.goalWins;
+  const W = rulesOf(l).goalWins;
   return r < R.conf
-    ? { text: 'Reach the conference championship', wins: 0, kind: 'conf' }
+    ? { text: `Reach the ${sportOf(l).terms.semifinal}`, wins: 0, kind: 'conf' }
     : r < R.playoffs
       ? { text: 'Make the playoffs', wins: 0, kind: 'playoffs' }
       : r < R.wins

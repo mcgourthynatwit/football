@@ -56,10 +56,7 @@ export function DecisionLog({ decisions }: { decisions: DecisionRecord[] }) {
             Expected success <span className="font-medium text-fg tabular">{pct(expected)}</span>
           </span>
           <span className="text-muted">
-            Actual{' '}
-            <span className={cx('font-medium tabular', actual >= expected + 0.05 ? 'text-good' : actual <= expected - 0.05 ? 'text-bad' : 'text-fg')}>
-              {pct(actual)}
-            </span>{' '}
+            Actual <span className={cx('font-medium tabular', actual >= expected + 0.05 ? 'text-good' : actual <= expected - 0.05 ? 'text-bad' : 'text-fg')}>{pct(actual)}</span>{' '}
             <span className="text-faint">
               ({g.filter((r) => r.success).length} of {g.length})
             </span>

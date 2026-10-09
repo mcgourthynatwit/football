@@ -282,14 +282,31 @@ export class CoachSim extends PlaySim {
         const secs = Math.max(0, this.secsLeft() - S.wp.snapSecs);
         const go = this.monteCarlo(true, 'auto', this.scratch());
         const opts: DecisionOption[] = [
-          { id: 'go', label: `Go for it (${this.toGo} to go)`, p: go.succ, stats: [{ label: 'Convert', value: pct(go.succ) }, { label: 'Win', value: wpText(go.wp) }] },
+          {
+            id: 'go',
+            label: `Go for it (${this.toGo} to go)`,
+            p: go.succ,
+            stats: [
+              { label: 'Convert', value: pct(go.succ) },
+              { label: 'Win', value: wpText(go.wp) },
+            ],
+          },
         ];
         const wps = [go.wp];
         if (fgDist <= this.maxFg(off) + 4) {
           const p = this.fgProb(fgDist);
           const missBall = Math.max(20, 100 - (this.ballOn - 7));
-          const w = p * winProbKickoff(lead + 3, secs, false, this.edge(us), this.recv2H(us)) + (1 - p) * winProb(lead, secs, false, missBall, this.edge(us), 1, 10, this.recv2H(us));
-          opts.push({ id: 'fg', label: `Kick a ${fgDist}-yard field goal`, p, stats: [{ label: 'Make', value: pct(p) }, { label: 'Win', value: wpText(w) }] });
+          const w =
+            p * winProbKickoff(lead + 3, secs, false, this.edge(us), this.recv2H(us)) + (1 - p) * winProb(lead, secs, false, missBall, this.edge(us), 1, 10, this.recv2H(us));
+          opts.push({
+            id: 'fg',
+            label: `Kick a ${fgDist}-yard field goal`,
+            p,
+            stats: [
+              { label: 'Make', value: pct(p) },
+              { label: 'Win', value: wpText(w) },
+            ],
+          });
           wps.push(w);
         }
         if (dist > 30) {
@@ -325,8 +342,26 @@ export class CoachSim extends PlaySim {
       kind: 'twoPoint',
       prompt: `Touchdown! You ${diff > 0 ? `lead by ${diff}` : diff < 0 ? `trail by ${-diff}` : 'are tied'} with ${this.clockStr()} left. Kick or go for two?`,
       options: [
-        { id: 'kick', label: 'Kick the extra point', p: xp, stats: [{ label: 'Make', value: pct(xp) }, { label: 'Win', value: wpText(wpKick) }], best: wpKick >= wpTwo },
-        { id: 'two', label: 'Go for two', p: two, stats: [{ label: 'Convert', value: pct(two) }, { label: 'Win', value: wpText(wpTwo) }], best: wpTwo > wpKick },
+        {
+          id: 'kick',
+          label: 'Kick the extra point',
+          p: xp,
+          stats: [
+            { label: 'Make', value: pct(xp) },
+            { label: 'Win', value: wpText(wpKick) },
+          ],
+          best: wpKick >= wpTwo,
+        },
+        {
+          id: 'two',
+          label: 'Go for two',
+          p: two,
+          stats: [
+            { label: 'Convert', value: pct(two) },
+            { label: 'Win', value: wpText(wpTwo) },
+          ],
+          best: wpTwo > wpKick,
+        },
       ],
       recommended: ai ? 'two' : 'kick',
       wp: this.winProbFor(side),
@@ -426,7 +461,17 @@ export class CoachSim extends PlaySim {
     s.forced = null;
     s.log = [];
     s.injuries = [];
-    s.box = { teams: [emptyTeamBox(), emptyTeamBox()], quarters: [[0, 0, 0, 0], [0, 0, 0, 0]], players: {}, drives: [], scoring: [], injuries: [] };
+    s.box = {
+      teams: [emptyTeamBox(), emptyTeamBox()],
+      quarters: [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
+      players: {},
+      drives: [],
+      scoring: [],
+      injuries: [],
+    };
     const copyTeam = (t: SimTeam): SimTeam => ({ ...t, g: Object.fromEntries(Object.entries(t.g).map(([k, v]) => [k, v.slice()])) as SimTeam['g'] });
     s.teams = [copyTeam(this.teams[0]), copyTeam(this.teams[1])];
     return s;
@@ -681,7 +726,11 @@ export class CoachSim extends PlaySim {
     }
     cands.sort((a, b) => b.score - a.score);
     const picks: DecisionOption[] = cands.slice(0, 4).map(({ score: _s, ...o }) => o);
-    picks.push(stage === 'off' ? { id: 'calm', label: 'Stay the course', detail: 'Calm, steady adjustments', cost: 'Small lift only' } : { id: 'none', label: 'No change', detail: 'Keep the current plan', cost: '' });
+    picks.push(
+      stage === 'off'
+        ? { id: 'calm', label: 'Stay the course', detail: 'Calm, steady adjustments', cost: 'Small lift only' }
+        : { id: 'none', label: 'No change', detail: 'Keep the current plan', cost: '' },
+    );
     const leadTxt = lead > 0 ? `You lead by ${lead}.` : lead < 0 ? `You trail by ${-lead}.` : 'All square.';
     return {
       kind: stage === 'off' ? 'halftimeOff' : 'halftimeDef',
@@ -701,8 +750,17 @@ export class CoachSim extends PlaySim {
     const mT = this.mods[them];
     const lead = this.score[us] - this.score[them];
     const labels: Record<string, string> = {
-      protect: 'extra blockers in protection', hot: 'blitz beaters installed', run: 'lean on the run', pass: 'open it up', fiery: 'fiery speech', calm: 'calm adjustments',
-      stopRun: 'commit to stopping the run', takeDeep: 'take away the deep ball', double: 'double the top receiver', spy: 'spy the quarterback', heat: 'turn up the heat',
+      protect: 'extra blockers in protection',
+      hot: 'blitz beaters installed',
+      run: 'lean on the run',
+      pass: 'open it up',
+      fiery: 'fiery speech',
+      calm: 'calm adjustments',
+      stopRun: 'commit to stopping the run',
+      takeDeep: 'take away the deep ball',
+      double: 'double the top receiver',
+      spy: 'spy the quarterback',
+      heat: 'turn up the heat',
     };
     switch (choice) {
       case 'protect':

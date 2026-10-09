@@ -33,9 +33,34 @@ export function teamGames(games: Game[], teamId: TeamId, scope: GameScope = 'all
 
 // Exhaustive key list (typed so a new TeamBox field fails to compile until added here).
 const BOX_KEYS = Object.keys({
-  plays: 0, yards: 0, passYds: 0, rushYds: 0, firstDowns: 0, turnovers: 0, penalties: 0, penYds: 0, top: 0,
-  thirdAtt: 0, thirdConv: 0, fourthAtt: 0, fourthConv: 0, sacked: 0, passAtt: 0, passCmp: 0, rushAtt: 0, ints: 0,
-  fumLost: 0, rzAtt: 0, rzTd: 0, fga: 0, fgm: 0, punts: 0, xpa: 0, xpm: 0, twoAtt: 0, twoConv: 0,
+  plays: 0,
+  yards: 0,
+  passYds: 0,
+  rushYds: 0,
+  firstDowns: 0,
+  turnovers: 0,
+  penalties: 0,
+  penYds: 0,
+  top: 0,
+  thirdAtt: 0,
+  thirdConv: 0,
+  fourthAtt: 0,
+  fourthConv: 0,
+  sacked: 0,
+  passAtt: 0,
+  passCmp: 0,
+  rushAtt: 0,
+  ints: 0,
+  fumLost: 0,
+  rzAtt: 0,
+  rzTd: 0,
+  fga: 0,
+  fgm: 0,
+  punts: 0,
+  xpa: 0,
+  xpm: 0,
+  twoAtt: 0,
+  twoConv: 0,
 } satisfies Record<keyof TeamBox, 0>) as (keyof TeamBox)[];
 
 export function sumTeamBoxes(boxes: TeamBox[]): TeamBox {

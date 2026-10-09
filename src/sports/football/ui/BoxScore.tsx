@@ -47,9 +47,30 @@ export function PlayerStats({ box, side }: { box: BoxScore; side: 0 | 1 }) {
     .map(([id, s]) => ({ id: Number(id), s: s as Line }))
     .filter((x) => x.s.side === side);
   const groups: { title: string; head: string[]; rows: { id: number; name: string; cells: (string | number)[] }[] }[] = [
-    { title: 'Passing', head: ['C/A', 'Yds', 'TD', 'Int', 'Sk'], rows: lines.filter((x) => x.s.pa > 0).sort((a, b) => b.s.pa - a.s.pa).map(({ id, s }) => ({ id, name: s.name, cells: [`${s.pc}/${s.pa}`, s.py, s.ptd, s.pint, s.sk] })) },
-    { title: 'Rushing', head: ['Car', 'Yds', 'Avg', 'TD'], rows: lines.filter((x) => x.s.ra > 0).sort((a, b) => b.s.ry - a.s.ry).map(({ id, s }) => ({ id, name: s.name, cells: [s.ra, s.ry, (s.ry / s.ra).toFixed(1), s.rtd] })) },
-    { title: 'Receiving', head: ['Rec/Tgt', 'Yds', 'TD'], rows: lines.filter((x) => x.s.tg > 0).sort((a, b) => b.s.recy - a.s.recy).map(({ id, s }) => ({ id, name: s.name, cells: [`${s.rec}/${s.tg}`, s.recy, s.rectd] })) },
+    {
+      title: 'Passing',
+      head: ['C/A', 'Yds', 'TD', 'Int', 'Sk'],
+      rows: lines
+        .filter((x) => x.s.pa > 0)
+        .sort((a, b) => b.s.pa - a.s.pa)
+        .map(({ id, s }) => ({ id, name: s.name, cells: [`${s.pc}/${s.pa}`, s.py, s.ptd, s.pint, s.sk] })),
+    },
+    {
+      title: 'Rushing',
+      head: ['Car', 'Yds', 'Avg', 'TD'],
+      rows: lines
+        .filter((x) => x.s.ra > 0)
+        .sort((a, b) => b.s.ry - a.s.ry)
+        .map(({ id, s }) => ({ id, name: s.name, cells: [s.ra, s.ry, (s.ry / s.ra).toFixed(1), s.rtd] })),
+    },
+    {
+      title: 'Receiving',
+      head: ['Rec/Tgt', 'Yds', 'TD'],
+      rows: lines
+        .filter((x) => x.s.tg > 0)
+        .sort((a, b) => b.s.recy - a.s.recy)
+        .map(({ id, s }) => ({ id, name: s.name, cells: [`${s.rec}/${s.tg}`, s.recy, s.rectd] })),
+    },
     {
       title: 'Defense',
       head: ['Tkl', 'Sck', 'Int', 'PD', 'FF'],
@@ -59,7 +80,11 @@ export function PlayerStats({ box, side }: { box: BoxScore; side: 0 | 1 }) {
         .slice(0, 10)
         .map(({ id, s }) => ({ id, name: `${s.name}`, cells: [s.tkl, s.sacks, s.dint, s.pd, s.ff] })),
     },
-    { title: 'Kicking', head: ['FG', 'XP'], rows: lines.filter((x) => x.s.fga + x.s.xpa > 0).map(({ id, s }) => ({ id, name: s.name, cells: [`${s.fgm}/${s.fga}`, `${s.xpm}/${s.xpa}`] })) },
+    {
+      title: 'Kicking',
+      head: ['FG', 'XP'],
+      rows: lines.filter((x) => x.s.fga + x.s.xpa > 0).map(({ id, s }) => ({ id, name: s.name, cells: [`${s.fgm}/${s.fga}`, `${s.xpm}/${s.xpa}`] })),
+    },
   ];
   return (
     <div className="overflow-x-auto">

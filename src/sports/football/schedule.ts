@@ -10,7 +10,10 @@ type Pair = [TeamId, TeamId]; // [home, away]
 
 function divisionTeams(league: League): TeamId[][][] {
   // [conf][div] → team ids ordered by last season's division finish (or id order)
-  const out: TeamId[][][] = [[[], [], [], []], [[], [], [], []]];
+  const out: TeamId[][][] = [
+    [[], [], [], []],
+    [[], [], [], []],
+  ];
   for (const t of league.teams) out[t.conf]![t.div]!.push(t.id);
   if (league.lastStandings) {
     const rank = new Map(league.lastStandings.map((id, i) => [id, i]));
@@ -25,9 +28,18 @@ export function matchups(league: League): Pair[] {
   const D = divisionTeams(league);
   const games: Pair[] = [];
   const intraRot = [
-    [[0, 1], [2, 3]],
-    [[0, 2], [1, 3]],
-    [[0, 3], [1, 2]],
+    [
+      [0, 1],
+      [2, 3],
+    ],
+    [
+      [0, 2],
+      [1, 3],
+    ],
+    [
+      [0, 3],
+      [1, 2],
+    ],
   ][y % 3]!;
   const partner = (d: number) => {
     for (const [a, b] of intraRot) {
@@ -46,23 +58,25 @@ export function matchups(league: League): Pair[] {
     }
     // Rotating intra-conference division (4 games)
     for (const [a, b] of intraRot) {
-      const da = D[c]![a!]!, db = D[c]![b!]!;
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 4; j++) games.push((i + j) % 2 === 0 ? [da[i]!, db[j]!] : [db[j]!, da[i]!]);
+      const da = D[c]![a!]!,
+        db = D[c]![b!]!;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) games.push((i + j) % 2 === 0 ? [da[i]!, db[j]!] : [db[j]!, da[i]!]);
     }
     // Same-place games vs the two remaining intra-conference divisions
     for (let a = 0; a < 4; a++)
       for (let b = a + 1; b < 4; b++) {
         if (partner(a) === b) continue;
         for (let k = 0; k < 4; k++) {
-          const ta = D[c]![a]![k]!, tb = D[c]![b]![k]!;
+          const ta = D[c]![a]![k]!,
+            tb = D[c]![b]![k]!;
           games.push((k + y + a) % 2 === 0 ? [ta, tb] : [tb, ta]);
         }
       }
   }
   // Inter-conference rotation (4 games) and 17th same-place game
   for (let d = 0; d < 4; d++) {
-    const da = D[0]![d]!, db = D[1]![(d + y) % 4]!;
+    const da = D[0]![d]!,
+      db = D[1]![(d + y) % 4]!;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) games.push((i + j + y) % 2 === 0 ? [da[i]!, db[j]!] : [db[j]!, da[i]!]);
     const dc = D[1]![(d + y + 2) % 4]!;
     for (let k = 0; k < 4; k++) games.push(y % 2 === 0 ? [da[k]!, dc[k]!] : [dc[k]!, da[k]!]);

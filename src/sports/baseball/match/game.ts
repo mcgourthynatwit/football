@@ -180,6 +180,14 @@ export class BaseballSim implements LiveMatch {
     return this.over;
   }
 
+  /** The matchup now, for the live view: who's up, who's pitching and his pitch count. */
+  situation(): { batting: 0 | 1; batter: { id: PlayerId; name: string }; pitcher: { id: PlayerId; name: string }; pitches: number } {
+    const b = this.bi;
+    const order = this.sides[b].lineup;
+    const p = this.pitcher(this.fi);
+    return { batting: b, batter: order[this.next[b] % order.length]!, pitcher: p, pitches: this.pitches[p.id] ?? 0 };
+  }
+
   userSide(): 0 | 1 {
     return this.sides[0].isUser ? 0 : 1;
   }
@@ -233,7 +241,9 @@ export class BaseballSim implements LiveMatch {
       if (!this.startHalf()) return true; // paused for the user's bullpen call
     }
     if (!this.maybeSteal()) return true; // paused for the user's steal call
+    const runs = this.score[0] + this.score[1];
     if (this.outs < 3) this.plateAppearance();
+    if (this.score[0] + this.score[1] > runs) this.box.scoring.push(`${this.lastPlay.replace(/!$/, '')}: ${this.scoreText()}`);
     // Walk-off: the home side takes the lead in the ninth or later.
     if (this.half === 1 && this.inning >= 9 && this.score[0] > this.score[1]) this.finish(true);
     else if (this.outs >= 3) this.endHalf();

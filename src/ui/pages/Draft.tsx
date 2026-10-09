@@ -387,10 +387,12 @@ export function Scouting() {
                       </IconButton>
                       <IconButton
                         label={intelOf(l, p.id).tag ? 'Remove target' : 'Mark as target'}
-                        onClick={() => act((lg) => {
-                          const it = intelFor(lg, p.id);
-                          it.tag = it.tag ? undefined : 'Target';
-                        })}
+                        onClick={() =>
+                          act((lg) => {
+                            const it = intelFor(lg, p.id);
+                            it.tag = it.tag ? undefined : 'Target';
+                          })
+                        }
                       >
                         <Star size={14} className={cx(intelOf(l, p.id).tag && 'fill-warn text-warn')} />
                       </IconButton>

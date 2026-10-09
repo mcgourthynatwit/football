@@ -61,24 +61,85 @@ export type Concept = 'quick' | 'medium' | 'deep' | 'screen' | 'playAction';
 
 export function emptyLine(): StatLine {
   return {
-    gp: 0, pa: 0, pc: 0, py: 0, ptd: 0, pint: 0, sk: 0, ra: 0, ry: 0, rtd: 0, fum: 0, tg: 0, rec: 0, recy: 0, rectd: 0,
-    tkl: 0, sacks: 0, dint: 0, pd: 0, ff: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, pun: 0, puny: 0,
+    gp: 0,
+    pa: 0,
+    pc: 0,
+    py: 0,
+    ptd: 0,
+    pint: 0,
+    sk: 0,
+    ra: 0,
+    ry: 0,
+    rtd: 0,
+    fum: 0,
+    tg: 0,
+    rec: 0,
+    recy: 0,
+    rectd: 0,
+    tkl: 0,
+    sacks: 0,
+    dint: 0,
+    pd: 0,
+    ff: 0,
+    fgm: 0,
+    fga: 0,
+    xpm: 0,
+    xpa: 0,
+    pun: 0,
+    puny: 0,
   };
 }
 
 export function emptyTeamBox(): TeamBox {
   return {
-    plays: 0, yards: 0, passYds: 0, rushYds: 0, firstDowns: 0, turnovers: 0, penalties: 0, penYds: 0, top: 0,
-    thirdAtt: 0, thirdConv: 0, fourthAtt: 0, fourthConv: 0, sacked: 0, passAtt: 0, passCmp: 0, rushAtt: 0, ints: 0,
-    fumLost: 0, rzAtt: 0, rzTd: 0, fga: 0, fgm: 0, punts: 0, xpa: 0, xpm: 0, twoAtt: 0, twoConv: 0,
+    plays: 0,
+    yards: 0,
+    passYds: 0,
+    rushYds: 0,
+    firstDowns: 0,
+    turnovers: 0,
+    penalties: 0,
+    penYds: 0,
+    top: 0,
+    thirdAtt: 0,
+    thirdConv: 0,
+    fourthAtt: 0,
+    fourthConv: 0,
+    sacked: 0,
+    passAtt: 0,
+    passCmp: 0,
+    rushAtt: 0,
+    ints: 0,
+    fumLost: 0,
+    rzAtt: 0,
+    rzTd: 0,
+    fga: 0,
+    fgm: 0,
+    punts: 0,
+    xpa: 0,
+    xpm: 0,
+    twoAtt: 0,
+    twoConv: 0,
   };
 }
 
 const INJURIES: [string, number, number][] = [
   // desc, min weeks, max weeks
-  ['ankle sprain', 1, 3], ['hamstring strain', 1, 4], ['knee sprain', 2, 6], ['concussion', 1, 2], ['shoulder injury', 1, 5],
-  ['high ankle sprain', 3, 7], ['broken hand', 3, 6], ['torn ACL', 17, 17], ['torn Achilles', 17, 17], ['groin strain', 1, 3],
-  ['rib injury', 1, 3], ['back spasms', 0, 1], ['turf toe', 2, 6], ['MCL sprain', 3, 8], ['pectoral tear', 12, 17],
+  ['ankle sprain', 1, 3],
+  ['hamstring strain', 1, 4],
+  ['knee sprain', 2, 6],
+  ['concussion', 1, 2],
+  ['shoulder injury', 1, 5],
+  ['high ankle sprain', 3, 7],
+  ['broken hand', 3, 6],
+  ['torn ACL', 17, 17],
+  ['torn Achilles', 17, 17],
+  ['groin strain', 1, 3],
+  ['rib injury', 1, 3],
+  ['back spasms', 0, 1],
+  ['turf toe', 2, 6],
+  ['MCL sprain', 3, 8],
+  ['pectoral tear', 12, 17],
 ];
 
 export interface GameInput {
@@ -103,7 +164,10 @@ export abstract class GameFlow implements LiveMatch {
   down = 1;
   toGo = 10;
   score: [number, number] = [0, 0];
-  qScores: [number[], number[]] = [[0, 0, 0, 0], [0, 0, 0, 0]];
+  qScores: [number[], number[]] = [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ];
   timeouts: [number, number] = [3, 3];
   phase: 'kickoff' | 'scrimmage' | 'pat' | 'over' = 'kickoff';
   kicker: 0 | 1 = 0;
@@ -153,7 +217,10 @@ export abstract class GameFlow implements LiveMatch {
     }
     this.box = {
       teams: [emptyTeamBox(), emptyTeamBox()],
-      quarters: [[0, 0, 0, 0], [0, 0, 0, 0]],
+      quarters: [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
       players: {},
       drives: [],
       scoring: [],
@@ -699,7 +766,7 @@ export abstract class GameFlow implements LiveMatch {
         burn += 2;
       } else burn += 40;
     }
-    return this.clock <= burn && (d > 0);
+    return this.clock <= burn && d > 0;
   }
 
   protected kneel() {
@@ -749,7 +816,8 @@ export abstract class GameFlow implements LiveMatch {
     const fgDist = dist + 17;
     const maxFg = this.maxFg(off);
     const d = this.diff;
-    const aggr = S.fourthDown[off.plan.fourthDown === 'aggressive' ? 'aggressive' : off.plan.fourthDown === 'conservative' ? 'conservative' : 'normal'] + (off.plan.aggressiveness - 0.5);
+    const aggr =
+      S.fourthDown[off.plan.fourthDown === 'aggressive' ? 'aggressive' : off.plan.fourthDown === 'conservative' ? 'conservative' : 'normal'] + (off.plan.aggressiveness - 0.5);
     const late = this.q >= 4;
     if (late && d < 0) {
       const desperate = this.clock <= 120 || (d < -3 && this.clock <= 270) || (d < -8 && this.clock <= 450) || (d < -16 && this.clock <= 600);

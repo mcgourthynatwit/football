@@ -90,11 +90,7 @@ export function CareerDepth() {
         <p className="border-b border-line px-4 py-2 text-xs text-muted">{roomNote(l)}</p>
         <DepthTable l={l} pos={p.pos} />
       </Card>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))}
-      />
+      <Tabs value={tab} onChange={setTab} tabs={sportOf(l).positionGroups.map((g) => ({ value: g.id, label: g.label }))} />
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groupPositions(l, tab).map((pos) => (
           <Card key={pos} title={posName(l, pos)} subtitle={`${sportOf(l).starters[pos]} starter${sportOf(l).starters[pos] > 1 ? 's' : ''}`} pad={false}>

@@ -12,7 +12,7 @@ import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, S
 import { money, ovrEst, pname, posOptions, posOrder, potEst } from '../view';
 import { rulesOf } from '../../engine/sport';
 import { teamPlayers } from '../../engine/roster';
-import { capSpace } from '../../engine/cap';
+import { capModel, capSpace } from '../../engine/cap';
 
 function priorities(p: Player): string {
   const { money: m, winning, role } = p.prefs;
@@ -51,7 +51,10 @@ function Resign() {
   const th = { sort, onSort };
   return (
     <div>
-      <PageHeader title="Re-sign period" description={`Cap space ${money(capSpace(l, team))}. Unsigned players become free agents when free agency opens. You can franchise-tag one player.`} />
+      <PageHeader
+        title="Re-sign period"
+        description={`${capModel(l).roomLabel} ${money(capSpace(l, team))}. Unsigned players become free agents when free agency opens. You can franchise-tag one player.`}
+      />
       <Card pad={false}>
         {expiring.length === 0 ? (
           <Empty>No expiring contracts.</Empty>
@@ -60,12 +63,24 @@ function Resign() {
             <thead>
               <tr>
                 <CompareHeader />
-                <SortTh k="pos" {...th} className="w-16">Pos</SortTh>
-                <SortTh k="name" {...th}>Name</SortTh>
-                <SortTh k="age" {...th} num className="w-16">Age</SortTh>
-                <SortTh k="ovr" {...th} className="w-44">Our grade</SortTh>
-                <SortTh k="ask" {...th} num className="w-32">Asking</SortTh>
-                <SortTh k="stance" {...th} className="w-44">Stance</SortTh>
+                <SortTh k="pos" {...th} className="w-16">
+                  Pos
+                </SortTh>
+                <SortTh k="name" {...th}>
+                  Name
+                </SortTh>
+                <SortTh k="age" {...th} num className="w-16">
+                  Age
+                </SortTh>
+                <SortTh k="ovr" {...th} className="w-44">
+                  Our grade
+                </SortTh>
+                <SortTh k="ask" {...th} num className="w-32">
+                  Asking
+                </SortTh>
+                <SortTh k="stance" {...th} className="w-44">
+                  Stance
+                </SortTh>
                 <th className="w-64" />
               </tr>
             </thead>
@@ -176,7 +191,7 @@ function Market() {
       />
       <div className="mb-4 flex flex-wrap gap-6 text-[13px] text-muted">
         <span>
-          Cap space <span className="font-medium text-fg tabular">{money(space)}</span>
+          {capModel(l).roomLabel} <span className="font-medium text-fg tabular">{money(space)}</span>
         </span>
         {inFa && (
           <span>
@@ -184,7 +199,10 @@ function Market() {
           </span>
         )}
         <span>
-          Roster <span className="font-medium text-fg tabular">{rosterN} / {rosterMax}</span>
+          Roster{' '}
+          <span className="font-medium text-fg tabular">
+            {rosterN} / {rosterMax}
+          </span>
         </span>
       </div>
       <NeedsBar l={l} active={pos} onPick={(p) => setPos(pos === p ? 'ALL' : p)} />
@@ -194,14 +212,32 @@ function Market() {
             <thead>
               <tr>
                 <CompareHeader />
-                <SortTh k="pos" {...th} className="w-16">Pos</SortTh>
-                <SortTh k="name" {...th}>Name</SortTh>
-                <SortTh k="age" {...th} num className="w-16">Age</SortTh>
-                <SortTh k="ovr" {...th} className="w-44">Our grade</SortTh>
-                <SortTh k="pot" {...th} className="w-32">Potential</SortTh>
-                <SortTh k="ask" {...th} num className="w-32">Asking</SortTh>
-                <SortTh k="prio" {...th} className="w-36">Priority</SortTh>
-                {inFa && <SortTh k="suitors" {...th} num className="w-24">Suitors</SortTh>}
+                <SortTh k="pos" {...th} className="w-16">
+                  Pos
+                </SortTh>
+                <SortTh k="name" {...th}>
+                  Name
+                </SortTh>
+                <SortTh k="age" {...th} num className="w-16">
+                  Age
+                </SortTh>
+                <SortTh k="ovr" {...th} className="w-44">
+                  Our grade
+                </SortTh>
+                <SortTh k="pot" {...th} className="w-32">
+                  Potential
+                </SortTh>
+                <SortTh k="ask" {...th} num className="w-32">
+                  Asking
+                </SortTh>
+                <SortTh k="prio" {...th} className="w-36">
+                  Priority
+                </SortTh>
+                {inFa && (
+                  <SortTh k="suitors" {...th} num className="w-24">
+                    Suitors
+                  </SortTh>
+                )}
                 <th className="w-36" />
               </tr>
             </thead>

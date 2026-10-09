@@ -317,8 +317,8 @@ export type BudgetKey = 'marketing';
 export type ProjectId = 'seats' | 'suites' | 'board' | 'renovate';
 /** Club facilities, levels 0–5 (2 = league average). Every club has them; only the owner can build. */
 export type FacilityId = 'training' | 'medical' | 'players' | 'scouting';
-export type RevLine = 'media' | 'tickets' | 'suites' | 'concessions' | 'parking' | 'merch' | 'sponsors' | 'league' | 'other';
-export type CostLine = 'players' | 'staff' | 'gameday' | 'goods' | 'levy' | 'budgets' | 'facilities' | 'stadium' | 'interest' | 'capex' | 'other';
+export type RevLine = 'media' | 'tickets' | 'suites' | 'concessions' | 'parking' | 'merch' | 'sponsors' | 'sharing' | 'league' | 'other';
+export type CostLine = 'players' | 'tax' | 'staff' | 'gameday' | 'goods' | 'levy' | 'budgets' | 'facilities' | 'stadium' | 'interest' | 'capex' | 'other';
 
 export interface Sponsor {
   id: number;

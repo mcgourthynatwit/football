@@ -15,7 +15,7 @@ import { useGo } from '../crumbs';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { money, pname, posOrder, teamName } from '../view';
 import { teamPlayers } from '../../engine/roster';
-import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
+import { applyCapBonus, capHit, capModel, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
 import { coachOf, stayOnJob, takeJob } from '../../engine/modes/mode';
 import { indexed, sportOf } from '../../engine/sport';
@@ -445,7 +445,7 @@ export function CapPage() {
             ['Payroll', money(payroll(l, team.id))],
             ['Dead money', money(team.deadCap)],
             ...(team.capBonus ? ([['Cap bonus', money(team.capBonus)]] as const) : []),
-            ['Cap space', money(capSpace(l, team))],
+            [capModel(l).roomLabel, money(capSpace(l, team))],
           ] as const
         ).map(([k, v]) => (
           <Card key={k}>
@@ -675,9 +675,7 @@ export function FiredPage() {
             nav('/');
           }}
         >
-          {owner
-            ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(indexed(l, CONFIG.ownerMode.bailout))} of your own)`
-            : `Go back to the ${l.teams[l.userTeamId]!.name}`}
+          {owner ? `Bail out the ${l.teams[l.userTeamId]!.name} (${money(indexed(l, CONFIG.ownerMode.bailout))} of your own)` : `Go back to the ${l.teams[l.userTeamId]!.name}`}
         </Button>
         <Button variant="ghost" onClick={() => setLeague(null, null)}>
           {owner ? 'Walk away' : 'Retire from coaching'}

@@ -25,9 +25,26 @@ export const BB = {
     rookieYears: 3, // pre-arbitration years on a first contract
     faPoolSize: 80, // unsigned veterans at generation
     initialSlotMax: 300, // latest draft slot a generated young player's first deal is priced at
+    goalWins: { high: 78, low: 66 }, // of 162
     farmMax: 24, // the farm: drafted and optioned players off the 26 (one tier stands in for the minors)
     farmAgeMax: 26, // oldest a player may be optioned down
     control: { years: 6, arbFrom: 3, arbShare: [0.4, 0.6, 0.8] }, // six years of control, arbitration from year three
+    // 81 home games in smaller parks at lower prices; each game moves the fans about a tenth as much as a football Sunday.
+    venue: {
+      capacity: [35_000, 45_000],
+      suites: [50, 80],
+      quoteSeats: 40_000,
+      homeGames: 81,
+      ticket: 38,
+      parking: 25,
+      demand: 0.8, // most nights the park isn't full
+      perCap: 15,
+      gamedayCost: 220,
+      merchWeek: 750,
+      playoffPayout: 1_200,
+      winPrior: 20,
+      gameFans: 0.12,
+    },
     // Small-market levers (§16.10): payroll already carries the market, so facilities don't scale with it.
     market: { revenueShare: 0.75, balancePicks: 8, scoutingEdge: 8, facilityMarketK: 0 },
   },
@@ -73,28 +90,32 @@ export const BB = {
     hbp: 0.011, // hit by pitch, per PA
     walk: 0.08, // walk, per PA
     strikeout: 0.249, // strikeout, per PA that isn't a walk or HBP
-    homer: 0.037, // home run, per contact (PA that's none of the above)
-    babip: 0.276, // hit, per ball in play
+    homer: 0.039, // home run, per contact (PA that's none of the above)
+    babip: 0.273, // hit, per ball in play
     double: 0.235, // share of non-homer hits that are doubles...
     triple: 0.022, // ...and triples
     k: { eye: 0.11, ctl: 0.102, frame: 0.038 }, // walk logit per 10: batter eye (+), pitcher control (−), catcher framing (−)
     so: { avk: 0.102, con: 0.038, stf: 0.11, vel: 0.046, frame: 0.032 }, // strikeout logit per 10: batter (−), pitcher (+)
     hr: { pow: 0.151, mov: 0.065, stf: 0.027, wind: 0.12 }, // home-run logit per 10: power (+), pitcher (−); wind out/in
     bip: { con: 0.058, mov: 0.046, stf: 0.013, def: 0.052, spd: 0.019 }, // hit-on-ball-in-play logit per 10
+    platoonSwap: 3, // a bench bat with the platoon edge starts if his bat is within this many points
     platoon: 0.1, // logit edge to a batter facing an opposite-handed pitcher (switch hitters always have it)
     xbh: { pow: 0.18, spd: 0.25 }, // double / triple share shift per 10 of power / speed
     groundShare: 0.45, // share of balls-in-play outs on the ground (sinkerballers more)
     groundMov: 0.05, // ...plus this per 10 of movement
     dp: 0.2, // double play, per ground-ball out with a runner on first and fewer than two out
-    groundScore: 0.45, // a runner on third scores on a ground-ball out (fewer than two out)
-    sacFly: 0.55, // a fly-ball out scores a runner from third (fewer than two out)...
+    groundScore: 0.36, // a runner on third scores on a ground-ball out (fewer than two out)
+    sacFly: 0.47, // a fly-ball out scores a runner from third (fewer than two out)...
     tagUp: 0.25, // ...and moves a runner from second to third
     error: 0.03, // reach on error, per ball in play...
     errorFld: 0.25, // ...logit per 10 of the defense's hands (−)
     // Runners on a hit: chance to take the extra base (first to third on a single, scoring from second on a single,
     // scoring from first on a double), plus speed per 10.
-    extraBase: { firstToThird: 0.26, secondHome: 0.55, firstHomeOnDouble: 0.42, spd: 0.08 },
-    steal: { attempt: 0.1, attemptSpd: 0.035, success: 0.77, spd: 0.07, arm: 0.04, hold: 0.03 }, // per PA with a runner on first only
+    extraBase: { firstToThird: 0.22, secondHome: 0.42, firstHomeOnDouble: 0.34, spd: 0.08 },
+    steal: { attempt: 0.15, attemptSpd: 0.035, success: 0.77, spd: 0.07, arm: 0.04, hold: 0.03 }, // per PA with a runner on first only
+    stealPresets: [0.2, 0.5, 0.85] as readonly number[], // the game plan's steal settings: station to station, pick spots, run
+    leashStep: 10, // pitches a short or long leash moves the starter's hook
+    stealPlan: { base: 0.35, tactics: 0.3 }, // an AI manager's steal setting: base plus this × his tactics / 100
     stealAggression: 2, // attempt rate multiplier per point of the plan's steal setting (0.5 is the default)
     stealMaxTry: 0.5, // cap on the attempt chance per PA
     stealSafe: [0.4, 0.95] as readonly [number, number], // success chance bounds

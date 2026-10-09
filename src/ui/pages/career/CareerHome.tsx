@@ -2,7 +2,18 @@
 // free-agent offers, and the life log. Ratings only ever appear as your coaches' (or the media's) read.
 import { Play, ShoppingBag, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ACTIVITIES, activityBlock, activityDetail, applyActivity, applyPurchase, nextOpponent, purchaseBlock, PURCHASES, upkeep, type ActivityGroup } from '../../../engine/career/activities';
+import {
+  ACTIVITIES,
+  activityBlock,
+  activityDetail,
+  applyActivity,
+  applyPurchase,
+  nextOpponent,
+  purchaseBlock,
+  PURCHASES,
+  upkeep,
+  type ActivityGroup,
+} from '../../../engine/career/activities';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { perceivedAttr } from '../../../engine/perception';

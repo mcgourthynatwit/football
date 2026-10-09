@@ -331,7 +331,6 @@ export const CONFIG = {
     },
   },
 
-
   prospects: {
     potWeight: 0.65, // projection score = potWeight * perceived ceiling + ovrWeight * perceived now
     ovrWeight: 0.35,
@@ -434,7 +433,6 @@ export const CONFIG = {
     injuryAge: 30,
     injuryBump: 0.8,
   },
-
 
   trade: {
     exp: 1.9,
@@ -632,7 +630,6 @@ export const CONFIG = {
     // Season goal by the media's preseason rank (0 = best): conference final for the top `conf`, playoffs below
     // `playoffs`, then `winsHigh` wins below `wins`, else `winsLow`.
     goalRanks: { conf: 4, playoffs: 12, wins: 22 },
-    goalWins: { high: 8, low: 5 },
   },
 
   cheats: {
@@ -710,7 +707,6 @@ export const CONFIG = {
     overdraftRate: 0.18, // annual interest on a negative operating balance
     borrowStep: 25_000, // $K per borrow / repay click
     mediaShare: 0.5, // league media money per team per league year, as a share of the cap
-    playoffPayout: 3_500, // $K the league pays per playoff game played
     salaryFloor: 0.85, // share of the cap that must reach players each league year; any shortfall is paid to them at season's end
     eventMemory: 5, // recent random owner events that can't come up again yet
     fanRevert: 0.03, // share of the gap to 50 the fan meter closes each regular-season week (fan bases are sticky)
@@ -721,37 +717,27 @@ export const CONFIG = {
     conditionValue: 900, // $K per stadium condition point
 
     stadium: {
-      capacity: [62_000, 74_000] as const, // seats, from small to big market
-      quoteSeats: 68_000, // the stadium size game-day and maintenance costs are quoted at
-      projectedHomeGames: 8.5, // home games a season in the pre-history revenue baseline
-      suites: [90, 150] as const,
       condition: [55, 90] as const, // 0–100 at takeover
       suiteLease: 290, // $K per suite per season at market 1
       suiteFill: 0.5, // suite occupancy share that tracks demand (the rest is multi-year leases)
       decay: 3, // condition points lost per season
-      maintenance: 9_000, // $K per season at 68k seats
+      maintenance: 9_000, // $K per season at the sport's quote size (rules.venue.quoteSeats)
       conditionK: 0.004, // demand per condition point above 70
       amenityK: 0.035, // demand per amenities level (0–3)
       maxAmenities: 3,
     },
 
     gate: {
-      refTicket: 115, // $ average ticket at market 1 where an average team about sells out
       elasticity: 1.4, // ticket demand scales by (price / ref)^-elasticity
-      base: 1.02, // demand / capacity at the reference price for an average team
       fansK: 0.008, // demand per fan-meter point above 50
       winK: 0.5, // demand per point of win% above .500 (shrunk toward .500 early in the season)
-      winPrior: 4, // games of .500 blended into the win% early on
       rivalK: 0.05, // extra demand for a division opponent
       priceFansK: 0.6, // fan-meter change per home game per 10% the ticket is below (+) or above (−) the ref price
       priceFansCap: 2, // cap on that change per game
       soldOutFans: 0.3, // fan-meter points for a sellout
       emptyFans: -0.6, // fan-meter points when under 85% full
-      gamedayCost: 1_300, // $K per home game at 68k seats (crews, security, utilities)
       levy: 0.12, // share of ticket revenue paid into league revenue sharing
-      perCap: 26, // $ concessions spend per fan at standard prices
       concElasticity: 0.7, // concession volume scales by priceLevel^-this
-      parking: 40, // $ reference parking price
       carsPerFan: 0.3,
       parkingElasticity: 0.9,
       playoffPrice: 1.6, // price multiplier on a home playoff game (demand is always there)
@@ -772,7 +758,6 @@ export const CONFIG = {
     },
 
     merch: {
-      base: 1_100, // $K per week at market 1, fans 50, .500
       fansExp: 1.3, // merch scales by (fans / 50)^this
       winK: 0.8, // per point of win% above .500
       titleBoost: 1.35, // multiplier the season after a title
@@ -994,7 +979,6 @@ export const CONFIG = {
       house: { cost: 2500, upkeep: 15, happy: 15, fame: 5 },
     },
   },
-
 } as const;
 
 export type Config = typeof CONFIG;

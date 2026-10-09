@@ -1,4 +1,4 @@
-// Every route renders with football (PLAN §16.6 R6 exit): the coach, owner and career apps, on a league one week
+// Every route renders with every sport (PLAN §16.6 R6 exit; baseball from R7): the coach, owner and career apps, on a league one week
 // into the season, through react-dom/server (no DOM needed). Route paths are read from the route tables, so a new
 // page is covered as soon as it's routed. A sport without its widgets fails at registration or at render.
 import { readFileSync } from 'node:fs';
@@ -90,5 +90,34 @@ describe('every route renders with football', () => {
     const { Watch: _, ...partial } = sportUi(coach);
     expect(() => registerSportUi('curling', partial as SportUi)).toThrow(/without Watch/);
     expect(() => sportUi({ sport: 'curling' })).toThrow(/No UI registered/);
+  });
+});
+
+describe('every route renders with baseball', () => {
+  let coach: League;
+  let owner: League;
+  beforeAll(() => {
+    coach = testLeague('ui-routes-bb', 'You', { sport: 'baseball', priorSeason: false });
+    setUserTeam(coach, asTeamId(5));
+    applyUserCoach(coach, defaultBuild(sportOf(coach).staff));
+    weekOne(coach);
+    owner = testLeague('ui-routes-bb-owner', 'You', { sport: 'baseball', priorSeason: false });
+    setUserTeam(owner, asTeamId(9));
+    startOwner(owner, asTeamId(9));
+    weekOne(owner);
+  });
+
+  it('coach mode', () => {
+    for (const path of paths('src/ui/App.tsx').filter((p) => !p.startsWith('/owner'))) {
+      const html = render(coach, fill(coach, path), <CoachRoutes owner={false} />);
+      expect(html.length, path).toBeGreaterThan(200);
+    }
+  });
+
+  it('owner mode', () => {
+    for (const path of paths('src/ui/App.tsx')) {
+      const html = render(owner, fill(owner, path), <CoachRoutes owner />);
+      expect(html.length, path).toBeGreaterThan(200);
+    }
   });
 });

@@ -58,12 +58,30 @@ export interface LeagueRules {
   rookieYears: number; // length of a rookie deal
   faPoolSize: number; // unsigned veterans at generation
   initialSlotMax: number; // latest draft slot a generated young player's rookie deal is priced at
+  goalWins: { high: number; low: number }; // an owner's win targets for mid and weak clubs
   farmMax: number; // players a club keeps in its farm system off the active roster (0: the sport has no farm)
   farmAgeMax: number; // oldest a player may be sent down (stands in for option years)
   /** Club control by service time (seasons on an active roster): an expiring player with fewer than `years` is the
    * club's to renew for one year (near the minimum before `arbFrom`, then `arbShare[k]` × his market value in
    * arbitration year k) or to let go. Null: every expiring contract goes to free agency. */
   control: { years: number; arbFrom: number; arbShare: readonly number[] } | null;
+  /** The ballpark business in owner mode (PLAN §14): its size, the reference prices, and how many home games a season
+   * spreads the gate over. Money is $K indexed to the cap unless noted. */
+  venue: {
+    capacity: readonly [number, number]; // seats, small to big market
+    suites: readonly [number, number];
+    quoteSeats: number; // the stadium size game-day and maintenance costs are quoted at
+    homeGames: number; // regular-season home games (the takeover revenue baseline)
+    ticket: number; // $ average ticket at market 1 where an average team about sells out
+    parking: number; // $ reference parking
+    demand: number; // fans wanting a seat per seat at the reference ticket, for an average team
+    perCap: number; // $ concessions spend per fan at standard prices
+    gamedayCost: number; // $K per home game at quoteSeats (crews, security, utilities)
+    merchWeek: number; // $K merch per week at market 1, fans 50, .500
+    playoffPayout: number; // $K the league pays per playoff game played
+    winPrior: number; // games of .500 blended into the win% early on
+    gameFans: number; // weight on one home game's fan-meter effects (many home games, each matters less)
+  };
   /** Competitive-balance levers for small markets (PLAN §16.10). Each is 0 when off. */
   market: {
     revenueShare: number; // share of the gap to the median club's payroll budget that revenue sharing closes for those below it
@@ -163,6 +181,7 @@ export interface KeySet {
  */
 export interface SportSpec<K extends KeySet = Keys> {
   id: string;
+  name: string; // shown on the start screen ("Baseball")
   positions: readonly K['pos'][];
   attrs: readonly K['attr'][];
   attrLabels: Readonly<Record<K['attr'], string>>;
@@ -238,7 +257,7 @@ export interface SportSpec<K extends KeySet = Keys> {
     line(pos: K['pos'], s: Record<K['stat'], number>): string;
   };
   /** The sport's words for the calendar and a contest (football: "Week", "game"; soccer: "Matchday", "match"). */
-  terms: { week: string; game: string };
+  terms: { week: string; game: string; coach: string; semifinal: string }; // coach: the bench boss's title; semifinal: the round before the final
   /** Position names ("Quarterback") and the groups positions are listed in (offense, defense, special teams). */
   posNames: Readonly<Record<K['pos'], string>>;
   positionGroups: readonly { id: string; label: string; positions: readonly K['pos'][] }[];
@@ -279,6 +298,8 @@ export interface SportSpec<K extends KeySet = Keys> {
   };
   /** Player career mode (§13): what each training session works, by position where it depends on one. */
   career: {
+    /** Is a player career playable in this sport yet? */
+    available: boolean;
     /** The start screen's pitch for a player career. */
     blurb: string;
     drills: { attrs: Readonly<Partial<Record<K['pos'], readonly K['attr'][]>>>; detail: string };

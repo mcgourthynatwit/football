@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
+import { rulesOf } from '../sport';
 import { autoResolveEvents } from '../events/events';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
@@ -61,7 +62,7 @@ describe('owner mode', () => {
     expect(o.teamId).toBe(l.userTeamId);
     expect(o.market).toBeGreaterThanOrEqual(CONFIG.clubMarket.range[0]);
     expect(o.market).toBeLessThanOrEqual(CONFIG.clubMarket.range[1]);
-    expect(o.stadium.capacity).toBeGreaterThanOrEqual(O.stadium.capacity[0]);
+    expect(o.stadium.capacity).toBeGreaterThanOrEqual(rulesOf(l).venue.capacity[0]);
     expect(o.sponsors.map((s) => s.kind).sort()).toEqual(['naming', 'patch', 'pouring']);
     expect(o.prices.ticket).toBe(refTicket(l, o.market));
   });

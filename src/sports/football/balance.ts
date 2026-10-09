@@ -24,9 +24,25 @@ export const FB = {
     rookieYears: 4, // length of a rookie deal
     faPoolSize: 90, // unsigned veterans at generation
     initialSlotMax: 256, // latest draft slot a generated young player's rookie deal is priced at
+    goalWins: { high: 8, low: 5 }, // of 17
     farmMax: 0, // no farm system: practice squads aren't modeled
     farmAgeMax: 0,
     control: null, // rookie deals, then free agency
+    venue: {
+      capacity: [62_000, 74_000],
+      suites: [90, 150],
+      quoteSeats: 68_000,
+      homeGames: 8.5,
+      ticket: 115,
+      parking: 40,
+      demand: 1.02,
+      perCap: 26,
+      gamedayCost: 1_300,
+      merchWeek: 1_100,
+      playoffPayout: 3_500,
+      winPrior: 4,
+      gameFans: 1,
+    },
     market: { revenueShare: 0, balancePicks: 0, scoutingEdge: 0, facilityMarketK: 3.5 }, // levers off: the hard cap equalizes payroll
     seasonEndingWeeks: 17, // an injury at least this long reads "out for the season"
   },

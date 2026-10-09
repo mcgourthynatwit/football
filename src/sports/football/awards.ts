@@ -36,11 +36,26 @@ export function computeAwards(l: League): Awards {
   const offPos = new Set(['QB', 'RB', 'WR', 'TE']);
   const defPos = new Set(['EDGE', 'DT', 'LB', 'CB', 'S']);
   return {
-    mvp: best(players.filter((p) => offPos.has(p.pos)), (p) => off(p) * (p.pos === 'QB' ? 1 : 0.8) + wins(p) * 6),
-    opoy: best(players.filter((p) => offPos.has(p.pos) && p.pos !== 'QB'), off),
-    dpoy: best(players.filter((p) => defPos.has(p.pos)), def),
-    oroy: best(players.filter((p) => offPos.has(p.pos) && isRookie(p)), (p) => off(p) * (p.pos === 'QB' ? 0.85 : 1)),
-    droy: best(players.filter((p) => defPos.has(p.pos) && isRookie(p)), def),
+    mvp: best(
+      players.filter((p) => offPos.has(p.pos)),
+      (p) => off(p) * (p.pos === 'QB' ? 1 : 0.8) + wins(p) * 6,
+    ),
+    opoy: best(
+      players.filter((p) => offPos.has(p.pos) && p.pos !== 'QB'),
+      off,
+    ),
+    dpoy: best(
+      players.filter((p) => defPos.has(p.pos)),
+      def,
+    ),
+    oroy: best(
+      players.filter((p) => offPos.has(p.pos) && isRookie(p)),
+      (p) => off(p) * (p.pos === 'QB' ? 0.85 : 1),
+    ),
+    droy: best(
+      players.filter((p) => defPos.has(p.pos) && isRookie(p)),
+      def,
+    ),
   };
 }
 

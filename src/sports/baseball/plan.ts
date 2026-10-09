@@ -28,7 +28,7 @@ export function aiPlan(l: League, team: Team): GamePlan {
   plan.order = battingOrder(nine).map((b) => b.id);
   // A manager who knows his speed runs more; one who trusts his pen goes to it sooner.
   const mgr = staffOf(l, team.id, 'mgr');
-  plan.steal = mgr ? 0.35 + (mgr.tactics / 100) * 0.3 : 0.5;
+  plan.steal = mgr ? BB.sim.stealPlan.base + (mgr.tactics / 100) * BB.sim.stealPlan.tactics : defaultPlan().steal;
   return plan;
 }
 
