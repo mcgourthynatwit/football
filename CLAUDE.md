@@ -2,6 +2,15 @@
 
 This is a browser-based American football franchise management sim. It's local-first: there's no backend, and the whole thing is TypeScript, React, Vite, Tailwind, Dexie, and a Web Worker. **PLAN.md is the source of truth** for architecture, the data model, and build order. Read the relevant PLAN.md section before starting any feature, and tick its checkbox when the feature lands. The "MVP status" section at the top of PLAN.md lists what's built and where the code deliberately deviates from the plan. If an implementation needs to deviate from the plan, update PLAN.md in the same change and say why.
 
+## Multi-sport rewrite (this branch)
+This branch (`multi-sport-engine`, worktree `../football-multisport`) turns the engine into a sport-agnostic franchise engine. Football is the first sport plugin, followed by basketball, baseball and soccer. **PLAN.md §16 is the source of truth for this work.** Read §16 before touching engine structure, and tick its R-phase checkboxes as items land. Football feature work happens on `main`, not here.
+- **Golden master.** Until R4, every change must leave `test/golden.test.ts` identical, because it digests seeded multi-season coach, owner and career runs. A change that is meant to alter behavior has to belong to a phase that allows it (R4). That change re-baselines the digest in the same commit and pastes calibrate/longevity before/after tables into the summary.
+- **Dependency direction.** `src/core` imports only itself. `src/sports/<sport>` imports `src/core`. `src/ui` imports `src/core` and the sport registry. `src/core` contains no sport identifiers (`'QB'`, `touchdown`, `'PG'`, …): a sport fact goes on the `Sport` interface or in that sport's `balance.ts`. Never write `if (sport === …)` in core.
+- **One copy of everything.** One positional value table per sport, one need function, one release path, one formatting helper. Before adding a table or helper, search for an existing one.
+- **No save archaeology.** From R4 on there are no "absent in older saves" optionals, backfills, or RNG forks added only to avoid reshuffling old seeds. The schema is v2, and v1 saves stay on `main`.
+- **Budgets** (PLAN §16.7): the engine is ≤ 12k lines with `src/core` ≤ 6.5k, a regular season takes ≤ 0.6 s, and `npm test` takes ≤ 45 s. Run `npx tsx tools/bench.ts` (from R0) on perf-sensitive changes and record the results in §16.7.
+- Hard rule 9 covers every sport. See §16.8 for the real leagues, events and clubs that must never appear.
+
 ## Commands
 Node 26 and npm.
 - `npm run dev`: Vite dev server

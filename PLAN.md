@@ -4,6 +4,8 @@ A browser-based, local-first American football franchise sim. The user is the GM
 
 This document covers the architecture, data model, sim engine design, perception model, AI, calibration strategy, and phased build order.
 
+> **Rewrite in progress (2026-10-08):** on branch `multi-sport-engine`, the engine is being turned into a sport-agnostic franchise engine with football as the first sport plugin, followed by basketball, baseball and soccer. §16 is the source of truth for that work: the audit, target architecture, slimming rules, golden-master migration and phases R0–R8. Sections 1–15 still describe the football game as built on `main`.
+
 ## MVP status (2026-09-25)
 
 A playable MVP is built. It covers the full loop across phases 0–6, with the simplifications listed below. It also adds BitLife-style life events, meters for owner trust, fans, and locker-room chemistry, and a career where you can be fired and hired elsewhere.
@@ -569,6 +571,8 @@ I've refined your suggested order in three ways:
 - Perception *types and storage* land in Phase 1, even though the scouting gameplay waits until Phase 4, so the data model doesn't have to be retrofitted.
 - Your Phase 5 is split in two because it's the largest.
 
+**Multi-sport rewrite:** phases R0–R8 are in §16.6. On the rewrite branch they take priority over the football phases below.
+
 ### Phase 0: Scaffolding
 - [ ] Vite + React + TS strict + Tailwind v4, ESLint (engine purity rules), Prettier, Vitest projects (engine/node, worker/node+fake-indexeddb, ui/happy-dom)
 - [ ] `engine/core`: seeded `Rng` (sfc32, named forks, normal/weighted/pick helpers), branded ids, Money helpers
@@ -896,3 +900,230 @@ Code: `engine/staff/user-coach.ts`, `CONFIG.staff.userCoach`; UI `ui/components/
 - [ ] A strength coach (injuries)
 - [ ] AI teams valuing scheme fit in the draft and trades; AI position changes toward the scheme
 
+
+---
+
+## 16. Multi-sport engine rewrite (branch `multi-sport-engine`)
+
+Started 2026-10-08. This section is the source of truth for the rewrite. The football game on `main` keeps working throughout. The rewrite happens on the `multi-sport-engine` branch, checked out as a separate worktree at `../football-multisport`, so feature sessions on `main` don't land on it.
+
+### 16.1 Goal
+
+Turn the football sim into a **franchise engine** with sports as plugins: football first, then basketball, baseball and soccer. At the franchise layer they're the same game: a league of teams, rosters, contracts, scouting with hidden truth, development and aging, morale, free agency, trades, a draft or academy, a schedule, standings, a postseason, staff, owner mode and career mode. A sport supplies its data (positions, attributes, rules, tunables) and the few pieces that really are different code: the match engine, the lineup model, the schedule format and the cap model.
+
+The second goal is to make the engine smaller and faster. It grew feature by feature, and it carries save-compat backfills, duplicated tables, magic numbers and an O(players) roster scan on every call.
+
+**Non-goals:** no new football features on this branch, no i18n, no backend, no worker move (still Phase 7), and no multiplayer.
+
+### 16.2 What the audit found (2026-10-08)
+
+**Size.** The engine is 16.0k lines (687 KB) across 54 files, the UI is 14.3k lines, and tests are 3.9k. The biggest files are `sim/game.ts` (2.9k), `config/balance.ts` (1.15k), `events/events.ts` (0.9k), `owner/owner.ts` (0.8k) and `season/flow.ts` (0.8k).
+
+**How football-specific each part is.**
+
+| Tier | What | Files |
+|---|---|---|
+| 1. Already sport-agnostic | RNG and caches, perception machinery (info level, shared illusion, trait signals, ranges), makeup and dev curves, the morale driver system, events engine, owner books, staff framework and carousel, career scaffolding (energy, activities, life events), trade valuation shape, AI-AI trades, FA bidding shape, power rankings, recap | `core/*`, `perception`, `makeup`, `morale`, `events`, `owner/*`, `staff/staff` + `carousel`, `career/state` + `activities` + `events`, `trade/trade`, `ai/moves`, `season/power` + `recap` |
+| 2. Same shape, sport rules | Cap and contracts (hard cap with proration), roster limits, draft (7 rounds, rookie scale), schedule formula, standings and tiebreakers, playoff bracket, awards formulas, position needs, positional value, team strength | `contracts`, `offseason/*`, `season/schedule` + `standings` + `awards` + `flow`, `ai/depth` + `outlook` + `tradeBlock`, `ratings` |
+| 3. Sport code | Game sim, win probability, point spread, play calls, player moments, calibration bands, lineup/depth chart and game plan, archetypes, schemes, position changes, combine drills, generation tables | `sim/*`, `archetypes`, `staff/defs`, `position-change`, `combine`, `gen/players`, most of `balance.ts` |
+
+Football leaks into Tier 1 and 2 code through hard-coded positions (`'QB'` backup rule, `K`/`P` special cases in 9 places), league shape (32 teams, 2×4 divisions, 7 rounds, week 19 = playoffs, 7 seeds), and `CONFIG.starters[pos]` / `team.depth[pos]` used as the definition of "starter" everywhere.
+
+**Bloat inventory.**
+- About 50 sites of save compatibility: "absent in older saves" optional fields, `ensureMakeup`, `ensureStaff`, `ensureScouts`, `upgradeOwnerSave`, and default-on-read helpers.
+- Generation draws from extra `fork(...)` substreams only so that adding a feature didn't reshuffle old seeds (archetype, drills, makeup, dev curve, phenom).
+- The positional-value idea exists as 6 different hand-set tables: `trade.posValue`, `POS_DRAFT_VALUE` (in `draft.ts`, not config), `trueStrength` and `perceivedStrength` weights (two identical copies), `biggestNeeds` weights, and `line.posK`. "Need" exists twice with different magic (`market.positionNeed`, `draft.needBonus`). The replacement-level overall (48) exists 3 times.
+- 4 copies of `news()`, 3 of `fmtM`. Roster cuts are re-implemented inline in `aiTrimRoster` and `aiCapCleanup` instead of calling `releasePlayer`.
+- Roughly 200 magic numbers in engine logic (rule 4 violations), for example `flow.ts` (8000 cap cushion, FA retirement 0.45/0.1/52/58), `market.ts`, `draft.ts`, `trade.ts` age multipliers, `progression.ts`, `perception.ts` clamps, and `ratings.letterGrade`.
+- `GameSim` is one 2.9k-line class mixing play resolution with three interactive layers: coach decisions and halftime, key-down play calls with Monte Carlo odds, and career-mode player moments.
+- IDs are plain `number`, despite the branded-ID rule.
+- User-only knowledge lives on `Player`: `userScout`, `looks`, `workout`, `medical`, `userRevealed`, `interviewed`, `tag`. So does AI-team state: `onBlock`, `blockReason`.
+
+**Performance.** One regular season (272 games) takes 1.5 s unloaded and about 3 s in `profile-phases`. The match sim is about 0.2 s of that. CPU profile: `teamPlayers` (a full scan of every player, on every call) is 21% of the season, perception hashing (`hashNormal` + `hashString` + string cache keys) about 15%, and `toSim` 3%. A league with a prior season takes 2.5 s to generate. This matters more for other sports: baseball plays about 9× the games, and today's per-tick overhead would scale with them.
+
+**Tests.** `npm test` takes 190 s wall clock (730 s CPU), mostly `generateLeague` with a prior season in `beforeEach`. One known timeout is in `test/trade.test.ts` under load.
+
+### 16.3 Target architecture
+
+```
+src/
+  core/                 sport-agnostic franchise engine. Never imports src/sports or src/ui.
+    rng.ts cache.ts ids.ts money.ts
+    model.ts            League, Team, Player, Contract, Pick, Staffer, Game… (generic over the sport's keys)
+    sport.ts            the Sport interface (below) + registry: sportOf(league)
+    roster.ts           roster index, sign/release/transfer (the only code that moves players)
+    perception/         info level, estimates, illusion, trait signals, scouts, scouting, prospect tiers
+    people/             makeup, dev curves, progression, retirement, morale drivers
+    contracts/          CapModel strategies: hardCap (football), softCap (basketball), luxuryTax (baseball), wageBudget (soccer)
+    market/             asking price, re-sign, free agency, AI roster fill/trim/cap cleanup, needs
+    acquisition/        draft (N rounds, rookie scale), academy/transfer (soccer)
+    trade/              valuation, acceptance, counters, what-would-it-take, AI-AI, trade blocks
+    season/             calendar + phase runner, standings engine, tiebreak engine, postseason engine, awards engine, power, recap
+    staff/              roles/skills/reputation/budget/carousel, parameterized by the sport's roles and schemes
+    modes/              coach.ts owner/ career/ — mode plugins (hooks), not if-checks in core
+    events/             event engine + the common event pack
+    config.ts           core tunables (perception, morale, makeup, market, trade, staff, owner, career)
+  sports/
+    football/           index.ts exports `football: Sport`
+      positions.ts attrs.ts archetypes.ts gen.ts lineup.ts schemes.ts rules.ts schedule.ts stats.ts awards.ts
+      match/            resolve.ts (play engine) coach.ts (decisions, calls, halftime, odds) moments.ts wp.ts line.ts
+      calibration.ts balance.ts events.ts
+      ui/               BoxScore, LiveGame/Watch, DepthChart, GamePlan, Combine, player attribute card
+    basketball/ baseball/ soccer/   (R7+)
+  ui/                   generic shell and pages; sport widgets come from the registry
+  store/                unchanged API (act/runAsync/useDerived)
+```
+
+**Dependency rule:** `core` → nothing but itself; `sports/x` → `core`; `ui` → `core` + the sport registry. A test fails if `src/core` imports `src/sports`, or contains a football identifier (`'QB'`, `'EDGE'`, `touchdown`, …).
+
+**The `Sport` interface (sketch):**
+```ts
+interface Sport<P extends string, A extends string, S extends string> {
+  id: SportId;
+  terms: Terms;                                   // "game"/"match", period names, championship noun generator, "week"/"matchday"
+  positions: readonly P[];
+  attrs: readonly A[];
+  physical: readonly A[];                          // measurable, decline-first group
+  overall: Record<P, Partial<Record<A, number>>>;  // position overall weights (one universal attribute vector, §2.2)
+  value: Record<P, number>;                        // THE positional value table: trade, draft, needs, team strength, market
+  ages: Record<P, { peak: number; retire: number }>;
+  archetypes: Record<P, Archetype<A>[]>;
+  positionMoves?: Partial<Record<P, Partial<Record<P, number>>>>;
+  gen: GenModel<P, A>;                             // roster template, body, base attrs, class mix, measurables(), names pool
+  lineup: LineupModel<P>;                          // build from a rating fn, starter test, min-at-position, specialists, injured-list rules
+  rules: LeagueRules;                              // structure (teams, groups), roster limits, cap: CapModelConfig, acquisition, deadline
+  season: SeasonFormat;                            // calendar, schedule(), result points (W/L/T or 3/1/0), tiebreaks, postseason (bracket/series/none)
+  stats: StatModel<S>;                             // stat keys, aggregation, award scorers, leader categories, box columns
+  coaching: CoachingModel<P>;                      // staff roles, position → coach, schemes + archetype fits, sim edge keys
+  match: MatchEngine;                              // buildSide(league, team) + createMatch(input): MatchSim
+  calibration: { bands: Band[]; measure(results: MatchResult[]): Record<string, number> };
+  career?: CareerModel<P>;                         // playable positions, moments, game grade
+  events: EventDef[];                              // sport-specific events, merged with the core pack
+  balance: SportBalance;                           // that sport's tunables (sim, market curve, rookie scale…)
+}
+
+interface MatchSim {                               // what GameSim already is, minus football
+  step(): boolean; pending: Decision | null; decide(choice: string, record?: boolean): void;
+  simToEnd(): void; isOver(): boolean;
+  snapshot(): LiveMatch; restore(s: LiveMatch): boolean;
+  result(): MatchResult;                           // score, ot, team box, player stat lines, injuries, log, decisions
+}
+```
+
+**Phase runner and hooks.** `season/flow.ts` is a switch today, and every case calls a dozen systems directly. It becomes a calendar from `SeasonFormat`: an ordered list of phases, each with `enter`, `tick` and `canAdvance`, as §6.1 always intended. Systems register handlers on ticks (`matchday`, `week`, `phaseEnter:<id>`, `seasonEnd`, `newYear`) with an explicit order. The **management tick is decoupled from the match tick.** Morale, AI depth, trade blocks, AI trades, injury signings and scouting points run once per *week* even when a sport plays daily, which is what keeps baseball affordable.
+
+**Modes are plugins.** Coach (owner trust, fans, goal, firing), owner (the books) and career (one player) each register hooks and extension points. Core asks generic questions: `controlledPlayerId(l)` replaces the `isCareerPlayer` checks in FA, retirement and re-signing, `depthBonus(p)` replaces `careerDepthBonus`, and `blocksAction(l, a)` covers the rest. The `isOwnerMode`/`OWNER_VOICE_EVENTS` branches move into the owner plugin.
+
+**Data model v2.**
+- `League.sport: SportId`. `Player.ratings`, `stats` and `measurables` are keyed by the sport's attribute, stat and measurable keys. `Team.groups` (conference/division path or a single table) replaces `conf`/`div`. `Team.lineup` and `Team.plan` are sport-shaped (football: depth chart and `GamePlan`).
+- `Team.roster: PlayerId[]` kept sorted by id, maintained only by `core/roster.ts`. This replaces the `teamPlayers` scan and the `withRosterSnapshot` hack.
+- User knowledge moves to `League.user.intel[playerId]` (looks, workout, medical, revealed traits, interviewed, board tag). Trade blocks move to `Team.block`. The coach meters (`League.coach`) move into the coach mode's state.
+- Branded IDs (`PlayerId`, `TeamId`, `GameId`, `PickId`, `StaffId`) and branded `Money`, as CLAUDE.md always said.
+- Every field is required. There are no "absent in older saves" optionals. The schema version is `2`, and v1 saves are rejected with a message (they stay playable on `main`).
+
+**Contracts as a strategy.** `CapModel` has `capHit(contract, season)`, `room(team)`, `canAbsorb(team, delta)`, `release(player)` (returns dead money), `onTrade(asset)`, `rollover(team)` and `minSalary(exp)`. Football's flat proration model is `hardCap`. Basketball's `softCap` adds a tax line and Bird rights, which allow re-signing over the cap. Baseball's `luxuryTax` has no cap and taxes over a threshold. Soccer's `wageBudget` takes an owner-set budget, and transfer fees become a trade asset (`{ kind: 'cash' }`).
+
+**UI.** The UI keeps one shell and generic pages: roster, player card, trade, free agency, scouting, standings, leaders, history, staff and owner. Sport widgets come from `sport.ui`: box score, live game/watch, lineup editor, game plan, measurables view and attribute groups. Column sets and labels come from `sport.stats` and `sport.terms`. Hard rules 5 and 6 (hidden truth) are unchanged.
+
+### 16.4 Slimming rules
+
+1. **One copy.** There is one positional value table per sport, one need function, one replacement level, one `news`/`fmtMoney` helper, and one release path (`roster.release`).
+2. **No save archaeology.** Drop every backfill, every optional-for-old-saves field and every reshuffle-avoiding RNG fork at R4. Generation draws in one clean, documented order.
+3. **No magic numbers in logic.** Move them into `core/config.ts` or the sport's `balance.ts`, with the existing comment convention. Specialist and backup special cases (`K`/`P`, two QBs) become lineup-model flags (`specialist`, `minOnRoster`).
+4. **Split by concern, not by feature history.** The football match engine is three files: `resolve`, `coach` (decisions, calls, halftime, odds) and `moments`, each under about 1.2k lines. `balance.ts` splits into core config and sport balance.
+5. **Hot paths are numeric.** Perception keys its caches on `(viewer, playerId)` integers, with per-league typed-array memos, instead of string concatenation. Per-player hash seeds are derived once.
+6. **Tests share fixtures.** Leagues are generated once per test worker and cloned per test. Unit tests use a small league (8 teams) that the sport can generate.
+
+### 16.5 Migration strategy: golden master, then strangle
+
+Every step before R4 must be **behavior-identical** for football. A golden-master tool (`tools/golden.ts`) generates leagues for a fixed set of seeds and plays coach, owner and career runs (2 seasons each, AI decisions). It then writes a digest of every game score, standings, every transaction, awards, and a hash of every player's ratings, contract and status per season. A test compares the digest to the committed baseline. Refactors that move code must keep it identical. Steps that intentionally change behavior (R4) re-baseline it in the same commit, with `npm run calibrate` and `npm run longevity` before/after tables pasted into the change summary.
+
+**Coordination with `main`:** R0 and R1 are behavior-preserving, so they merge back to `main` early. That makes R2's large file move happen once, against a quiet `main`. Before R2 starts, football feature work on `main` should pause, or be limited to small changes ported by hand.
+
+### 16.6 Work phases
+
+**R0: Safety net and baselines**
+- [ ] `tools/golden.ts` + `test/golden.test.ts` (digest per seed, committed baseline)
+- [ ] `tools/bench.ts`: generation, one week, a regular season and each offseason phase, best of 3
+- [ ] Shared test fixtures (generate once per worker, clone per test); fix the `trade.test.ts` hook timeout
+- [ ] Purity test: no `Math.random`/`Date`/DOM in engine (replaces the grep in CLAUDE.md until ESLint exists)
+
+*Exit:* golden baseline committed, bench numbers recorded below, and `npm test` ≤ 60 s.
+
+**R1: Behavior-preserving cleanup (golden identical)**
+- [ ] Roster index on `Team` (sorted by id) behind `teamPlayers`; delete `withRosterSnapshot`
+- [ ] Numeric perception caches
+- [ ] Move every hand-set table into config under its current name (values unchanged; unification is R4); magic numbers → config
+- [ ] One `news`/`fmtMoney`/release path; delete dead code (`void d`, `void season`, unused exports)
+
+*Exit:* golden identical, the regular season at least 2× faster, and merged to `main`.
+
+**R2: Extract football behind `Sport` (golden identical)**
+- [ ] `src/core` and `src/sports/football` layout; `Sport` interface and registry; `League.sport`
+- [ ] Core reads positions, attributes, weights, value, ages, gen tables, lineup and rules from the sport
+- [ ] Football leaks (QB backup, K/P, 32 teams, 7 rounds, week 19, seeds) become rules or lineup flags
+- [ ] Sport-neutrality test on `src/core`
+
+*Exit:* golden identical and no football identifiers in `src/core`.
+
+**R3: Generic model, phase runner and mode plugins (outcomes identical)**
+- [ ] Calendar + hook registry replaces the `flow.ts` switch; management tick decoupled from match tick
+- [ ] Coach, owner and career become mode plugins; `controlledPlayerId` and friends replace the `isCareerPlayer`/`isOwnerMode` checks
+- [ ] `CapModel` interface with `hardCap`; `MatchSim`/`MatchResult` contract; stats keyed by the sport
+- [ ] `League.user.intel`, `Team.block`, branded IDs and `Money`
+
+*Exit:* the golden *outcome* digest is identical. The JSON shape changes, so the digest compares results, not bytes.
+
+**R4: Schema v2 and intentional behavior changes (re-baseline)**
+- [ ] Drop save compat and backfills; required fields; reject v1 saves cleanly
+- [ ] Clean generation draw order (no reshuffle-avoidance forks)
+- [ ] Unify the positional value tables and need functions per sport; refit `line.posK` with `tools/fit-line.ts`
+- [ ] Re-run calibration and longevity, then retune `balance.ts`; investigate the cap-use drift (MVP status open issue) while the economy is open
+
+*Exit:* all bands green, longevity in band, before/after tables recorded here, and a new golden baseline.
+
+**R5: Football match engine split**
+- [ ] `match/resolve.ts` (plays, clock, scoring, box), `match/coach.ts` (4th down/2-pt/halftime decisions, key-down calls, Monte Carlo odds), `match/moments.ts`; `wp.ts` and `line.ts` stay
+- [ ] Headless/AI games never construct the interactive layers
+
+*Exit:* golden identical for AI games, and the coached-game and moment snapshot tests green.
+
+**R6: UI on the sport registry**
+- [ ] `sport.ui` widgets and `sport.terms`/`sport.stats` column sets; football UI moves under `src/sports/football/ui`
+- [ ] Generic pages contain no position or stat literals
+
+*Exit:* a UI test renders every route with football and fails on unregistered widgets.
+
+**R7: Basketball MVP (proves the abstraction)**
+- [ ] Positions (PG/SG/SF/PF/C, with flexible lineup slots), attributes, archetypes, generation, about 15-man rosters
+- [ ] Possession-based match engine with a minutes/rotation lineup model, and calibration bands per team-game (pace, eFG%, TOV%, ORB%, FT rate, points, home win %, margin SD)
+- [ ] 82-game schedule (2 conferences), best-of-7 series postseason, `softCap` CapModel, 2-round draft
+- [ ] Coach mode end to end; owner mode with the gate model scaled to 41 home games; career mode deferred
+
+*Exit:* 10-season longevity in band, and the same core code paths as football (no `if (sport === …)` in core).
+
+**R8: Baseball, then soccer.** Baseball brings a daily calendar (162 games, weekly management tick), a pitching rotation and bullpen lineup model, the `luxuryTax` CapModel and a farm system (minor-league roster tier). Soccer brings 3/1/0 points with goal-difference tiebreaks, a single table with promotion/relegation across tiers, transfer windows with cash in trades, `wageBudget`, an academy instead of a draft, and multiple competitions (league plus cup) on one calendar. Each gets its own subsection here before it starts.
+
+### 16.7 Budgets
+
+| Measure | Now (2026-10-08) | Target |
+|---|---|---|
+| Engine lines (core + football) | 16.0k | ≤ 12k, with `src/core` ≤ 6.5k |
+| `sim/game.ts` | 2.9k in one class | 3 files, each ≤ 1.2k |
+| Regular season, coach mode (272 games) | 1.5 s (3.0 s in `profile-phases`) | ≤ 0.6 s |
+| `generateLeague` with prior season | 2.5 s | ≤ 1.2 s |
+| `npm test` wall clock | 190 s | ≤ 45 s |
+| Calibration | 25/25 bands | 25/25 bands |
+
+Bench results go here as each phase lands.
+
+### 16.8 Fictional-content rules for new sports
+
+Hard rule 9 applies to every sport. Never use real league names (NBA, WNBA, MLB, MLS, NHL, Premier League, La Liga, Serie A, Bundesliga, UEFA, FIFA), real event brands (World Series, NBA Finals, Champions League, World Cup, All-Star Game as a brand) or real club names and nicknames. Each sport's name pool keeps a real-nickname blocklist, and soccer adds a real-club blocklist (including "FC <real city>" and "United/City" pairs with real cities). Generic nouns are fine: finals, playoffs, all-star, transfer window, relegation, draft lottery.
+
+### 16.9 Decisions (defaults; the user can override)
+
+1. **Saves break at R4.** v1 saves stay playable on `main`, and the branch rejects them with a message.
+2. **Basketball is the second sport.** It needs the least new Tier-2 machinery (soft cap, series postseason, rotation lineup) while still differing from football in each of those areas. Baseball's daily calendar and farm system, and soccer's transfers and promotion/relegation, follow once the seams are proven.
+3. **Folders, not packages.** `src/core` and `src/sports/*` live in the one Vite package. Splitting into `packages/` waits until something outside this app consumes the engine.
+4. **One sport per league.** `League.sport` is fixed at creation, and the start screen picks the sport.
