@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { capSpace, teamPlayers } from '../src/engine/contracts';
-import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { setUserTeam } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { activeRosterCount, advance, jobOffers, stayOnJob, takeJob } from '../src/engine/season/flow';
 import { CONFIG } from '../src/engine/config/balance';
 
 describe('season loop', () => {
   it('stayOnJob overrides a firing and keeps the same team', () => {
-    const lg = generateLeague('stay-on-job');
+    const lg = testLeague('stay-on-job');
     setUserTeam(lg, 4);
     lg.phase = 'fired';
     lg.coach.trust = 0;
@@ -18,7 +19,7 @@ describe('season loop', () => {
   });
 
   it('runs two full seasons and offseasons with sane invariants', () => {
-    const lg = generateLeague('season-loop');
+    const lg = testLeague('season-loop');
     setUserTeam(lg, 4);
     const h0 = lg.history.length; // the generated prior season
     let guard = 0;

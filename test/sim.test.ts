@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/core/rng';
-import { generateLeague } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/engine/sim/build';
 import { runCalibration } from '../src/engine/sim/calibration';
 import { GameSim } from '../src/engine/sim/game';
 import { ATTRS } from '../src/engine/types';
 
 function play(seed: string) {
-  const lg = generateLeague('det');
+  const lg = testLeague('det');
   const r = new Rng(seed);
   const sim = new GameSim({
     home: buildSimTeam(lg, lg.teams[0]!, r.fork('h'), {
@@ -55,7 +55,7 @@ describe('game sim', () => {
   });
 
   it('talent matters: a much stronger roster wins most games but not all', () => {
-    const lg = generateLeague('talent');
+    const lg = testLeague('talent');
     const strong = lg.teams[0]!;
     const weak = lg.teams[1]!;
     for (const id in lg.players) {
@@ -92,7 +92,7 @@ describe('game sim', () => {
 describe('focal points', () => {
   // Sum one team's stat lines for the given players over N games with an optional featured list.
   function usage(featured: number[] | undefined, ids: number[], n = 400) {
-    const lg = generateLeague('focal');
+    const lg = testLeague('focal');
     const team = lg.teams[0]!;
     team.plan = { ...team.plan, featured };
     let teamTg = 0;
@@ -125,7 +125,7 @@ describe('focal points', () => {
   }
 
   it('featuring a receiver shifts targets to them and lowers their catch rate', () => {
-    const [wr1, wr2] = generateLeague('focal').teams[0]!.depth.WR as [number, number];
+    const [wr1, wr2] = testLeague('focal').teams[0]!.depth.WR as [number, number];
     let bRec = 0,
       bTg = 0,
       fRec = 0,
@@ -146,7 +146,7 @@ describe('focal points', () => {
   });
 
   it('featuring an RB moves carries toward them', () => {
-    const [rb1, rb2] = generateLeague('focal').teams[0]!.depth.RB as [number, number];
+    const [rb1, rb2] = testLeague('focal').teams[0]!.depth.RB as [number, number];
     const base = usage(undefined, [rb1, rb2]).tot;
     const f2 = usage([rb2], [rb1, rb2]).tot;
     const f1 = usage([rb1], [rb1, rb2]).tot;

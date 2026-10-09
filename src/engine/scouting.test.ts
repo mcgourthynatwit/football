@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
 import { capSpace, draftYearCapSpace, teamPlayers } from './contracts';
-import { generateLeague, setUserTeam } from './gen/league';
+import { setUserTeam } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 import { consensusBoard, projectedDraftOrder, projectedPicks } from './offseason/draft';
 import { applyAutoScout, autoScoutSettings, pickInRange, setAutoScout, userPickWindows } from './scouting';
 import { advance } from './season/flow';
@@ -12,7 +13,7 @@ import { facilityScoutPoints } from './owner/hooks';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league
-  const lg = generateLeague(seed);
+  const lg = testLeague(seed);
   setUserTeam(lg, 5);
   return lg;
 }

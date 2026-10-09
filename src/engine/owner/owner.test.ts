@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
 import { autoResolveEvents } from '../events/events';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { advance, stayOnJob } from '../season/flow';
 import { devCoaching, faAppeal } from '../staff/staff';
 import type { League } from '../types';
@@ -32,7 +33,7 @@ import {
 const O = CONFIG.ownerMode;
 
 function ownerLeague(seed = 'owner', team = 5): League {
-  const l = generateLeague(seed, 'Me', { priorSeason: false });
+  const l = testLeague(seed, 'Me', { priorSeason: false });
   setUserTeam(l, team);
   startOwner(l, team);
   return l;
@@ -101,7 +102,7 @@ describe('owner mode', () => {
   });
 
   it('coach mode never touches the owner books', () => {
-    const l = generateLeague('coach', 'Me', { priorSeason: false });
+    const l = testLeague('coach', 'Me', { priorSeason: false });
     setUserTeam(l, 3);
     runUntil(l, (x) => x.phase === 'regular' && x.week >= 3);
     expect(l.owner).toBeUndefined();
@@ -171,7 +172,7 @@ describe('owner mode', () => {
   });
 
   it('every club has facilities: a stable hidden level around average, higher in big markets', () => {
-    const l = generateLeague('fac', 'Me', { priorSeason: false });
+    const l = testLeague('fac', 'Me', { priorSeason: false });
     const F = CONFIG.facilities;
     const levels = l.teams.flatMap((t) => (['training', 'medical', 'players', 'scouting'] as const).map((id) => ({ t: t.id, lvl: facilityLevel(l, t.id, id) })));
     for (const x of levels) expect(x.lvl).toBeGreaterThanOrEqual(0);
@@ -318,7 +319,7 @@ describe('owner mode', () => {
   });
 
   it('a preview owner state leaves the league untouched', () => {
-    const l = generateLeague('preview', 'Me', { priorSeason: false });
+    const l = testLeague('preview', 'Me', { priorSeason: false });
     const before = JSON.stringify(l);
     newOwner(l, 4);
     expect(JSON.stringify(l)).toBe(before);

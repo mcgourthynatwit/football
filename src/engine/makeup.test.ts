@@ -3,7 +3,8 @@ import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
 import { Rng } from './core/rng';
 import { teamPlayers } from './contracts';
-import { generateLeague, setUserTeam } from './gen/league';
+import { setUserTeam } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 import { createPlayer } from './gen/players';
 import { ensureMakeup, injuryWeeksFor, mentorGrowth, perceivedDev, personas } from './makeup';
 import { progressPlayer } from './offseason/progression';
@@ -12,7 +13,7 @@ import { MAKEUP_TRAITS, type League, type Player } from './types';
 
 function league(seed: string, prior = false): League {
   invalidateCaches();
-  const lg = generateLeague(seed, 'x', { priorSeason: prior });
+  const lg = testLeague(seed, 'x', { priorSeason: prior });
   setUserTeam(lg, 3);
   return lg;
 }

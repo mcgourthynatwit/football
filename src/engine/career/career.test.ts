@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
 import { resolveEvent } from '../events/events';
-import { generateLeague } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { resolveOffers } from '../offseason/market';
 import { posOverall } from '../ratings';
 import { NO_USER, type League } from '../types';
@@ -12,7 +12,7 @@ import { adjustCeiling, careerPlayer } from './state';
 const K = CONFIG.career;
 
 function rookieLeague(seed = 'career', pos: 'QB' | 'RB' = 'QB'): League {
-  const l = generateLeague(seed, 'Me', { priorSeason: false });
+  const l = testLeague(seed, 'Me', { priorSeason: false });
   createRookie(l, { first: 'Sam', last: 'Rivers', pos, archetype: pos === 'QB' ? 'gunslinger' : 'power', stock: 'day2' });
   return l;
 }
@@ -48,8 +48,8 @@ describe('player career', () => {
   });
 
   it('a once-in-a-lifetime rookie goes first overall as a star-now freak athlete; generational goes top three', () => {
-    const base = generateLeague('career-stock', 'Me', { priorSeason: false });
-    const day2 = createRookie(generateLeague('career-stock', 'Me', { priorSeason: false }), { first: 'Sam', last: 'Rivers', pos: 'RB', archetype: 'power', stock: 'day2' });
+    const base = testLeague('career-stock', 'Me', { priorSeason: false });
+    const day2 = createRookie(testLeague('career-stock', 'Me', { priorSeason: false }), { first: 'Sam', last: 'Rivers', pos: 'RB', archetype: 'power', stock: 'day2' });
     const star = createRookie(base, { first: 'Sam', last: 'Rivers', pos: 'RB', archetype: 'power', stock: 'lifetime' });
     expect(star.draft?.pick).toBe(1);
     expect(star.potential).toBe(99);
@@ -57,7 +57,7 @@ describe('player career', () => {
     expect(star.ratings.spd).toBeGreaterThan(day2.ratings.spd);
     expect(star.forty).toBeLessThan(day2.forty);
     expect(base.career!.fame).toBe(K.rookieStartFame.lifetime);
-    const gen = createRookie(generateLeague('career-stock-2', 'Me', { priorSeason: false }), {
+    const gen = createRookie(testLeague('career-stock-2', 'Me', { priorSeason: false }), {
       first: 'Al',
       last: 'Moss',
       pos: 'QB',
@@ -116,13 +116,13 @@ describe('player career', () => {
   });
 
   it('coach trust moves the depth chart', () => {
-    const l = generateLeague('trust', 'Me', { priorSeason: false });
+    const l = testLeague('trust', 'Me', { priorSeason: false });
     const t = l.teams[4]!;
     const backup = l.players[t.depth.QB[1]!]!;
     startCareer(l, backup.id);
     l.career!.trust = 100;
     simCareer(l, 'nextPhase'); // camp → week 1 (AI depth charts are rebuilt)
-    const low = generateLeague('trust', 'Me', { priorSeason: false });
+    const low = testLeague('trust', 'Me', { priorSeason: false });
     startCareer(low, backup.id);
     low.career!.trust = 0;
     simCareer(low, 'nextPhase');

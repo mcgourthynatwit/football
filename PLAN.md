@@ -1043,12 +1043,12 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 ### 16.6 Work phases
 
 **R0: Safety net and baselines**
-- [ ] `tools/golden.ts` + `test/golden.test.ts` (digest per seed, committed baseline)
-- [ ] `tools/bench.ts`: generation, one week, a regular season and each offseason phase, best of 3
-- [ ] Shared test fixtures (generate once per worker, clone per test); fix the `trade.test.ts` hook timeout
-- [ ] Purity test: no `Math.random`/`Date`/DOM in engine (replaces the grep in CLAUDE.md until ESLint exists)
+- [x] `tools/golden.ts` (`npm run golden`) + `test/golden/{coach,owner,career}.test.ts`, baseline in `test/golden.json`. Three runs, each a generated league plus one full league year to the next preseason. *Coach:* the user coaches every third week and all playoff games (coach moments and key-down play calls, always the staff's recommendation); other games sim headless; staff cuts at camp; a firing takes the first job offer. *Owner:* headless games. *Career:* a QB rookie doing every activity each week, with moments on and the recommended read. Event choices rotate with the event id, so every kind of answer gets exercised. The digest is a per-part hash (games, boxes, logs, history, players, stats, intel, blocks, teams, picks, draft, market, trades, news, events, staff, coach, owner, career, scouts, misc) at every phase change, of a sorted-key outcome projection rather than the raw save. A mismatch names the run, the checkpoint and the parts. Checked: two fresh runs are identical, and moving `trade.margin` from 0.08 to 0.0801 is caught (owner run, 2028 re-sign phase: picks, trades and news).
+- [x] `tools/bench.ts` (`npm run bench`): best-of-N for generation, one week, the regular season and each offseason phase (coach mode, headless)
+- [x] Disk-cached test leagues: `testLeague()` in `test/fixtures.ts` (v8-serialized under `.cache/leagues`, about 20 ms to load against about 2.5 s to generate), used by every test except `gen/league.test.ts`, whose subject is generation. Keyed by the engine source hash; `npm run test:fast` keys on `test/golden.json` instead, so behavior-preserving refactors keep a warm cache. `test/fixtures.test.ts` checks a cached league against a fresh one (as JSON; V8's bytes differ between two fresh generations too). Stale keys are pruned. Hook timeout 60 s, test timeout 300 s (the suite is CPU-bound on a shared machine). The `trade.test.ts` timeout is gone with the cache.
+- [x] `test/purity.test.ts`: no `Math.random`, `Date`, `performance.now`, DOM APIs, UI/storage imports or imports from ui/store/worker/server in `src/engine`, `src/core` or `src/sports` (checked against a planted violation)
 
-*Exit:* golden baseline committed, bench numbers recorded below, and `npm test` ≤ 60 s.
+*Exit:* golden baseline committed ✓, bench numbers recorded below ✓, and `npm test` ≤ 60 s: **not yet shown on a quiet machine.** Every measurement on 2026-10-08 ran with other load on the 8-core machine (Steam updates, then a game). Measured: warm cache 41 s wall at load ~2, *before* the three golden files (about 10 s CPU each) were added. With them, 146–157 s at load 4–11 and 374 s CPU, against 730 s CPU at baseline; the same golden script ran 3× slower in that window than earlier. Cold cache: 432 s wall, 1,096 s CPU, generating 128 distinct leagues. Re-measure on a quiet machine. If it still misses 60 s, the slowest files are `test/calls.test.ts`, `test/golden/coach.test.ts` and `test/sim.test.ts` (coached-game Monte Carlo odds and multi-hundred-game sims).
 
 **R1: Behavior-preserving cleanup (golden identical)**
 - [ ] Roster index on `Team` (sorted by id) behind `teamPlayers`; delete `withRosterSnapshot`
@@ -1124,6 +1124,8 @@ Baseball goes second because it stresses the most seams at once: a daily calenda
 | Baseball regular season (2,430 games + 26 weekly ticks) | n/a | ≤ 2 s |
 
 Bench results go here as each phase lands.
+
+**R0 baseline** (`npm run bench`, best of 3, seed `bench`, node 26.8, load ~6 on 8 cores): generate with prior season 2,454 ms; one regular-season week 95 ms; whole regular season 1,432 ms; playoffs 24, seasonEnd 95, resign 168, freeAgency 651, draft 648, preseason 87 ms.
 
 ### 16.8 Fictional-content rules for new sports
 

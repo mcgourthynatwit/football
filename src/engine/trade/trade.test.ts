@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { capHit, capSpace, teamPlayers } from '../contracts';
 import { runDraftUntilUser, setupDraft } from '../offseason/draft';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { executeTrade, tradeCapImpact, type Asset } from './trade';
 
 const P = (id: number, retain?: number): Asset => ({ kind: 'player', id, ...(retain ? { retain } : {}) });
 
 describe('tradeCapImpact', () => {
   it('predicts both teams’ post-trade cap space exactly, including accelerated proration', () => {
-    const lg = generateLeague('cap-impact');
+    const lg = testLeague('cap-impact');
     setUserTeam(lg, 0);
     const byHit = (t: number) => teamPlayers(lg, t).filter((p) => p.contract && p.contract.proration > 0);
     const give = byHit(0)
@@ -35,7 +36,7 @@ describe('tradeCapImpact', () => {
 
 describe('trade history', () => {
   it('snapshots both sides as they stood, and stamps who a traded pick became at the draft', () => {
-    const lg = generateLeague('trade-history');
+    const lg = testLeague('trade-history');
     setUserTeam(lg, 0);
     const sender = teamPlayers(lg, 0).find((p) => p.contract && p.contract.salary > 0)!;
     const receiver = teamPlayers(lg, 7)[0]!;

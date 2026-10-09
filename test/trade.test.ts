@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
 import { capHit, capSpace, releasePlayer, teamPlayers } from '../src/engine/contracts';
-import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { setUserTeam } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { perceivedOverall } from '../src/engine/perception';
 import { assetValue, evaluateTrade, executeTrade, playerValue, retainedSalary, rosterSize, teamAssets, type Asset } from '../src/engine/trade/trade';
 import type { League } from '../src/engine/types';
@@ -19,7 +20,7 @@ function bestPlayer(l: League, team: number) {
 const P = (id: number): Asset => ({ kind: 'player', id });
 
 beforeEach(() => {
-  lg = generateLeague('trade-tests');
+  lg = testLeague('trade-tests');
   setUserTeam(lg, USER); // preseason: trade window open
 });
 
@@ -253,7 +254,7 @@ describe('trade interest', () => {
 describe('AI trade block', () => {
   it('each AI team shops a few players with a stated reason, never on your behalf', async () => {
     const { blockedPlayers } = await import('../src/engine/ai/tradeBlock');
-    const l = generateLeague('block-test');
+    const l = testLeague('block-test');
     setUserTeam(l, USER);
     const b = blockedPlayers(l);
     expect(b.length).toBeGreaterThan(20);
@@ -269,7 +270,7 @@ describe('AI trade block', () => {
 
   it('a player on the block is cheaper to acquire than the same player off it', async () => {
     const { blockedPlayers } = await import('../src/engine/ai/tradeBlock');
-    const l = generateLeague('block-test-2');
+    const l = testLeague('block-test-2');
     setUserTeam(l, USER);
     const target = blockedPlayers(l).find((p) => assetValue(l, p.teamId!, P(p.id), false) > 0)!;
     const offer = teamAssets(l, USER)
@@ -283,7 +284,7 @@ describe('AI trade block', () => {
 
   it('shopping a negative-value contract never makes it costlier to take on', async () => {
     const { outgoingValue } = await import('../src/engine/trade/trade');
-    const l = generateLeague('block-test-2');
+    const l = testLeague('block-test-2');
     setUserTeam(l, USER);
     const dump = teamPlayers(l, AI).find((p) => assetValue(l, AI, P(p.id), false) < 0)!;
     dump.onBlock = false;
@@ -296,7 +297,7 @@ describe('AI trade block', () => {
 describe('trade value display', () => {
   it('per-asset values shown in the UI sum to exactly what the AI decides with', async () => {
     const { incomingValue, outgoingValue } = await import('../src/engine/trade/trade');
-    const l = generateLeague('value-display');
+    const l = testLeague('value-display');
     setUserTeam(l, USER);
     const give = teamAssets(l, USER).slice(0, 3);
     const get = teamPlayers(l, AI)
@@ -311,7 +312,7 @@ describe('trade value display', () => {
   });
 
   it('still reports values when a hard rule blocks the deal', () => {
-    const l = generateLeague('value-rule');
+    const l = testLeague('value-rule');
     setUserTeam(l, USER);
     const qbs = teamPlayers(l, AI).filter((p) => p.pos === 'QB');
     const firsts = lg_firsts(l);

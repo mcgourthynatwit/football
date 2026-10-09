@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { takeJob } from '../season/flow';
 import { STAFF_ROLES } from '../types';
 import { advanceStaffYear } from './carousel';
@@ -11,7 +12,7 @@ import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, de
 const U = CONFIG.staff.userCoach;
 
 function coachLeague(seed = 'uc') {
-  const l = generateLeague(seed, 'Pat Doe', { priorSeason: false });
+  const l = testLeague(seed, 'Pat Doe', { priorSeason: false });
   setUserTeam(l, 3);
   return l;
 }

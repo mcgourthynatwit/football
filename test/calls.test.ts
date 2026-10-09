@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
-import { generateLeague } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/engine/sim/build';
 import { DEF_CALLS, OFF_CALLS } from '../src/engine/sim/calls';
 import { GameSim } from '../src/engine/sim/game';
 import { winProb } from '../src/engine/sim/wp';
 
-const lg = generateLeague('calls');
+const lg = testLeague('calls');
 
 function sim(seed: string, opts: { interactive?: boolean; playCalls?: boolean } = {}) {
   const r = new Rng(seed);

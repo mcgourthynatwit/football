@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { advance, simWeek } from './flow';
 import { lastPlayedWeek, powerRankings } from './power';
 import { computeStandings } from './standings';
 
 describe('power rankings', () => {
-  const lg = generateLeague('power');
+  const lg = testLeague('power');
   setUserTeam(lg, 5);
   for (let i = 0; i < 10 && lg.phase !== 'regular'; i++) advance(lg);
   const pre = powerRankings(lg);
@@ -20,7 +21,7 @@ describe('power rankings', () => {
   });
 
   it('preseason order is the media roster read', () => {
-    expect(lastPlayedWeek(generateLeague('power-empty'))).toBe(0);
+    expect(lastPlayedWeek(testLeague('power-empty'))).toBe(0);
     for (const r of pre) expect(r.rank).toBe(r.rosterRank);
   });
 

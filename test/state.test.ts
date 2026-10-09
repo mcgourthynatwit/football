@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { athleticScore } from '../src/engine/combine';
 import { invalidateCaches, registeredCaches } from '../src/engine/core/cache';
 import { releasePlayer, teamPlayers } from '../src/engine/contracts';
-import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { setUserTeam } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { signPlayer } from '../src/engine/offseason/market';
 import { computeStandings } from '../src/engine/season/standings';
 import { perceivedStrengthRank } from '../src/engine/trade/trade';
@@ -37,7 +38,7 @@ describe('shared state', () => {
   });
 
   it('invalidating caches makes roster moves visible to derived data in the same week', () => {
-    const l = generateLeague('state-cache');
+    const l = testLeague('state-cache');
     setUserTeam(l, 0);
     const victim = 7;
     const before = perceivedStrengthRank(l, victim, 0);
@@ -49,7 +50,7 @@ describe('shared state', () => {
   });
 
   it('act() commits: release and signing are visible immediately and rev bumps', () => {
-    const l = generateLeague('state-store');
+    const l = testLeague('state-store');
     setUserTeam(l, 2);
     const store = useStore.getState();
     store.setLeague(l, null); // no save id → nothing is written to IndexedDB in tests
@@ -66,7 +67,7 @@ describe('shared state', () => {
   });
 
   it('act() still commits when the mutation throws part-way', () => {
-    const l = generateLeague('state-throw');
+    const l = testLeague('state-throw');
     setUserTeam(l, 1);
     useStore.getState().setLeague(l, null);
     const rev0 = useStore.getState().rev;
@@ -82,7 +83,7 @@ describe('shared state', () => {
 
 describe('game in progress', () => {
   it('locks roster moves and sims until the game is finished, but not settings', async () => {
-    const l = generateLeague('live-lock');
+    const l = testLeague('live-lock');
     setUserTeam(l, 0);
     const st = useStore.getState();
     st.setLeague(l, null);
@@ -109,7 +110,7 @@ describe('game in progress', () => {
 
 describe('game in progress toasts', () => {
   it('a refused action does not also announce success', () => {
-    const l = generateLeague('live-toast');
+    const l = testLeague('live-toast');
     setUserTeam(l, 0);
     const st = useStore.getState();
     st.setLeague(l, null);

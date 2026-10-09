@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/core/rng';
-import { generateLeague } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { makeSchedule } from '../src/engine/season/schedule';
 
 describe('schedule', () => {
   for (const seed of ['a', 'b', 'c']) {
     it(`is valid for seed ${seed} across 3 seasons`, () => {
-      const lg = generateLeague(seed);
+      const lg = testLeague(seed);
       for (let y = 0; y < 3; y++) {
         lg.season = 2027 + y;
         const games = makeSchedule(lg, new Rng(seed).fork(y));

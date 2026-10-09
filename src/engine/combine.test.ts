@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { athleticScore, DRILLS, drillPercentile, drillValue } from './combine';
-import { generateLeague } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 
 describe('combine', () => {
-  const lg = generateLeague('combine', 'x', { priorSeason: false });
+  const lg = testLeague('combine', 'x', { priorSeason: false });
   const players = Object.values(lg.players);
 
   it('hides every drill until a prospect is measured', () => {

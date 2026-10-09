@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
-import { generateLeague, setUserTeam } from './gen/league';
+import { setUserTeam } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 import { infoLevel, perceivedAttr, perceivedTrait, scoutRead } from './perception';
 import { PHYSICAL } from './ratings';
 import { applyScoutYear, ensureScouts, lookQuality, scoutGroup, SCOUT_GONE, scoutMarket, teamScouts } from './scouts';
@@ -23,7 +24,7 @@ const SC = CONFIG.scouts;
 
 function league(seed = 'scouts'): League {
   invalidateCaches();
-  const l = generateLeague(seed, 'Me', { priorSeason: false });
+  const l = testLeague(seed, 'Me', { priorSeason: false });
   setUserTeam(l, 5);
   l.scoutPoints = 1_000;
   return l;

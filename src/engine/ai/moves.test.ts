@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
 import { Rng } from '../core/rng';
 import { activeRosterCount, capSpace, releasePlayer, teamPlayers } from '../contracts';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { askingAav } from '../offseason/market';
 import { perceivedOverall } from '../perception';
 import { rosterLimit, rosterSize } from '../trade/trade';
@@ -13,7 +14,7 @@ import { refreshTradeBlocks } from './tradeBlock';
 const USER = 0;
 
 function league(seed: string): League {
-  const lg = generateLeague(seed);
+  const lg = testLeague(seed);
   setUserTeam(lg, USER); // preseason: trade window open
   refreshTradeBlocks(lg);
   return lg;

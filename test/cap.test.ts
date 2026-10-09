@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { applyCapBonus, applyExtension, capHit, capSpace, deadMoneyIfReleased, makeContract, releasePlayer, restructure, transferPlayer, teamPlayers } from '../src/engine/contracts';
-import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { setUserTeam } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { rookieSalary } from '../src/engine/ratings';
 import { Rng } from '../src/engine/core/rng';
 import { advance } from '../src/engine/season/flow';
 
 describe('cap math', () => {
   it('cap bonus cheat adds space for the current league year only', () => {
-    const lg = generateLeague('cap-bonus');
+    const lg = testLeague('cap-bonus');
     setUserTeam(lg, 2);
     const t = lg.teams[2]!;
     const before = capSpace(lg, t);
@@ -31,7 +32,7 @@ describe('cap math', () => {
   });
 
   it('an extension adds years after the running contract year and charges the new AAV now', () => {
-    const lg = generateLeague('cap-ext');
+    const lg = testLeague('cap-ext');
     setUserTeam(lg, 0);
     const team = lg.teams[0]!;
     const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.yearsLeft === 1)!;
@@ -48,7 +49,7 @@ describe('cap math', () => {
   });
 
   it('releasing accelerates remaining proration as dead money', () => {
-    const lg = generateLeague('cap');
+    const lg = testLeague('cap');
     setUserTeam(lg, 0);
     const team = lg.teams[0]!;
     const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.proration > 0 && x.contract.yearsLeft >= 2)!;
@@ -62,7 +63,7 @@ describe('cap math', () => {
   });
 
   it('trading leaves proration with the trading team; the new team carries only base salary', () => {
-    const lg = generateLeague('cap2');
+    const lg = testLeague('cap2');
     setUserTeam(lg, 0);
     const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.proration > 0)!;
     const c = { ...p.contract! };
@@ -74,7 +75,7 @@ describe('cap math', () => {
   });
 
   it('restructure saves X - X/n this year and preserves total cash', () => {
-    const lg = generateLeague('cap3');
+    const lg = testLeague('cap3');
     setUserTeam(lg, 0);
     const p = teamPlayers(lg, 0).find((x) => x.contract && !x.contract.rookie && x.contract.yearsLeft >= 3 && x.contract.salary > 5000)!;
     const c0 = { ...p.contract! };

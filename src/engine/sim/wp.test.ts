@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../core/rng';
 import { CONFIG } from '../config/balance';
-import { generateLeague } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import { trueLine } from './line';
@@ -85,7 +85,7 @@ describe('win probability model', () => {
   });
 
   it('is calibrated late in simulated games: near-certain calls hold up', () => {
-    const lg = generateLeague('wp-reliability');
+    const lg = testLeague('wp-reliability');
     let n = 0;
     let pSum = 0;
     let wins = 0;
@@ -122,7 +122,7 @@ describe('win probability model', () => {
   // A calibrated WP doesn't drift on average from one snap to the next. Ignoring down and distance gave a sawtooth:
   // +0.5% per 1st-3rd down snap for the offense, then -2.2% on 4th down.
   it('has no drift from snap to snap on any down', () => {
-    const lg = generateLeague('wp-drift');
+    const lg = testLeague('wp-drift');
     const drift = [0, 0, 0, 0, 0];
     const n = [0, 0, 0, 0, 0];
     for (let i = 0; i < 150; i++) {

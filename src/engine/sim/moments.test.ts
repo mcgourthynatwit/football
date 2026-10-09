@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../core/rng';
-import { generateLeague } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import type { League, MomentKind, Pos } from '../types';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import type { MomentLevel } from './moments';
 
-const league = generateLeague('moments', 'X', { priorSeason: false });
+const league = testLeague('moments', 'X', { priorSeason: false });
 
 type Policy = 'rec' | 'random' | 'first';
 

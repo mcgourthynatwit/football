@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { currentPick, runDraftUntilUser, setupDraft, simOnePick } from '../offseason/draft';
 import type { League } from '../types';
 import { applyPickDeal, remainingDraftPicks, tradeDownOffers, tradeUpOffers } from './draft-trade';
 import { evaluateTrade, pickValue, teamAssets } from './trade';
 
 function draftLeague(seed: string): League {
-  const lg = generateLeague(seed);
+  const lg = testLeague(seed);
   setUserTeam(lg, 0);
   // These tests are about pick value, not the cap: make sure a first-round rookie deal always fits.
   lg.teams[0]!.capBonus = 60_000;

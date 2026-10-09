@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
 import { Rng } from './core/rng';
-import { generateLeague, setUserTeam } from './gen/league';
+import { setUserTeam } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 import { generateDraftClass } from './gen/players';
 import { consensusBoard } from './offseason/draft';
 import { MEDIA } from './perception';
@@ -26,7 +27,7 @@ describe('projection tiers', () => {
   // The consensus label tracks true potential on average, stays rare at the top, and still misses:
   // some hyped prospects are busts and some late-board prospects are gems.
   it('are rare at the top, track potential, and leave room for busts and gems', () => {
-    const lg = generateLeague('tiers', 'x', { priorSeason: false });
+    const lg = testLeague('tiers', 'x', { priorSeason: false });
     const classes = 15;
     const byTier = new Map<string, number[]>();
     let generational = 0;
@@ -64,7 +65,7 @@ describe('projection tiers', () => {
   });
 
   it('writes notes from perception, deterministically', () => {
-    const lg = generateLeague('notes', 'x', { priorSeason: false });
+    const lg = testLeague('notes', 'x', { priorSeason: false });
     setUserTeam(lg, 0);
     const board = consensusBoard(lg);
     const a = board.slice(0, 40).map((p) => scoutingNotes(lg, lg.userTeamId, p));
@@ -77,7 +78,7 @@ describe('projection tiers', () => {
 
   // Once-in-a-lifetime is the phenom tier: very rare, and only once the combine backs up the tape.
   it('reserves once-in-a-lifetime for measured phenoms', () => {
-    const lg = generateLeague('lifetime', 'x', { priorSeason: false });
+    const lg = testLeague('lifetime', 'x', { priorSeason: false });
     let phenom = null;
     for (let c = 0; c < 400 && !phenom; c++) {
       const cls = generateDraftClass(new Rng(`life-${c}`), 2_000_000 + c * 1000, 2030);

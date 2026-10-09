@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { advance, simWeek } from './flow';
 import { computeStandings } from './standings';
 import { teamGames, teamPlayerLines, teamTotals } from './team-stats';
 
 describe('team stats', () => {
-  const lg = generateLeague('team-stats');
+  const lg = testLeague('team-stats');
   setUserTeam(lg, 3);
   for (let i = 0; i < 10 && lg.phase !== 'regular'; i++) advance(lg);
   for (let w = 0; w < 6; w++) simWeek(lg);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../core/rng';
-import { generateLeague } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
 import { CONFIG } from '../config/balance';
@@ -20,7 +20,7 @@ function fitSlope(xs: number[], ys: number[]) {
 }
 
 function newSim(seed: string) {
-  const lg = generateLeague(seed);
+  const lg = testLeague(seed);
   const r = new Rng(seed);
   return new GameSim({
     home: buildSimTeam(lg, lg.teams[0]!, r.fork('h'), {
@@ -42,7 +42,7 @@ describe('point spread and over/under', () => {
     const margins: number[] = [];
     const totals: number[] = [];
     for (const seed of ['line-a', 'line-b', 'line-c', 'line-d', 'line-e', 'line-f']) {
-      const lg = generateLeague(seed);
+      const lg = testLeague(seed);
       const rng = new Rng(seed).fork('games');
       for (let i = 0; i < 600; i++) {
         const g = rng.fork(i);

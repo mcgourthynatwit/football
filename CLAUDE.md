@@ -15,8 +15,11 @@ This branch (`multi-sport-engine`, worktree `../football-multisport`) turns the 
 Node 26 and npm.
 - `npm run dev`: Vite dev server
 - `npm test`: Vitest (engine, worker, and UI projects, plus a small calibration smoke test)
+- `npm run test:fast`: the same suite with fixtures keyed on `test/golden.json` instead of the engine source, so behavior-preserving refactors don't regenerate every fixture (see `test/fixtures.ts`). Run plain `npm test` before committing.
 - `npm run calibrate -- --games 4000 [--seed x]`: calibration report against real-league bands
 - `npx tsx tools/profile-phases.ts`: time spent per season phase
+- `npx tsx tools/bench.ts [--runs 3]`: best-of-N timings for generation, a week, the regular season and each offseason phase (PLAN §16.7)
+- `npx tsx tools/golden.ts [--write] [--years N]`: golden-master check against `test/golden.json` (PLAN §16.5); `--write` re-baselines, which is allowed only in a phase that changes behavior
 - `npm run longevity`: 30-season headless drift check
 - `npm run lint` / `npm run typecheck` / `npm run format`
 
@@ -52,7 +55,7 @@ test/                  vitest suites (sim, calibration smoke, trade exploits, ca
 ```
 
 ## Hard rules
-1. **Engine purity.** `src/engine/**` never imports React, Dexie, `src/worker`, `src/ui`, or DOM APIs, and never uses `Math.random`, `Date`, or `performance.now`. ESLint isn't set up yet; until it is, check with `grep -rnE "Math\.random|Date|document\.|window\.|from 'react|dexie" src/engine` (should print nothing). The engine has to run unchanged in Node.
+1. **Engine purity.** `src/engine/**` never imports React, Dexie, `src/worker`, `src/ui`, or DOM APIs, and never uses `Math.random`, `Date`, or `performance.now`. ESLint isn't set up yet; until it is, `test/purity.test.ts` enforces this for `src/engine` (and `src/core`/`src/sports` once they exist). The engine has to run unchanged in Node.
 2. **All randomness goes through `Rng`.** Get randomness from the `ctx.rng` you were handed. Fork named substreams for independent processes: `rng.fork('game', gameId)` or `rng.fork('dev', season, playerId)`. A result must never depend on the order in which other independent things were simulated.
 3. **Config and RNG.** For the MVP, engine modules import `CONFIG` from `config/balance.ts` directly (see PLAN.md, MVP deviations). RNG is never global: create streams with `new Rng(league.seed).fork(...)` or receive one as a parameter.
 4. **Every tunable lives in `src/engine/config/balance.ts`.** That covers game-balance constants, league rules, probabilities, and curve parameters. Magic numbers in engine logic are bugs. Group constants by system and add a one-line comment giving each one's meaning and units.
@@ -69,6 +72,7 @@ test/                  vitest suites (sim, calibration smoke, trade exploits, ca
 - In sim hot paths, avoid per-play allocation and string building. Emit compact structured events and render text lazily in the UI.
 - Files and folders use kebab-case. Types are PascalCase. Functions and variables are camelCase. Constants in `balance.ts` are camelCase inside nested objects (`cfg.sim.pass.baseCompletion`).
 - Put tests next to the code they test (`foo.ts` → `foo.test.ts`). Harness-style tests live in `test/`.
+- Tests get leagues from `testLeague(seed, coachName?, opts?)` in `test/fixtures.ts`, not `generateLeague`. It takes the same arguments and returns the same league, cached on disk in `.cache/leagues` and keyed by a hash of the engine source, so a load costs about 20 ms instead of about 2.5 s. Call `generateLeague` directly only when the test is about generation itself.
 - Keep comments sparse. Explain *why* and name the model or rule being implemented (for example, "post-June-1 split per §6.4"), not what the next line does.
 
 ## State & reactivity (one shared state)

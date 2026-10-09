@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { posOverall } from '../src/engine/ratings';
-import { generateLeague, setUserTeam } from '../src/engine/gen/league';
+import { setUserTeam } from '../src/engine/gen/league';
+import { testLeague } from './fixtures';
 import { infoLevel, perceivedOverall, sdFromInfo } from '../src/engine/perception';
 
 describe('perception', () => {
@@ -9,14 +10,14 @@ describe('perception', () => {
   });
 
   it('a team knows its own long-tenured players better than rivals do', () => {
-    const lg = generateLeague('perc');
+    const lg = testLeague('perc');
     setUserTeam(lg, 0);
     const vets = Object.values(lg.players).filter((p) => p.teamId === 0 && p.yearsWithTeam >= 3);
     for (const p of vets) expect(infoLevel(lg, 0, p)).toBeGreaterThan(infoLevel(lg, 7, p));
   });
 
   it('prospect estimates carry a shared league-wide misread (busts are correlated across teams)', () => {
-    const lg = generateLeague('perc2');
+    const lg = testLeague('perc2');
     setUserTeam(lg, 0);
     const pros = Object.values(lg.players).filter((p) => p.status === 'prospect');
     let agree = 0;
@@ -33,7 +34,7 @@ describe('perception', () => {
   });
 
   it('different teams disagree about the same prospect', () => {
-    const lg = generateLeague('perc3');
+    const lg = testLeague('perc3');
     setUserTeam(lg, 0);
     const p = Object.values(lg.players).find((x) => x.status === 'prospect')!;
     const views = new Set([1, 2, 3, 4, 5].map((t) => Math.round(perceivedOverall(lg, t, p).mean * 10)));

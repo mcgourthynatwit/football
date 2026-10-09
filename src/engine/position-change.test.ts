@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
 import { teamPlayers } from './contracts';
-import { generateLeague, setUserTeam } from './gen/league';
+import { setUserTeam } from './gen/league';
+import { testLeague } from '../../test/fixtures';
 import { perceivedOverall } from './perception';
 import { applyPositionChange, conversion, positionFit } from './position-change';
 import { posOverall } from './ratings';
@@ -10,7 +11,7 @@ import type { League, Player, Pos } from './types';
 
 const USER = 3;
 function setup(): League {
-  const l = generateLeague('pos-change', 'x', { priorSeason: false });
+  const l = testLeague('pos-change', 'x', { priorSeason: false });
   setUserTeam(l, USER);
   return l;
 }

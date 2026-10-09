@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     environment: 'node',
-    testTimeout: 120000,
+    testTimeout: 300000, // the suite is CPU-bound on a shared machine; speed is tracked with bench/test timings, not timeouts
+    hookTimeout: 60000, // a cold fixture cache generates leagues in beforeEach (~2.5 s each, far more under load)
   },
 } as never);

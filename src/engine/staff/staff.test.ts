@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { archetypeOf } from '../archetypes';
 import { CONFIG } from '../config/balance';
 import { Rng } from '../core/rng';
-import { generateLeague, setUserTeam } from '../gen/league';
+import { setUserTeam } from '../gen/league';
+import { testLeague } from '../../../test/fixtures';
 import { moodReport } from '../morale';
 import { progressPlayer } from '../offseason/progression';
 import { posOverall } from '../ratings';
@@ -28,7 +29,7 @@ import {
   staffRankings,
 } from './staff';
 
-const fresh = (seed: string) => generateLeague(seed, 'T', { priorSeason: false });
+const fresh = (seed: string) => testLeague(seed, 'T', { priorSeason: false });
 
 function margin(l: League, team: number, opp: number, games: number, seed: string): number {
   let sum = 0;
