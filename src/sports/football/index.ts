@@ -12,7 +12,7 @@ import { makeSchedule } from './schedule';
 import { seasonAwards } from './awards';
 import { createSim } from './match';
 import { emptyLine } from './match/game';
-import { aiPlan, defaultPlan } from './plan';
+import { aiPlan, defaultPlan, keepOnly } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
 import {
@@ -28,6 +28,7 @@ import {
 } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
 import { FB } from './balance';
+import { FOOTBALL_EVENTS } from './events';
 
 export const football = defineSport({
   id: 'football',
@@ -42,6 +43,7 @@ export const football = defineSport({
   peakAge: PEAK_AGE,
   retireAge: RETIRE_AGE,
   value: VALUE,
+  events: FOOTBALL_EVENTS,
   impact: FB.sim.line.impact,
   specialists: SPECIALISTS,
   protectedStarters: PROTECTED_STARTERS,
@@ -73,5 +75,5 @@ export const football = defineSport({
   season: { schedule: makeSchedule, postseasonRounds: ROUNDS, startPostseason, advancePostseason, postseasonResult, roundName, awards: seasonAwards },
   match: { create: createSim },
   stats: { empty: emptyLine },
-  plans: { initial: defaultPlan, ai: aiPlan },
+  plans: { initial: defaultPlan, ai: aiPlan, keepOnly },
 });

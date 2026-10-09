@@ -2,7 +2,7 @@
 import { FB } from './balance';
 import { perceivedOverall } from '../../engine/perception';
 import { staffOf, teamSchemes } from '../../engine/staff/staff';
-import type { League, Pos, Team } from '../../engine/types';
+import type { League, PlayerId, Pos, Team } from '../../engine/types';
 import type { GamePlan } from './types';
 
 export function defaultPlan(): GamePlan {
@@ -18,6 +18,11 @@ export function defaultPlan(): GamePlan {
     runMix: { inside: 1, outside: 1 },
     featured: [],
   };
+}
+
+/** Focal points who left the roster come off the plan. */
+export function keepOnly(plan: GamePlan, roster: ReadonlySet<PlayerId>): void {
+  plan.featured = plan.featured.filter((id) => roster.has(id));
 }
 
 /** AI coordinators tailor the plan to their personnel. */

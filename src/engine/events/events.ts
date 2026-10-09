@@ -6,7 +6,7 @@ import { keyAttrs, posOverall } from '../ratings';
 import type { GameEvent, League, Player, Staffer } from '../types';
 import { askingAav } from '../offseason/market';
 import { assetValue, evaluateTrade, executeTrade, teamAssets, tradeWindowOpen, type Asset } from '../trade/trade';
-import { fixDepth } from '../ai/depth';
+import { fixDepth, starters } from '../ai/depth';
 import { consensusBoard } from '../offseason/draft';
 import { computeStandings } from '../season/standings';
 import { rememberMorale } from '../morale';
@@ -24,9 +24,12 @@ import { applyExtension, capHit, capSpace } from '../cap';
 import { intelFor } from '../intel';
 import { asPickId, asPlayerId, asTeamId } from '../ids';
 
-type Draft = Omit<GameEvent, 'uid' | 'defId'>;
+/** An event as built, before it gets its id. */
+export type EventDraft = Omit<GameEvent, 'uid' | 'defId'>;
+type Draft = EventDraft;
 
-interface EventDef {
+/** A random event: core's common pack below, plus each sport's own (`sport.events`). */
+export interface EventDef {
   id: string;
   when: 'season' | 'offseason' | 'any';
   weight: (l: League) => number;
@@ -36,6 +39,8 @@ interface EventDef {
 
 const nm = (p: Player) => `${p.pos} ${p.first} ${p.last}`;
 const P = (l: League, ev: GameEvent, key = 'pid') => l.players[Number(ev.ctx[key])];
+/** Helpers for event packs: a player's label, the player an event names, the user's roster, a weighted pick. */
+export { nm as playerLabel, P as eventPlayer, roster as userRoster, weightedPlayer };
 
 export function adjust(l: League, d: { trust?: number; fans?: number; chem?: number }) {
   const c = coachOf(l);
@@ -279,47 +284,6 @@ const DEFS: EventDef[] = [
     },
   },
   {
-    id: 'media_qb',
-    when: 'season',
-    weight: () => 0.9,
-    build: (l) => {
-      const qbId = l.teams[l.userTeamId]!.depth.QB[0];
-      const p = qbId !== undefined ? l.players[qbId] : undefined;
-      if (!p) return null;
-      return {
-        title: 'Press Conference Ambush',
-        icon: 'mic',
-        body: `A columnist asks whether ${p.first} ${p.last} is "really the guy." Cameras are rolling.`,
-        choices: [
-          { id: 'defend', label: '"He\'s our quarterback. Period."' },
-          { id: 'challenge', label: '"He knows he has to play better."' },
-          { id: 'none', label: '"Next question."' },
-        ],
-        ctx: { pid: p.id },
-      };
-    },
-    resolve: (l, ev, c, rng) => {
-      const p = P(l, ev);
-      if (!p) return '';
-      if (c === 'defend') {
-        p.morale = clamp(p.morale + 12, 0, 100);
-        adjust(l, { chem: 2, fans: -1 });
-        return `${p.last} texts you a thumbs-up.`;
-      }
-      if (c === 'challenge') {
-        p.morale = clamp(p.morale - 10, 0, 100);
-        intelFor(l, p.id).revealed.coachability = true;
-        if (rng.chance(p.traits.coachability / 100)) {
-          l.weekBoosts[l.userTeamId] = (l.weekBoosts[l.userTeamId] ?? 0) + 1.2;
-          return `${p.last} responds with the best practice week of his career. The team feels it.`;
-        }
-        adjust(l, { chem: -3 });
-        return `${p.last} takes it personally. The QB room is tense.`;
-      }
-      return 'The clip goes mildly viral. You look like a grump.';
-    },
-  },
-  {
     id: 'injury_scare',
     when: 'season',
     weight: () => 1,
@@ -357,35 +321,6 @@ const DEFS: EventDef[] = [
     },
   },
   {
-    id: 'film_tendency',
-    when: 'season',
-    weight: () => 0.9,
-    build: (l) => {
-      const g = l.games.find((x) => x.week === l.week && !x.played && (x.home === l.userTeamId || x.away === l.userTeamId));
-      if (!g) return null;
-      const opp = l.teams[g.home === l.userTeamId ? g.away : g.home]!;
-      return {
-        title: 'Film Room Breakthrough',
-        icon: 'film',
-        body: `Your coordinators think they've cracked a tell in the ${opp.name}' pre-snap alignment. Installing a counter means late nights.`,
-        choices: [
-          { id: 'install', label: 'Install the counter package' },
-          { id: 'simple', label: 'Keep it simple this week' },
-        ],
-        ctx: {},
-      };
-    },
-    resolve: (l, _ev, c, rng) => {
-      if (c === 'install') {
-        const b = rng.chance(0.7) ? 1.5 : -0.5;
-        l.weekBoosts[l.userTeamId] = (l.weekBoosts[l.userTeamId] ?? 0) + b;
-        return b > 0 ? 'The players pick it up quickly. You like your edge this week.' : 'The install is messy. Some guys look confused in walkthroughs.';
-      }
-      adjust(l, { chem: 2 });
-      return 'Players appreciate a lighter week.';
-    },
-  },
-  {
     id: 'charity',
     when: 'any',
     weight: () => 0.7,
@@ -413,46 +348,6 @@ const DEFS: EventDef[] = [
       }
       adjust(l, { fans: 1 });
       return 'A nice gesture.';
-    },
-  },
-  {
-    id: 'diva',
-    when: 'season',
-    weight: () => 0.8,
-    build: (l, rng) => {
-      const p = weightedPlayer(
-        rng,
-        roster(l).filter((x) => x.pos === 'WR' || x.pos === 'TE'),
-        (x) => (100 - x.traits.character) / 25 + 0.5,
-      );
-      if (!p) return null;
-      return {
-        title: 'Social Media Meltdown',
-        icon: 'smartphone',
-        body: `${nm(p)} posted "can't make plays if they don't throw me the ball" after the last game. 40,000 likes.`,
-        choices: [
-          { id: 'promise', label: 'Promise him more targets' },
-          { id: 'bench', label: 'Bench him for a quarter' },
-          { id: 'ignore', label: 'Ignore it' },
-        ],
-        ctx: { pid: p.id },
-      };
-    },
-    resolve: (l, ev, c) => {
-      const p = P(l, ev);
-      if (!p) return '';
-      if (c === 'promise') {
-        p.morale = clamp(p.morale + 12, 0, 100);
-        adjust(l, { chem: -3 });
-        return `${p.last} is happy. Your QB is less happy about being told where to throw.`;
-      }
-      if (c === 'bench') {
-        p.morale = clamp(p.morale - 15, 0, 100);
-        adjust(l, { chem: 3, trust: 1 });
-        return `Message sent. ${p.last} deletes the post.`;
-      }
-      adjust(l, { chem: -3 });
-      return 'The story runs for three more news cycles.';
     },
   },
   {
@@ -831,7 +726,8 @@ function buildTradeOffer(l: League, rng: Rng): Draft | null {
       .slice(0, 6);
     if (!targets.length) continue;
     const t = rng.pick(targets);
-    if (l.teams[l.userTeamId]!.depth.QB[0] === t.p.id) continue;
+    const sp = sportOf(l);
+    if (sp.protectedStarters.includes(t.p.pos) && starters(sp, l.teams[l.userTeamId]!, t.p.pos).includes(t.p.id)) continue; // nobody calls about a protected starter
     // Best AI asset it'd give that still leaves it ahead under its own valuation.
     const budget = t.v / (1 + 0.12);
     const aiAssets = teamAssets(l, ai.id)
@@ -867,11 +763,14 @@ function buildTradeOffer(l: League, rng: Rng): Draft | null {
   return null;
 }
 
+/** Core's common pack, then the sport's. */
+const eventDefs = (l: League): readonly EventDef[] => [...DEFS, ...sportOf(l).events];
+
 export function generateEvents(l: League, when: 'season' | 'offseason', count: number, rngSeed: string): void {
   const rng = new Rng(`${l.seed}|events|${rngSeed}`);
   const recent = new Set(l.events.map((e) => e.defId));
   for (let i = 0; i < count; i++) {
-    const pool = DEFS.filter((d) => (d.when === 'any' || d.when === when) && !recent.has(d.id) && allowsEvent(l, d.id));
+    const pool = eventDefs(l).filter((d) => (d.when === 'any' || d.when === when) && !recent.has(d.id) && allowsEvent(l, d.id));
     const w = pool.map((d) => d.weight(l));
     if (w.every((x) => x <= 0)) return;
     const def = rng.weighted(pool, w);
@@ -889,7 +788,7 @@ export function resolveEvent(l: League, uid: number, choice: string): string {
   l.events.splice(idx, 1);
   if (ev.defId.startsWith('pc_')) return resolveCareerEvent(l, ev, choice); // player career (§13.2)
   if (ev.defId.startsWith('ow_')) return resolveOwnerEvent(l, ev, choice); // owner mode (§14)
-  const def = DEFS.find((d) => d.id === ev.defId);
+  const def = eventDefs(l).find((d) => d.id === ev.defId);
   if (!def) return '';
   const before = new Map(roster(l).map((p) => [p.id, p.morale]));
   const out = def.resolve(l, ev, choice, new Rng(`${l.seed}|evres|${uid}|${choice}`));

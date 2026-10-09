@@ -9,6 +9,7 @@ import type { Archetype } from './archetypes';
 import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
 import type { Game, League, Player, Team } from './types';
+import type { EventDef } from './events/events';
 import type { CapModel } from './cap';
 import type { PlayerId, TeamId } from './ids';
 
@@ -135,6 +136,8 @@ export interface Sport {
   minOnRoster: Readonly<Partial<Record<Pos, number>>>;
   /** Scouting-report phrases for an attribute that stands out high or low. */
   attrNotes: Readonly<Record<Attr, { strong: string; weak: string }>>;
+  /** The sport's own random events, drawn alongside core's common pack. */
+  events: readonly EventDef[];
   /** Height (inches) and weight (lbs) norms by position: [height mean, sd, weight mean, sd]. */
   bodyNorms: Readonly<Record<Pos, readonly [number, number, number, number]>>;
   /** A 0–10 athletic score from measured testing, or undefined when not enough is measured (or the position isn't tested). */
@@ -164,10 +167,11 @@ export interface Sport {
   };
   /** A blank player stat line (the shape the match engine's box score uses). */
   stats: { empty(): StatLine };
-  /** Game plans: a new team's, and an AI staff's plan for its personnel. */
+  /** Game plans: a new team's, an AI staff's plan for its personnel, and dropping players who left the roster. */
   plans: {
     initial(): GamePlan;
     ai(l: League, team: Team): GamePlan;
+    keepOnly(plan: GamePlan, roster: ReadonlySet<PlayerId>): void;
   };
   /** Scout specialties: the groups, each position's group (null: no specialists), and their names. */
   scoutGroups: {

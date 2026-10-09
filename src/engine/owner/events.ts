@@ -61,7 +61,7 @@ const DEFS: OwnerEventDef[] = [
     build: (l, o) => ({
       title: 'Incident in Section 118',
       icon: 'alert',
-      body: `A railing gave way during a touchdown celebration and several fans were hurt. ${o.stadium.condition < 50 ? 'The stadium is showing its age, and the lawyers know it.' : 'The crews say it was inspected this month.'}`,
+      body: `A railing gave way during a celebration in the stands and several fans were hurt. ${o.stadium.condition < 50 ? 'The stadium is showing its age, and the lawyers know it.' : 'The crews say it was inspected this month.'}`,
       choices: [
         { id: 'fight', label: 'Fight it in court', hint: 'Cheap if you win. Expensive and ugly if you don’t.' },
         { id: 'settle', label: `Settle with the families (${fmtMoney(k(l, 3_000))})` },

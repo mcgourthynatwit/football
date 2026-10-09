@@ -37,7 +37,7 @@ export function fixDepth(league: League, team: Team): void {
   for (const p of roster) {
     if (!team.depth[p.pos].includes(p.id)) team.depth[p.pos].push(p.id);
   }
-  team.plan.featured = team.plan.featured.filter((id) => ids.has(id));
+  sportOf(league).plans.keepOnly(team.plan, ids);
 }
 
 export function starters(sport: Sport, team: Team, pos: Pos): number[] {
