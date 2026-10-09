@@ -16,10 +16,7 @@ import { aiPlan, defaultPlan } from './plan';
 import { advancePostseason, postseasonResult, ROUNDS, roundName, startPostseason } from './postseason';
 import { PHYSICAL, POS_WEIGHTS } from './ratings';
 import {
-  DRAFT_VALUE,
-  MAX_SALARY,
   MIN_ON_ROSTER,
-  NEED_WEIGHT,
   PEAK_AGE,
   PROTECTED_STARTERS,
   RETIRE_AGE,
@@ -27,8 +24,7 @@ import {
   SPECIALISTS,
   STARTERS,
   STRUCTURE,
-  STRENGTH_WEIGHT,
-  TRADE_VALUE,
+  VALUE,
 } from './rules';
 import { gameGrade, playedIn, statSummary } from './career';
 import { FB } from './balance';
@@ -45,11 +41,8 @@ export const football = defineSport({
   starters: STARTERS,
   peakAge: PEAK_AGE,
   retireAge: RETIRE_AGE,
-  maxSalary: MAX_SALARY,
-  tradeValue: TRADE_VALUE,
-  draftValue: DRAFT_VALUE,
-  strengthWeight: STRENGTH_WEIGHT,
-  needWeight: NEED_WEIGHT,
+  value: VALUE,
+  impact: FB.sim.line.impact,
   specialists: SPECIALISTS,
   protectedStarters: PROTECTED_STARTERS,
   minOnRoster: MIN_ON_ROSTER,

@@ -3,7 +3,8 @@
 // Every point is a look by one of our scouts (scouts.ts); workouts, medicals and the scouts' track
 // record live here too.
 import { CONFIG } from './config/balance';
-import { consensusBoard, needBonus, projectedPicks } from './offseason/draft';
+import { consensusBoard, projectedPicks } from './offseason/draft';
+import { positionNeed } from './ai/outlook';
 import { perceivedOverall, scoutRead, type Estimate } from './perception';
 import { pickScout, scoutAsk, scoutById, scoutMarket, SCOUT_GONE, teamScouts } from './scouts';
 import { staffBudget, staffPayroll } from './staff/staff';
@@ -221,7 +222,7 @@ function priorities(league: League, focus: AutoScoutFocus): { p: Player; w: numb
   const needs = new Map<Pos, number>();
   const needOf = (pos: Pos) => {
     let n = needs.get(pos);
-    if (n === undefined) needs.set(pos, (n = needBonus(league, league.userTeamId, pos)));
+    if (n === undefined) needs.set(pos, (n = positionNeed(league, league.userTeamId, pos)));
     return n;
   };
   return board.map((p, i) => {

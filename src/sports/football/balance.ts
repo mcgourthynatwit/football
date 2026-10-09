@@ -14,6 +14,7 @@ export const FB = {
     minSalary: 795, // $K minimum salary for a rookie
     minSalaryPerExp: 60, // added per accrued season, capped below
     minSalaryCap: 1_300, // $K: the minimum stops rising here
+    topSalary: 39_000, // $K a 99 overall commands at a value-1 position (sport.value)
     tradeDeadlineWeek: 9, // trades allowed through this week
     regularWeeks: 18, // regular-season weeks (17 games and a bye); the postseason rounds follow
     vetBonusShare: 0.3, // share of AAV paid as prorated signing bonus
@@ -249,30 +250,30 @@ export const FB = {
     // Point spread and over/under (fit by regression on simulated games; see line.test.ts)
     line: {
       avgOvr: 74, // starter strength treated as league average
-      homeEdge: 1.27, // home-field points in the expected margin
-      staffK: 5.33, // margin points per unit of coaching-index edge (staff/staff.ts coachingIndex)
-      baseTotal: 43.43, // expected total for two average teams
-      replacementOvr: 48, // overall assumed for an empty starting slot
-      // Margin points per point of starter-average strength edge at each position, and total points per point
-      // of combined strength above average. All fit by tools/fit-line.ts (24000 games, 6 leagues; margin RMSE 13.73).
-      posK: { QB: 0.591, RB: 0.161, WR: 0.509, TE: 0.131, OT: 0.172, IOL: 0.178, EDGE: 0.157, DT: 0.126, LB: 0.123, CB: 0.369, S: 0.143, K: 0.025, P: 0.023 } satisfies Record<
+      homeEdge: 1.25, // home-field points in the expected margin
+      staffK: 5.97, // margin points per unit of coaching-index edge (staff/staff.ts coachingIndex)
+      baseTotal: 43.21, // expected total for two average teams
+      // Margin points per rating point of ONE starter at each position (sport.impact: also team strength's weights),
+      // and total points per point of a position's combined starter average above avgOvr. Fit by tools/fit-line.ts
+      // (60000 games, 6 leagues; margin RMSE 13.85); impact has a floor of 0.005, since the punter's sits in the noise.
+      impact: { QB: 0.581, RB: 0.1829, WR: 0.1717, TE: 0.12, OT: 0.0868, IOL: 0.0556, EDGE: 0.0646, DT: 0.052, LB: 0.0827, CB: 0.1224, S: 0.0643, K: 0.0259, P: 0.005 } satisfies Record<
         FootballPos,
         number
       >,
       totalK: {
-        QB: 0.402,
-        RB: 0.091,
-        WR: 0.351,
-        TE: 0.08,
+        QB: 0.421,
+        RB: 0.1,
+        WR: 0.335,
+        TE: 0.048,
         OT: 0.088,
-        IOL: 0.087,
-        EDGE: -0.097,
-        DT: -0.105,
-        LB: -0.149,
-        CB: -0.154,
-        S: -0.133,
-        K: 0.051,
-        P: -0.019,
+        IOL: 0.114,
+        EDGE: -0.098,
+        DT: -0.128,
+        LB: -0.135,
+        CB: -0.099,
+        S: -0.14,
+        K: 0.041,
+        P: -0.016,
       } satisfies Record<FootballPos, number>,
     },
 

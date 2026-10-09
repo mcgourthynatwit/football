@@ -7,6 +7,7 @@ import { marketValue, minSalary, posOverall } from '../ratings';
 import type { FaOffer, League, Player, Pos, Team } from '../types';
 import { computeStandings, pct } from '../season/standings';
 import { fixDepth } from '../ai/depth';
+import { positionNeed } from '../ai/outlook';
 import { faAppeal } from '../staff/staff';
 import { depthBonus, isControlled } from '../modes/mode';
 import { addNews } from '../news';
@@ -88,20 +89,6 @@ export function reservation(day: number): number {
   return F.reservationStart + (F.reservationEnd - F.reservationStart) * t;
 }
 
-function positionNeed(league: League, team: Team, pos: Pos): number {
-  const players = teamPlayers(league, team.id).filter((p) => p.pos === pos);
-  const sp = sportOf(league);
-  const want = sp.rosterTemplate[pos];
-  const countNeed = Math.max(0, want - players.length);
-  const starterQuality = players
-    .map((p) => perceivedOverall(league, team.id, p).mean)
-    .sort((a, b) => b - a)
-    .slice(0, sp.starters[pos]);
-  const N = CONFIG.needs.fa;
-  const weakest = starterQuality.length < sp.starters[pos] ? N.emptySlot : starterQuality[starterQuality.length - 1]!;
-  return countNeed * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
-}
-
 /** AI teams post offers to free agents they value and can afford. */
 export function aiMakeOffers(league: League, rng: Rng, maxPerTeam: number = CONFIG.fa.aiOpeningOffers) {
   const F = CONFIG.fa;
@@ -115,7 +102,7 @@ export function aiMakeOffers(league: League, rng: Rng, maxPerTeam: number = CONF
     const needOf = (pos: Pos) => {
       let v = needs.get(pos);
       if (v === undefined) {
-        v = positionNeed(league, team, pos);
+        v = positionNeed(league, team.id, pos);
         needs.set(pos, v);
       }
       return v;
@@ -251,7 +238,7 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
       const hit = capHit(p.contract);
       const dead = p.contract!.proration * p.contract!.yearsLeft;
       const v = perceivedOverall(league, team.id, p).mean;
-      return { p, savings: hit - dead, eff: (v - R.cleanupReplacement) / Math.max(1, hit / 1000) };
+      return { p, savings: hit - dead, eff: (v - CONFIG.replacement.value) / Math.max(1, hit / 1000) };
     })
     .filter((x) => x.savings > R.cleanupMinSavings)
     .sort((a, b) => a.eff - b.eff);

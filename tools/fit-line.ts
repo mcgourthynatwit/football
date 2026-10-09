@@ -1,5 +1,6 @@
 // Fit the pregame line (FB.sim.line) by least squares on simulated games: final margin and total against
-// per-position starter strength (true ratings plus the scheme-fit bonus the sim applies) and coaching.
+// per-position starter strength (true ratings plus the scheme-fit bonus the sim applies) and coaching. The margin
+// coefficients, per starter, are football's `impact` table (sport.impact: team strength and the point spread).
 // Usage: npx tsx tools/fit-line.ts [games=30000]   Prints the constants to paste into balance.ts.
 import '../src/sports';
 import { FB } from '../src/sports/football/balance';
@@ -10,6 +11,7 @@ import { GameSim } from '../src/sports/football/match/game';
 import { posStrengths, trueRate } from '../src/sports/football/match/line';
 import { type League } from '../src/engine/types';
 import { POSITIONS } from '../src/sports/football/keys';
+import { STARTERS } from '../src/sports/football/rules';
 import { coachingIndex } from '../src/sports/football/match/coaching';
 
 const games = Number(process.argv[2] ?? 30000);
@@ -82,10 +84,13 @@ const bm = solve(XtXm, Xtym);
 const bt = solve(XtXt, Xtyt);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+const r4 = (n: number) => Math.round(n * 10000) / 10000;
 for (const r of rows) sse += (r.y - r.x.reduce((s, v, i) => s + v * bm[i]!, 0)) ** 2;
 console.log(`// ${games} games over ${seeds.length} leagues; margin RMSE ${Math.sqrt(sse / rows.length).toFixed(2)}`);
 console.log(`homeEdge: ${r2(bm[0]!)},`);
-console.log(`posK: { ${POSITIONS.map((p, i) => `${p}: ${r3(bm[i + 1]!)}`).join(', ')} },`);
+// A better player never makes a team worse: specialists' coefficients sit inside the fit's noise, so impact has a floor.
+const IMPACT_FLOOR = 0.005;
+console.log(`impact: { ${POSITIONS.map((p, i) => `${p}: ${r4(Math.max(IMPACT_FLOOR, bm[i + 1]! / STARTERS[p]))}`).join(', ')} },`);
 console.log(`staffK: ${r2(bm[P + 1]!)},`);
 console.log(`baseTotal: ${r2(bt[0]!)},`);
 console.log(`totalK: { ${POSITIONS.map((p, i) => `${p}: ${r3(bt[i + 1]!)}`).join(', ')} },`);

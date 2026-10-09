@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/core/rng';
+import { trueStrength } from '../src/engine/ai/depth';
 import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/sports/football/match/build';
 import { runCalibration } from '../src/sports/football/calibration';
@@ -57,8 +58,9 @@ describe('game sim', () => {
 
   it('talent matters: a much stronger roster wins most games but not all', () => {
     const lg = testLeague('talent');
-    const strong = lg.teams[0]!;
-    const weak = lg.teams[1]!;
+    // Two clubs of about equal strength, so the edge below is the whole difference.
+    const bySt = [...lg.teams].sort((a, b) => trueStrength(lg, a) - trueStrength(lg, b));
+    const [strong, weak] = [bySt[15]!, bySt[16]!];
     for (const id in lg.players) {
       const p = lg.players[id]!;
       if (p.teamId === strong.id) for (const k of ATTRS) p.ratings[k] += 2.5;

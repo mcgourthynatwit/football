@@ -51,6 +51,7 @@ export interface LeagueRules {
   minSalary: number; // $K for a rookie...
   minSalaryPerExp: number; // ...plus this per accrued season...
   minSalaryCap: number; // ...up to this
+  topSalary: number; // $K a 99 overall commands at a position of value 1 (the market curve's top is this × value)
   draftRounds: number;
 }
 
@@ -115,13 +116,17 @@ export interface Sport {
   /** Age curves: the age a position peaks at, and the age players there typically retire. */
   peakAge: PosTable;
   retireAge: PosTable;
-  /** $K a 99 overall commands (the top of the market curve). */
-  maxSalary: PosTable;
-  /** Position multipliers on trade value, draft board points, team strength and roster needs. */
-  tradeValue: PosTable;
-  draftValue: PosTable;
-  strengthWeight: PosTable;
-  needWeight: PosTable;
+  /**
+   * THE positional value table (1 = a typical starting position): what a starter there is worth. It multiplies
+   * trade value and the top of the salary market (`rules.topSalary`), weights team strength and roster needs, and
+   * moves draft boards (`CONFIG.draft.valuePts` × ln value).
+   */
+  value: PosTable;
+  /**
+   * What a starter does on the field: margin points per rating point of one starter at each position, measured on
+   * simulated games. Team strength weighs starters by it (it predicts results; `value` prices players).
+   */
+  impact: PosTable;
   /** One-per-roster specialists (no depth kept, kept off trade blocks, late on draft boards). */
   specialists: readonly Pos[];
   /** Positions whose starter a club only shops when rebuilding. */

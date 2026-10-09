@@ -1,15 +1,16 @@
 // Draft: combine reveals measurables; AI teams draft from their own noisy boards plus need.
 import { CONFIG } from '../config/balance';
 import { perceivedStrength } from '../ai/depth';
+import { positionNeed } from '../ai/outlook';
 import { hashUniform } from '../core/rng';
-import { MEDIA, perceivedOverall } from '../perception';
+import { MEDIA } from '../perception';
 import { projectionScore } from '../prospect-report';
 import { rookieSalary } from '../ratings';
 import { computeStandings, rankTeams } from '../season/standings';
 import type { DraftPick, League, Player, Pos } from '../types';
 import { addNews } from '../news';
 import { isSpecialist, rulesOf, sportOf } from '../sport';
-import { rosterChanged, teamPlayers } from '../roster';
+import { rosterChanged } from '../roster';
 import { makeContract } from '../cap';
 import type { PlayerId, TeamId } from '../ids';
 
@@ -26,7 +27,7 @@ export function consensusBoard(league: League): Player[] {
 }
 
 export function prospectValue(league: League, teamId: TeamId, p: Player): number {
-  return projectionScore(league, teamId, p) + sportOf(league).draftValue[p.pos];
+  return projectionScore(league, teamId, p) + CONFIG.draft.valuePts * Math.log(sportOf(league).value[p.pos]);
 }
 
 export function currentDraftSeason(league: League): number {
@@ -200,19 +201,6 @@ export function makePick(league: League, playerId: PlayerId): void {
   if (pick.owner === league.userTeamId) addNews(league, `Drafted ${p.pos} ${p.first} ${p.last} (${p.college}) — Round ${pick.round}, #${overall}.`, 'transaction', 'graduation');
 }
 
-export function needBonus(league: League, teamId: TeamId, pos: Pos): number {
-  const players = teamPlayers(league, teamId).filter((p) => p.pos === pos);
-  const sp = sportOf(league);
-  const want = sp.rosterTemplate[pos];
-  const starters = players
-    .map((p) => perceivedOverall(league, teamId, p).mean)
-    .sort((a, b) => b - a)
-    .slice(0, sp.starters[pos]);
-  const N = CONFIG.needs.draft;
-  const weakest = starters.length < sp.starters[pos] ? N.emptySlot : starters[starters.length - 1]!;
-  return Math.max(0, want - players.length) * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
-}
-
 export function aiSelect(league: League, teamId: TeamId): Player {
   const pool = prospects(league);
   const d = league.draft!;
@@ -226,7 +214,7 @@ export function aiSelect(league: League, teamId: TeamId): Player {
   for (const p of pool) {
     let nb = need.get(p.pos);
     if (nb === undefined) {
-      nb = needBonus(league, teamId, p.pos);
+      nb = positionNeed(league, teamId, p.pos);
       need.set(p.pos, nb);
     }
     let v = prospectValue(league, teamId, p) + nb * needWeight;

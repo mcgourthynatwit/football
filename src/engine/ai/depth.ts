@@ -1,3 +1,4 @@
+import { CONFIG } from '../config/balance';
 import { depthBonus } from '../modes/mode';
 import { perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
@@ -39,16 +40,14 @@ export function fixDepth(league: League, team: Team): void {
   team.plan.featured = team.plan.featured.filter((id) => ids.has(id));
 }
 
-const REPLACEMENT_OVR = 48;
-
 export function starters(sport: Sport, team: Team, pos: Pos): number[] {
   return team.depth[pos].slice(0, sport.starters[pos]);
 }
 
-/** Team strength: starters' ratings weighted by position (sport.strengthWeight); an empty slot plays like a street free agent. */
+/** Team strength: starters' ratings weighted by on-field impact (sport.impact); an empty slot plays at replacement level. */
 function teamStrength(league: League, team: Team, rate: (p: Player, pos: Pos) => number): number {
   const sp = sportOf(league);
-  const W = sp.strengthWeight;
+  const W = sp.impact;
   let s = 0;
   let t = 0;
   for (const pos of sp.positions) {
@@ -59,7 +58,7 @@ function teamStrength(league: League, team: Team, rate: (p: Player, pos: Pos) =>
       t += W[pos];
     }
     const missing = sp.starters[pos] - ids.length;
-    s += missing * REPLACEMENT_OVR * W[pos];
+    s += missing * CONFIG.replacement.slot * W[pos];
     t += missing * W[pos];
   }
   return t ? s / t : 50;

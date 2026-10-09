@@ -2,6 +2,7 @@
 // scheme-fit bonus the sim applies) and coaching, fit on simulated games (tools/fit-line.ts); in-game, the spread
 // is GameSim.expectedMargin (lead + expected points of the possession + pregame edge scaled by time left).
 import { FB } from '../balance';
+import { CONFIG } from '../../../engine/config/balance';
 import { perceivedOverall } from '../../../engine/perception';
 import { posOverall } from '../../../engine/ratings';
 import { perceivedArchetype } from '../../../engine/prospect-report';
@@ -38,7 +39,7 @@ export function posStrengths(league: League, team: Team, rate: Rate): PosStrengt
     let s = 0;
     for (let i = 0; i < STARTERS[pos]; i++) {
       const id = ids[i];
-      s += id === undefined ? LN.replacementOvr : rate(league.players[id]!, pos);
+      s += id === undefined ? CONFIG.replacement.slot : rate(league.players[id]!, pos);
     }
     out[pos] = s / STARTERS[pos];
   }
@@ -65,7 +66,7 @@ export function lineFromPositions(home: PosStrength, away: PosStrength, neutral:
   let homeMargin = (neutral ? 0 : LN.homeEdge) + LN.staffK * staffEdge;
   let total = LN.baseTotal;
   for (const pos of POSITIONS) {
-    homeMargin += LN.posK[pos] * (home[pos] - away[pos]);
+    homeMargin += LN.impact[pos] * STARTERS[pos] * (home[pos] - away[pos]);
     total += LN.totalK[pos] * (home[pos] + away[pos] - 2 * LN.avgOvr);
   }
   return { homeMargin, total };

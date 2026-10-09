@@ -27,8 +27,6 @@ export interface PosOutlook {
   risks: string[];
 }
 
-const REPLACEMENT = 48; // what an empty starting slot plays like
-
 /** Expected overall next season from the viewer's estimates and typical aging (no randomness). */
 export function projectedNext(l: League, viewer: TeamId, p: Player): number {
   const est = perceivedOverall(l, viewer, p).mean;
@@ -47,10 +45,27 @@ function bestN(l: League, viewer: TeamId, players: Player[], n: number) {
 }
 
 function avgEstimate(xs: Estimate[], n: number): Estimate {
-  const filled = [...xs.map((x) => x.mean), ...Array(Math.max(0, n - xs.length)).fill(REPLACEMENT)];
+  const filled = [...xs.map((x) => x.mean), ...Array(Math.max(0, n - xs.length)).fill(CONFIG.replacement.slot)];
   const mean = filled.reduce((s, v) => s + v, 0) / Math.max(1, filled.length);
   const sd = xs.length ? xs.reduce((s, x) => s + x.sd, 0) / xs.length : 8;
   return { mean, sd };
+}
+
+/**
+ * How badly `teamId` needs a player at `pos`, by its own read (free agency and the draft): bodies short of the roster
+ * template, plus how far its weakest starter falls below the bar (an empty slot plays at replacement level).
+ */
+export function positionNeed(l: League, teamId: TeamId, pos: Pos): number {
+  const sp = sportOf(l);
+  const group = teamPlayers(l, teamId).filter((p) => p.pos === pos);
+  const n = sp.starters[pos];
+  const top = group
+    .map((p) => perceivedOverall(l, teamId, p).mean)
+    .sort((a, b) => b - a)
+    .slice(0, n);
+  const N = CONFIG.need;
+  const weakest = top.length < n ? CONFIG.replacement.slot : top[top.length - 1]!;
+  return Math.max(0, sp.rosterTemplate[pos] - group.length) * N.perMissing + Math.max(0, N.bar - weakest) / N.pointsPerNeed;
 }
 
 export function teamOutlook(l: League, teamId: TeamId, viewer = teamId): PosOutlook[] {
@@ -93,7 +108,7 @@ export function teamOutlook(l: League, teamId: TeamId, viewer = teamId): PosOutl
       .map((p) => projectedNext(l, viewer, p))
       .sort((a, b) => b - a)
       .slice(0, n);
-    while (nextVals.length < n) nextVals.push(REPLACEMENT);
+    while (nextVals.length < n) nextVals.push(CONFIG.replacement.slot);
     const nextGrade = nextVals.reduce((s, v) => s + v, 0) / n;
     const delta = nextGrade - starterGrade.mean;
 
@@ -126,9 +141,9 @@ export function teamOutlook(l: League, teamId: TeamId, viewer = teamId): PosOutl
   });
 }
 
-/** Positions ranked by need (worst league rank, weighted by how much the position matters). */
+/** Positions ranked by need (worst league rank, weighted by positional value). */
 export function biggestNeeds(l: League, o: PosOutlook[], horizon: 'now' | 'next', k = 3): PosOutlook[] {
-  const weight = sportOf(l).needWeight;
+  const weight = sportOf(l).value;
   const n = l.teams.length;
   const O = CONFIG.outlook;
   const score = (x: PosOutlook) => (horizon === 'now' ? (x.rank / n) * weight[x.pos] : (-x.delta / O.nextDeltaPer + x.rank / n + x.expiring * O.nextExpiring) * weight[x.pos]);

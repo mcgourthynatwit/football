@@ -10,7 +10,7 @@ export const CONFIG = {
     newsMax: 300, // news items kept (newest first)
   },
 
-  // Contract market: AAV = min + sport.maxSalary[pos] * ((ovr - floor) / (99 - floor))^exp, then age-adjusted
+  // Contract market: AAV = min + topSalary × value[pos] × ((ovr - floor) / (99 - floor))^exp, then age-adjusted
   market: {
     floor: 60,
     exp: 1.4,
@@ -37,8 +37,16 @@ export const CONFIG = {
     askYearsOlder: 1,
   },
 
-  // AI draft boards: need weighs in by a GM personality (a stable hash per team), specialists wait.
+  // Replacement level: what an empty starting slot plays like, and the read below which a player has no trade or
+  // keep value (trade value, AI cap cleanup and cap-relief trade blocks all measure from it).
+  replacement: {
+    slot: 48, // overall
+    value: 58, // overall
+  },
+
+  // AI draft boards: positional value and need weigh in (need by a GM personality, a stable hash per team); specialists wait.
   draft: {
+    valuePts: 6, // board points per unit of ln(sport.value[pos]): a QB (1.6) +2.8, a running back (0.55) -3.6
     needWeight: [0.4, 1.2] as readonly [number, number], // base + span × hash: how much a GM chases need over the best player
     specialistUntilPick: 150, // K/P are marked down until this pick...
     specialistPenalty: 20, // ...by this much board value
@@ -426,7 +434,6 @@ export const CONFIG = {
 
 
   trade: {
-    replacement: 58,
     exp: 1.9,
     pickTop: 1000,
     pickDecay: 0.034,
@@ -523,11 +530,12 @@ export const CONFIG = {
     threshold: 0.55,
   },
 
-  // Positional need: missing bodies against the roster template, plus how far the weakest starter is below a bar.
-  // Two versions for now (free agency and the draft); unifying them is a behavior change for R4 (PLAN §16.6).
-  needs: {
-    fa: { perMissing: 3, bar: 74, pointsPerNeed: 3, emptySlot: 45 }, // pointsPerNeed: weakest-starter points below the bar per point of need
-    draft: { perMissing: 1.5, bar: 72, pointsPerNeed: 4, emptySlot: 50 },
+  // Positional need (free agency and the draft): missing bodies against the roster template, plus how far the
+  // weakest starter (an empty slot plays at replacement.slot) is below a bar.
+  need: {
+    perMissing: 2, // need per player short of the roster template
+    bar: 73, // starter overall a club is content with
+    pointsPerNeed: 3.5, // weakest-starter points below the bar per point of need
   },
 
   // Roster outlook by position (ai/outlook.ts): league-rank tiers, risk flags and need scoring.
@@ -553,7 +561,7 @@ export const CONFIG = {
     surplusOvr: 64, // a backup this good at a deep position (more than the template minus one)
     capSpace: 8000, // $K: a club under this much room shops big contracts...
     capHit: 8000, // ...of at least this hit...
-    capReplacement: 60, // ...that return less than capEfficiency points above this per $1M
+    // ...that return less than capEfficiency points above replacement.value per $1M
     capEfficiency: 1.2,
     capScore: 20, // score = capScore + hit / capPer
     capPer: 2000,
@@ -572,7 +580,7 @@ export const CONFIG = {
     trimInjury: 5, // ...costs this much keep value
     keepExtra: 1, // bodies kept beyond the starters at each position (specialists: none)
     cleanupReserve: 3000, // $K kept free beyond minimum deals for a full roster
-    cleanupReplacement: 58, // cap-cleanup efficiency is (read − this) per $1M of cap hit
+    // cap-cleanup efficiency is (read − replacement.value) per $1M of cap hit
     cleanupMinSavings: 800, // $K a cut must save to be worth it
   },
 

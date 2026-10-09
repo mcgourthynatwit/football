@@ -85,7 +85,7 @@ export function playerValue(league: League, valuer: TeamId, p: Player, incoming:
   const pot = perceivedPotential(league, valuer, p).mean - (incoming ? CONFIG.perception.lcbZ * est.sd : 0);
   const youth = p.age <= T.youthMaxAge ? (team.mode === 'rebuild' ? T.youth.rebuild : T.youth.other) : 0;
   const eff = ovr + Math.max(0, pot - ovr) * youth;
-  let v = Math.pow(Math.max(0, eff - T.replacement), T.exp) * sportOf(league).tradeValue[p.pos];
+  let v = Math.pow(Math.max(0, eff - CONFIG.replacement.value), T.exp) * sportOf(league).value[p.pos];
   const age = T.ageMult.find(([min]) => p.age >= min);
   if (age) v *= team.mode === 'contend' ? age[1] : age[2];
   if (team.mode === 'rebuild' && p.age >= T.rebuildVetAge) v *= T.rebuildVet;

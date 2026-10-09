@@ -30,7 +30,7 @@ export function minSalary(sport: Sport, experience: number): number {
 /** Fair annual value ($K) of a player with a given (perceived) overall. */
 export function marketValue(sport: Sport, ovr: number, pos: Pos, age: number, experience = 4): number {
   const M = CONFIG.market;
-  let v = sport.maxSalary[pos] * Math.pow(Math.min(1, Math.max(0, ovr - M.floor) / (CONFIG.dev.ratingMax - M.floor)), M.exp);
+  let v = sport.rules.topSalary * sport.value[pos] * Math.pow(Math.min(1, Math.max(0, ovr - M.floor) / (CONFIG.dev.ratingMax - M.floor)), M.exp);
   const peak = sport.peakAge[pos];
   if (age > peak + M.agingFrom) v *= Math.max(M.agingFloor, 1 - (age - peak - M.agingFrom) * M.agingPerYear);
   return Math.round(Math.max(minSalary(sport, experience), minSalary(sport, experience) + v));
