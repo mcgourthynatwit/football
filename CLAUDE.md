@@ -31,22 +31,28 @@ src/engine/            core: sport-neutral game logic (no DOM/React/Dexie, no Ma
   sport.ts             the Sport interface, SportKeys augmentation (Pos/Attr/StaffRole/Side), defineSport, registry, sportOf
   core/rng.ts          seeded sfc32 + hash-derived forks, hashNormal for stable perception noise
   config/balance.ts    every sport-neutral tunable
-  types.ts             League/Player/Team/Game/etc.
+  types.ts             League/Player/Team/Game/etc. (sport shapes come in through the SportKeys augmentation)
+  ids.ts               branded ids (PlayerId, TeamId, GameId, PickId, StaffId, ScoutId) and Money ($K)
+  intel.ts             the user's knowledge of players (League.user.intel): looks, workouts, medicals, revealed traits, tags
   perception.ts        what a team believes about a player (ranges, confidence, trait signals)
   ratings.ts           position overalls, market value, rookie scale, letter grades (tables from the sport)
-  contracts.ts         cap hits, dead money, release/trade/restructure
+  cap.ts               contract accounting and the CapModel (football: hardCap): room, dead money, trades, rollover, restructure
+  roster.ts            roster index, release and transfer (the only code that moves a player off a roster)
+  club/                market size and tiers (§16.10), club facilities
   gen/                 names, teams, initial league (players and draft classes come from sport.gen)
-  season/              standings/tiebreakers, flow.ts (the phase state machine; schedule, postseason, awards from sport.season)
+  season/              standings/tiebreakers; flow.ts (phase table + core tick handlers), ticks.ts (ordered tick runner)
+  modes/               coach, owner and career as plugins (mode.ts: the questions core asks, the registry)
   offseason/           progression/retirement, market (re-sign, FA, AI roster moves), draft
   trade/trade.ts       AI valuation + acceptance, counters
   events/events.ts     BitLife-style random events (trait-driven; many reveal hidden traits)
   ai/depth.ts          depth charts, team strength
-  career/              player career mode (PLAN §13): state/hooks, activities, player-side events
+  career/              player career scaffolding (PLAN §13): state, activities, player-side events
   owner/               owner mode (PLAN §14): the books, gate model, suppliers, stadium, sponsors; hooks.ts; owner events
   staff/               coaching staffs (PLAN §15): model.ts (StaffSpec shape), staff.ts (effects, budget, hire/fire), carousel.ts
 src/sports/            one folder per sport; index.ts registers them (imported by main.tsx, test/setup.ts and every tool)
   football/index.ts    `football = defineSport({...})`: wires everything below
-  football/balance.ts  football's tunables (FB): sim, moments, drills, position changes, coaching effects, created careers
+  football/balance.ts  football's tunables (FB): league rules, sim, moments, drills, position changes, coaching effects, created careers
+  football/types.ts    football's shapes: stat line, box score, game plan, drills, decisions and moments
   football/keys.ts     positions, attributes, staff roles, sides (and the SportKeys augmentation)
   football/match/      play-by-play GameSim (game.ts), build.ts, calls, line, win probability, moments, coaching.ts
   football/            gen, rules, ratings tables, archetypes, schedule, postseason, awards, staff-defs, scouting, career, calibration
