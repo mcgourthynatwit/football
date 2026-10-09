@@ -219,10 +219,10 @@ export function range80(e: Estimate): [number, number] {
 
 /** One scout's own report on a prospect: only his looks, his noise and his full bias (plus the tape everyone sees). */
 export function scoutRead(league: League, s: Scout, p: Player): { ovr: Estimate; pot: Estimate } {
-  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, P.prospectMaxInfo);
+  const sp = sportOf(league);
+  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(sp, s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, P.prospectMaxInfo);
   const base = sdFromInfo(info);
   const ill = p.illusion * (p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1);
-  const sp = sportOf(league);
   const w = sp.overallWeights[p.pos];
   let sum = 0;
   let tw = 0;

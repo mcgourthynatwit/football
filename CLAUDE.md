@@ -5,7 +5,7 @@ This is a browser-based American football franchise management sim. It's local-f
 ## Multi-sport rewrite
 The rewrite lives on branch `multi-sport-engine` (worktree `../football-multisport`). It turns the engine into a sport-agnostic franchise engine. Football is the first sport plugin, followed by baseball, basketball and soccer. **PLAN.md §16 is the source of truth for this work.** Read §16 before touching engine structure, and tick its R-phase checkboxes as items land. Football feature work happens on `main`. R0–R1 (golden master, fixtures, speedups, config cleanup) are merged there.
 - **Golden master.** `test/golden/*.test.ts` digests seeded coach, owner and career runs against `test/golden.json`. On the rewrite branch, every change until R4 must leave the digest identical; a change meant to alter behavior has to belong to a phase that allows it (R4). On `main`, a deliberate behavior change (tuning, a new feature) re-baselines with `npm run golden -- --write` in the same commit, saying why. When golden fails unexpectedly, the failure names the run, the phase and the parts that diverged.
-- **Dependency direction.** `src/core` imports only itself. `src/sports/<sport>` imports `src/core`. `src/ui` imports `src/core` and the sport registry. `src/core` contains no sport identifiers (`'QB'`, `touchdown`, `'PG'`, …): a sport fact goes on the `Sport` interface or in that sport's `balance.ts`. Never write `if (sport === …)` in core.
+- **Dependency direction.** Core (`src/engine`, PLAN §16.6 R2 kept the name) imports only itself. `src/sports/<sport>` imports core. `src/ui` imports core and the sport registry. Core contains no sport identifiers (`'QB'`, `touchdown`, `'PG'`, …): a sport fact goes on the `Sport` interface or in that sport's `balance.ts`. Never write `if (sport === …)` in core.
 - **One copy of everything.** One positional value table per sport, one need function, one release path, one formatting helper. Before adding a table or helper, search for an existing one.
 - **No save archaeology.** From R4 on there are no "absent in older saves" optionals, backfills, or RNG forks added only to avoid reshuffling old seeds. The schema is v2, and v1 saves stay on `main`.
 - **Budgets** (PLAN §16.7): the engine is ≤ 12k lines with `src/core` ≤ 6.5k, a regular season takes ≤ 0.6 s, and `npm test` takes ≤ 45 s. Run `npx tsx tools/bench.ts` (from R0) on perf-sensitive changes and record the results in §16.7.
@@ -23,42 +23,45 @@ Node 26 and npm.
 - `npm run longevity`: 30-season headless drift check
 - `npm run lint` / `npm run typecheck` / `npm run format`
 
-Before you call a task done, run `npm run typecheck && npm run lint && npm test`. Any change that touches `engine/sim` or `config/balance.ts` must also run `npm run calibrate` (and `npm run longevity` for dev/market/draft changes).
+Before you call a task done, run `npm run typecheck && npm run lint && npm test`. Any change that touches a sport's match engine (`sports/football/match`) or either `balance.ts` must also run `npm run calibrate` (and `npm run longevity` for dev/market/draft changes).
 
 ## Layout
 ```
-src/engine/            pure game logic (no DOM/React/Dexie, no Math.random)
+src/engine/            core: sport-neutral game logic (no DOM/React/Dexie, no Math.random, no sport identifiers)
+  sport.ts             the Sport interface, SportKeys augmentation (Pos/Attr/StaffRole/Side), defineSport, registry, sportOf
   core/rng.ts          seeded sfc32 + hash-derived forks, hashNormal for stable perception noise
-  config/balance.ts    EVERY tunable number
+  config/balance.ts    every sport-neutral tunable
   types.ts             League/Player/Team/Game/etc.
   perception.ts        what a team believes about a player (ranges, confidence, trait signals)
-  ratings.ts           position overalls, market value, rookie scale, letter grades
+  ratings.ts           position overalls, market value, rookie scale, letter grades (tables from the sport)
   contracts.ts         cap hits, dead money, release/trade/restructure
-  gen/                 names, teams, players, draft classes, initial league
-  sim/game.ts          play-by-play GameSim (stepped; coach-moment decisions)
-  sim/build.ts         league → SimTeam (depth chart, availability, per-game form)
-  sim/calibration.ts   headless metrics vs real-league bands
-  season/              schedule, standings/tiebreakers, awards, flow.ts (the phase state machine)
+  gen/                 names, teams, initial league (players and draft classes come from sport.gen)
+  season/              standings/tiebreakers, flow.ts (the phase state machine; schedule, postseason, awards from sport.season)
   offseason/           progression/retirement, market (re-sign, FA, AI roster moves), draft
   trade/trade.ts       AI valuation + acceptance, counters
   events/events.ts     BitLife-style random events (trait-driven; many reveal hidden traits)
-  ai/depth.ts          depth charts, AI game plans, team strength
-  career/              player career mode (PLAN §13): state/hooks, activities, player-side events, flow wrapper
-  owner/               owner mode (PLAN §14): the books, gate model, suppliers, stadium, sponsors, schemes/heat; hooks.ts; owner events
-  staff/               coaching staffs (PLAN §15): defs (archetypes, schemes, fits), staff.ts (effects, budget, hire/fire), carousel.ts
-  sim/moments.ts       player moments (read quality, perception noise, grading); GameSim.focus turns them on
+  ai/depth.ts          depth charts, team strength
+  career/              player career mode (PLAN §13): state/hooks, activities, player-side events
+  owner/               owner mode (PLAN §14): the books, gate model, suppliers, stadium, sponsors; hooks.ts; owner events
+  staff/               coaching staffs (PLAN §15): model.ts (StaffSpec shape), staff.ts (effects, budget, hire/fire), carousel.ts
+src/sports/            one folder per sport; index.ts registers them (imported by main.tsx, test/setup.ts and every tool)
+  football/index.ts    `football = defineSport({...})`: wires everything below
+  football/balance.ts  football's tunables (FB): sim, moments, drills, position changes, coaching effects, created careers
+  football/keys.ts     positions, attributes, staff roles, sides (and the SportKeys augmentation)
+  football/match/      play-by-play GameSim (game.ts), build.ts, calls, line, win probability, moments, coaching.ts
+  football/            gen, rules, ratings tables, archetypes, schedule, postseason, awards, staff-defs, scouting, career, calibration
 src/store/             Zustand store (league + rev counter, autosave); saves.ts = save API (SQLite via /api/saves, IndexedDB cache)
 server/                Node-only: SQLite save store + the Vite plugin that serves /api/saves (data/football.sqlite)
 src/ui/                React pages/components; view.ts = perception-only display helpers
-tools/                 calibrate.ts, longevity.ts, profile-phases.ts (run with tsx)
-test/                  vitest suites (sim, calibration smoke, trade exploits, cap, perception, schedule, season loop)
+tools/                 calibrate.ts, longevity.ts, profile-phases.ts, golden.ts, bench.ts (run with tsx)
+test/                  vitest suites (sim, calibration smoke, trade exploits, cap, perception, schedule, season loop, golden, neutrality, purity)
 ```
 
 ## Hard rules
 1. **Engine purity.** `src/engine/**` never imports React, Dexie, `src/worker`, `src/ui`, or DOM APIs, and never uses `Math.random`, `Date`, or `performance.now`. ESLint isn't set up yet; until it is, `test/purity.test.ts` enforces this for `src/engine` (and `src/core`/`src/sports` once they exist). The engine has to run unchanged in Node.
 2. **All randomness goes through `Rng`.** Get randomness from the `ctx.rng` you were handed. Fork named substreams for independent processes: `rng.fork('game', gameId)` or `rng.fork('dev', season, playerId)`. A result must never depend on the order in which other independent things were simulated.
 3. **Config and RNG.** For the MVP, engine modules import `CONFIG` from `config/balance.ts` directly (see PLAN.md, MVP deviations). RNG is never global: create streams with `new Rng(league.seed).fork(...)` or receive one as a parameter.
-4. **Every tunable lives in `src/engine/config/balance.ts`.** That covers game-balance constants, league rules, probabilities, and curve parameters. Magic numbers in engine logic are bugs. Group constants by system and add a one-line comment giving each one's meaning and units.
+4. **Every tunable lives in `src/engine/config/balance.ts`** (sport-neutral) **or `src/sports/<sport>/balance.ts`** (that sport's sim, drills, coaching effects). That covers game-balance constants, league rules, probabilities, and curve parameters. Magic numbers in engine logic are bugs. Group constants by system and add a one-line comment giving each one's meaning and units.
 5. **Hidden truth is never displayed.** In the MVP the UI holds the whole League object, so this rule is enforced by convention: UI code reads ratings, potential, traits, and prefs ONLY through `src/ui/view.ts` / `engine/perception.ts` (ranges, grades, confidence, trait signals). Never render `p.ratings`, `p.potential`, `p.traits`, or `p.illusion` directly.
 6. **Never display a true rating as an exact number.** Measurables (once measured), stats, contracts, and injuries are the only exact facts the UI shows.
 7. **Money is integer thousands of dollars (`Money`, $K).** Don't use floating-point dollars. Round only at defined points (proration) and test that rounding keeps totals exact.

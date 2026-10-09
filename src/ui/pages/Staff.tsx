@@ -31,7 +31,7 @@ import { archetypeEst, money, pname, rosterFitEst, teamName } from '../view';
 import { TeamSwatch } from '../components/bits';
 import { TeamShell } from './TeamPages';
 import { football } from '../../sports/football';
-import { schemeFit } from '../../engine/staff/model';
+import { roleGroup, schemeFit } from '../../engine/staff/model';
 import { STAFF_ROLES } from '../../sports/football/keys';
 
 const yrs = (n: number) => `${n} yr`;
@@ -256,7 +256,7 @@ function ConfirmStaff({ l, tid, p, onClose, run }: { l: League; tid: number; p: 
     return (
       <Modal title={`Hire ${staffName(p.s)}?`} onClose={onClose}>
         <p className="text-[13px] text-muted">
-          {ROLE_LABEL[p.role]} for {yrs(CONFIG.staff.hireYears[p.role === 'hc' ? 'hc' : p.role === 'oc' || p.role === 'dc' ? 'coord' : 'assistant'])} at {money(ask)} a year.
+          {ROLE_LABEL[p.role]} for {yrs(CONFIG.staff.hireYears[roleGroup(STAFF, p.role)])} at {money(ask)} a year.
           {cur && ` ${staffName(cur)} is let go; his ${money(buyout)} buyout counts against this year's budget.`}
         </p>
         <div className="mt-4 flex justify-end gap-2">

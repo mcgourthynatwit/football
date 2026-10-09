@@ -1,31 +1,32 @@
 // Player career mode (§13): starting a career (a created rookie or a takeover), the weekly and
 // offseason bookkeeping wrapped around the season flow, and the user's own games with moments.
-import { autoDepth } from '../ai/depth';
-import { CONFIG } from '../config/balance';
-import { invalidateCaches } from '../core/cache';
-import { clamp, Rng } from '../core/rng';
-import { makeContract, rosterChanged, teamPlayers } from '../contracts';
-import { autoResolveEvents } from '../events/events';
-import { createPlayer, makeDrills, makeMeasurables, makeRatings } from '../../sports/football/gen';
-import { signPlayer } from '../offseason/market';
-import { retire } from '../offseason/progression';
-import { MEDIA, perceivedOverall } from '../perception';
-import { letterGrade, minSalary, posOverall, rookieSalary } from '../ratings';
-import { advance, aiWantsToResign, applyGame, type AdvanceResult } from '../season/flow';
-import { createSim } from '../../sports/football/match';
-import type { GameSim } from '../../sports/football/match/game';
-import { readQuality } from '../../sports/football/match/moments';
-import { NO_USER, type Game, type League, type Phase, type Player, type StatLine } from '../types';
-import { nextOpponent, upkeep } from './activities';
-import { contractTalks, generateCareerEvent } from './events';
-import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from './state';
-import { fmtMoney } from '../format';
-import { sportOf } from '../sport';
+import { autoDepth } from '../../engine/ai/depth';
+import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
+import { invalidateCaches } from '../../engine/core/cache';
+import { clamp, Rng } from '../../engine/core/rng';
+import { makeContract, rosterChanged, teamPlayers } from '../../engine/contracts';
+import { autoResolveEvents } from '../../engine/events/events';
+import { createPlayer, makeDrills, makeMeasurables, makeRatings } from './gen';
+import { signPlayer } from '../../engine/offseason/market';
+import { retire } from '../../engine/offseason/progression';
+import { MEDIA, perceivedOverall } from '../../engine/perception';
+import { letterGrade, minSalary, posOverall, rookieSalary } from '../../engine/ratings';
+import { advance, aiWantsToResign, applyGame, type AdvanceResult } from '../../engine/season/flow';
+import { createSim } from './match';
+import type { GameSim } from './match/game';
+import { readQuality } from './match/moments';
+import { NO_USER, type Game, type League, type Phase, type Player, type StatLine } from '../../engine/types';
+import { nextOpponent, upkeep } from '../../engine/career/activities';
+import { contractTalks, generateCareerEvent } from '../../engine/career/events';
+import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from '../../engine/career/state';
+import { fmtMoney } from '../../engine/format';
+import { sportOf } from '../../engine/sport';
 
 const K = CONFIG.career;
 const M = CONFIG.market;
 
-export type Stock = keyof typeof K.stock;
+export type Stock = keyof typeof FB.career.stock;
 export const CAREER_POSITIONS = ['QB', 'RB'] as const;
 export type CareerPos = (typeof CAREER_POSITIONS)[number];
 
@@ -60,7 +61,7 @@ function takeoverFame(l: League, p: Player): number {
 
 /** A created rookie joins the league right after the draft: a team with a need at his position picks him. */
 export function createRookie(l: League, spec: RookieSpec): Player {
-  const st = K.stock[spec.stock];
+  const st = FB.career.stock[spec.stock];
   const rng = new Rng(l.seed).fork('career-rookie', spec.pos, spec.stock, spec.first, spec.last);
   const id = l.nextPlayerId++;
   const target = rng.float(st.ovr[0], st.ovr[1]);
@@ -101,7 +102,7 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   rosterChanged(l);
   team.depth[p.pos].push(id);
   invalidateCaches();
-  startCareer(l, id, K.rookieStartFame[spec.stock]);
+  startCareer(l, id, FB.career.rookieStartFame[spec.stock]);
   careerLog(
     l,
     pick
@@ -149,13 +150,13 @@ export function applyCareerGame(l: League, g: Game, sim: GameSim) {
 export function gameGrade(p: Player, line: StatLine | undefined): number | null {
   if (!line) return null;
   if (p.pos === 'QB') {
-    const G = K.grade.qb;
+    const G = FB.career.grade.qb;
     if (line.pa < G.minAtt) return null;
     const g =
       G.base + G.cmp * (line.pc / line.pa - G.cmpRef) + G.ypa * (line.py / line.pa - G.ypaRef) + G.td * line.ptd + G.int * line.pint + G.sack * line.sk + G.rushYd * line.ry;
     return clamp(Math.round(g), 0, 100);
   }
-  const G = K.grade.rb;
+  const G = FB.career.grade.rb;
   if (line.ra < G.minCarries) return null;
   const g = G.base + G.ypc * (line.ry / line.ra - G.ypcRef) + G.td * (line.rtd + line.rectd) + G.fum * line.fum + G.recYd * line.recy;
   return clamp(Math.round(g), 0, 100);

@@ -8,6 +8,7 @@ import { perceivedOverall, scoutRead, type Estimate } from './perception';
 import { pickScout, scoutAsk, scoutById, scoutMarket, SCOUT_GONE, teamScouts } from './scouts';
 import { staffBudget, staffPayroll } from './staff/staff';
 import type { AutoScoutFocus, AutoScoutSettings, League, Player, Pos, Scout, ScoutRecord } from './types';
+import { isSpecialist, sportOf } from './sport';
 
 const S = CONFIG.scouting;
 
@@ -236,7 +237,7 @@ function priorities(league: League, focus: AutoScoutFocus): { p: Player; w: numb
       w *= 1 + S.rangeNeedTilt * needOf(p.pos);
     } else if (mode === 'needs') w = Math.exp(-rank / S.needDecay) * (1 + needOf(p.pos));
     else w = Math.exp(-rank / S.topDecay);
-    if (p.pos === 'K' || p.pos === 'P') w *= S.specialistMult;
+    if (isSpecialist(sportOf(league), p.pos)) w *= S.specialistMult;
     if (p.tag) w = (w + S.targetBase) * S.targetMult;
     return { p, w };
   });

@@ -2,6 +2,7 @@
 // systems he installs. Skills are the user's own choices, so they're shown as exact numbers.
 import { Minus, Plus } from 'lucide-react';
 import { CONFIG } from '../../engine/config/balance';
+import { FB } from '../../sports/football/balance';
 import { SKILL_LABEL, SKILLS, type Skill } from '../../engine/staff/staff';
 import { archCost, buildLeft, skillRoom, userArchetypes, type CoachBuild } from '../../engine/staff/user-coach';
 import { letterGrade } from '../../engine/ratings';
@@ -35,7 +36,7 @@ const EFFECT_LABEL = {
 
 /** What an archetype does, in words (its public calling card, not numbers). */
 function effectTags(archId: string): { text: string; good: boolean }[] {
-  const e = CONFIG.staff.effects[archId] ?? {};
+  const e = FB.staff.effects[archId] ?? {};
   const out: { text: string; good: boolean }[] = [];
   for (const k of Object.keys(EFFECT_LABEL) as (keyof typeof EFFECT_LABEL)[]) {
     const v = e[k];

@@ -3,7 +3,7 @@
 import { Eye, FastForward, Pause, Play, SkipForward, Timer } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { applyCareerGame, careerWeekGame, createCareerSim, statSummary } from '../../../engine/career/career';
+import { applyCareerGame, careerWeekGame, createCareerSim, statSummary } from '../../../sports/football/career';
 import { careerPlayer } from '../../../engine/career/state';
 import type { Decision, GameSim } from '../../../sports/football/match/game';
 import { wpText } from '../../../sports/football/match/wp';

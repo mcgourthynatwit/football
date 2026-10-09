@@ -51,7 +51,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
   const G = CONFIG.gen;
   const tune: GenTuning = { ...defaultTuning(), ...opts.tuning };
   const sp = sportOf({ sport: opts.sport });
-  const ln = leagueName(rng.fork('name'));
+  const ln = leagueName(sp, rng.fork('name'));
   const ids = teamIdentities(rng.fork('teams'), sp.structure.teams);
   const teams: Team[] = ids.map((idn, i) => {
     const [c1, c2] = teamColors(rng.fork('color', i));

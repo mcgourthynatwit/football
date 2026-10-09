@@ -3,7 +3,7 @@ import { Rng } from '../../../engine/core/rng';
 import { testLeague } from '../../../../test/fixtures';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { liveLine, spreadFor, trueLine, type Line } from './line';
 import { expectedPoints } from './wp';
 
@@ -93,7 +93,7 @@ describe('point spread and over/under', () => {
     sim.linePrior = pre.homeMargin;
     const start = liveLine(sim, pre);
     // Before kickoff the receiving team holds the value of a fresh possession on top of the spread.
-    const kick = expectedPoints(CONFIG.sim.wp.kickoffBall);
+    const kick = expectedPoints(FB.sim.wp.kickoffBall);
     expect(start.homeMargin).toBeCloseTo(4 + (sim.kicker === 1 ? kick : -kick));
     expect(start.total).toBeCloseTo(45);
     sim.simToEnd();

@@ -1,6 +1,6 @@
 // Key-down play calls: the offense/defense call vocabulary, the matchup lookup, and the
-// one-line explanations shown after a called play. Tunables live in CONFIG.sim.calls.
-import { CONFIG } from '../../../engine/config/balance';
+// one-line explanations shown after a called play. Tunables live in FB.sim.calls.
+import { FB } from '../balance';
 
 export const OFF_CALLS = ['insideRun', 'outsideRun', 'quick', 'medium', 'deep', 'screen', 'playAction'] as const;
 export const DEF_CALLS = ['blitz', 'man', 'twoDeep', 'stackBox', 'spy'] as const;
@@ -46,7 +46,7 @@ export const DEF_HINT: Record<DefCall, string> = {
 export const isPassCall = (c: OffCall) => c !== 'insideRun' && c !== 'outsideRun';
 
 export function callEdge(o: OffCall, d: DefCall): number {
-  return CONFIG.sim.calls.matrix[o][d];
+  return FB.sim.calls.matrix[o][d];
 }
 
 // Why a matchup favors one side, phrased as the principle (the play itself can still go either way).
@@ -74,7 +74,7 @@ const WHY: Partial<Record<`${OffCall}:${DefCall}`, string>> = {
 /** Note shown after a called play. `good` is from the offense's view (null when it was an even matchup). */
 export function callNote(o: OffCall, d: DefCall): { text: string; edge: number; good: boolean | null } {
   const edge = callEdge(o, d);
-  const strong = Math.abs(edge) >= CONFIG.sim.calls.noteEdge;
+  const strong = Math.abs(edge) >= FB.sim.calls.noteEdge;
   const why = WHY[`${o}:${d}`];
   const text = strong
     ? (why ?? (edge > 0 ? `${DEF_LABEL[d]} gives the ${OFF_LABEL[o].toLowerCase()} room to work.` : `${DEF_LABEL[d]} is built to stop the ${OFF_LABEL[o].toLowerCase()}.`))

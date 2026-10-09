@@ -120,8 +120,29 @@ export interface Sport {
     initial(): GamePlan;
     ai(l: League, team: Team): GamePlan;
   };
+  /** Scout specialties: the groups, each position's group (null: no specialists), and their names. */
+  scoutGroups: {
+    groups: readonly string[];
+    of: Readonly<Record<Pos, string | null>>;
+    label: Readonly<Record<string, string>>;
+  };
   /** The coaching staff: roles, sides, archetypes, schemes and role tables (staff/model.ts). */
   staff: StaffSpec;
+  /** Generated league names, and words core text uses for the sport. */
+  vocab: {
+    leagueAdjectives: readonly string[];
+    leagueNoun: string; // "Football League"
+    champNames: readonly string[];
+    opener: string; // when a season's first game starts ("kickoff")
+  };
+  /** Player career mode (§13): what each training session works, by position where it depends on one. */
+  career: {
+    drills: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
+    weights: { attrs: Readonly<Partial<Record<Pos, readonly Attr[]>>>; detail: string };
+    speed: readonly Attr[];
+    /** Film study and time with the coaches (football: awareness). */
+    mind: readonly Attr[];
+  };
   /** Derived by defineSport: each position's weighted attributes, in weight-table order. */
   keyAttrs: Readonly<Record<Pos, readonly Attr[]>>;
   /** Derived by defineSport: an attribute's index in `attrs`. */

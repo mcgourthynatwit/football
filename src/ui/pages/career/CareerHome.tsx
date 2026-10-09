@@ -2,8 +2,8 @@
 // free-agent offers, and the life log. Ratings only ever appear as your coaches' (or the media's) read.
 import { Play, ShoppingBag, Zap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ACTIVITIES, activityBlock, applyActivity, applyPurchase, nextOpponent, purchaseBlock, PURCHASES, upkeep, type ActivityGroup } from '../../../engine/career/activities';
-import { acceptOffer, careerWeekGame, statSummary } from '../../../engine/career/career';
+import { ACTIVITIES, activityBlock, activityDetail, applyActivity, applyPurchase, nextOpponent, purchaseBlock, PURCHASES, upkeep, type ActivityGroup } from '../../../engine/career/activities';
+import { acceptOffer, careerWeekGame, statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { perceivedAttr } from '../../../engine/perception';
@@ -153,7 +153,7 @@ function Week() {
                     <Icon name={a.icon} size={15} className="mt-0.5 shrink-0 text-muted" />
                     <span className="min-w-0">
                       <span className="block text-[13px] font-medium text-fg">{a.label}</span>
-                      <span className="block text-xs text-muted">{a.detail}</span>
+                      <span className="block text-xs text-muted">{activityDetail(l, a)}</span>
                       <span className="mt-0.5 block text-xs text-faint">{why ?? `${a.energy} energy${a.cash ? ` · ${money(a.cash)}` : ''}`}</span>
                     </span>
                   </button>

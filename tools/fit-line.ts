@@ -1,8 +1,8 @@
-// Fit the pregame line (CONFIG.sim.line) by least squares on simulated games: final margin and total against
+// Fit the pregame line (FB.sim.line) by least squares on simulated games: final margin and total against
 // per-position starter strength (true ratings plus the scheme-fit bonus the sim applies) and coaching.
 // Usage: npx tsx tools/fit-line.ts [games=30000]   Prints the constants to paste into balance.ts.
 import '../src/sports';
-import { CONFIG } from '../src/engine/config/balance';
+import { FB } from '../src/sports/football/balance';
 import { Rng } from '../src/engine/core/rng';
 import { generateLeague } from '../src/engine/gen/league';
 import { buildSimTeam } from '../src/sports/football/match/build';
@@ -15,7 +15,7 @@ import { coachingIndex } from '../src/sports/football/match/coaching';
 const games = Number(process.argv[2] ?? 30000);
 const seeds = ['fl-a', 'fl-b', 'fl-c', 'fl-d', 'fl-e', 'fl-f'];
 const P = POSITIONS.length;
-const avg = CONFIG.sim.line.avgOvr;
+const avg = FB.sim.line.avgOvr;
 
 // Normal equations, accumulated: margin ~ home + Σ β_pos·Δpos + β_c·Δcoach; total ~ base + Σ γ_pos·(sum_pos − 2·avg).
 const dm = P + 2;

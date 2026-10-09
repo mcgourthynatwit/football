@@ -16,7 +16,6 @@ export { budgetLevel, FACILITY_IDS, facilityLevel, isOwnerMode, marketOf, ownerO
 
 const O = CONFIG.ownerMode;
 const L = CONFIG.league;
-const BASE_SEATS = 68_000; // the stadium size game-day and maintenance costs are quoted at
 
 export const BUDGET_KEYS: BudgetKey[] = ['marketing'];
 const OFFSEASON: ReadonlySet<League['phase']> = new Set(['resign', 'freeAgency', 'draft', 'preseason']);
@@ -246,7 +245,7 @@ function parkingFor(l: League, o: OwnerState, fans: number) {
   return (cars * o.prices.parking) / 1000;
 }
 
-const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * inflation(l) * (o.stadium.capacity / BASE_SEATS) * O.suppliers.staffing[o.suppliers.staffing].cost;
+const gamedayCost = (l: League, o: OwnerState) => O.gate.gamedayCost * inflation(l) * (o.stadium.capacity / O.stadium.quoteSeats) * O.suppliers.staffing[o.suppliers.staffing].cost;
 
 // ---------- the week ----------
 
@@ -265,7 +264,7 @@ export function facilityUpkeep(l: League, o: OwnerState): number {
 }
 
 export function maintenanceCost(l: League, o: OwnerState): number {
-  return Math.round(O.stadium.maintenance * inflation(l) * (o.stadium.capacity / BASE_SEATS));
+  return Math.round(O.stadium.maintenance * inflation(l) * (o.stadium.capacity / O.stadium.quoteSeats));
 }
 
 export function sponsorIncome(l: League, o: OwnerState): number {
@@ -399,10 +398,9 @@ export function queueOwnerEvent(l: League, id: string) {
 /** A season's revenue before any history: a full house at the reference price. */
 export function baselineRevenue(l: League, o: OwnerState): number {
   const G = O.gate;
-  const homeGames = 8.5;
   const fans = o.stadium.capacity;
   const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * inflation(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
-  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * homeGames + O.merch.base * inflation(l) * o.market * L.regularWeeks);
+  return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * inflation(l) * o.market * L.regularWeeks);
 }
 
 export function trailingRevenue(l: League, o: OwnerState): number {

@@ -1,5 +1,5 @@
 import { careerForm } from '../../../engine/career/hooks';
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { clamp, type Rng } from '../../../engine/core/rng';
 import { teamPlayers } from '../../../engine/contracts';
 import { posOverall } from '../../../engine/ratings';
@@ -22,9 +22,9 @@ export function available(p: Player): boolean {
 type Schemes = { off: Scheme | null; def: Scheme | null };
 
 function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: Schemes): SimPlayer {
-  const sd = CONFIG.sim.formSdBase + CONFIG.sim.formSdConsistency * (1 - p.traits.consistency / 100);
+  const sd = FB.sim.formSdBase + FB.sim.formSdConsistency * (1 - p.traits.consistency / 100);
   let form = rng.normal(0, sd);
-  if (playoff) form += (p.traits.clutch - 50) * CONFIG.sim.clutchPlayoffScale;
+  if (playoff) form += (p.traits.clutch - 50) * FB.sim.clutchPlayoffScale;
   if (league.career) form += careerForm(league, p);
   if (league.staff) form += fitRatingBonus(league, fitInScheme(sportOf(league), p, schemeOn(schemes, p.pos)), p.pos);
   const r: Ratings = { ...p.ratings };
@@ -67,7 +67,7 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
     }
   }
   let boost = league.weekBoosts[team.id] ?? 0;
-  if (opts.isUser) boost += (league.coach.chemistry - 50) * CONFIG.sim.chemistryScale;
+  if (opts.isUser) boost += (league.coach.chemistry - 50) * FB.sim.chemistryScale;
   const coaching = league.staff ? simCoaching(league, team.id) : undefined;
   return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(team.plan), g, boost, coaching };
 }

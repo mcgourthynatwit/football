@@ -1059,12 +1059,12 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 *Exit:* golden identical ✓ (also with `--check-rosters`), regular season ≥ 2× faster ✓ (bench below), merged to `main`: **waiting on the user**.
 
 **R2: Extract football behind `Sport` (golden identical)**
-- [ ] `src/core` and `src/sports/football` layout; `Sport` interface and registry; `League.sport`
-- [ ] Core reads positions, attributes, weights, value, ages, gen tables, lineup and rules from the sport
-- [ ] Football leaks (QB backup, K/P, 32 teams, 7 rounds, week 19, seeds) become rules or lineup flags
-- [ ] Sport-neutrality test on `src/core`
+- [x] `src/sports/football` layout; `Sport` interface (`engine/sport.ts`) and registry (`registerSport`, `sportOf`); `League.sport`. `SportKeys` module augmentation makes `Pos`, `Attr`, `StaffRole` and `Side` the registered sports' unions, so core types stay checked without naming football. *Deviation:* core stays at `src/engine` rather than moving to `src/core`. The rename would touch every import in the UI and every file feature sessions edit on `main`, and buys nothing the neutrality test doesn't already enforce; the test covers both paths, so a later rename is free.
+- [x] Core reads positions, attributes, overall weights, value tables, age curves, body norms, archetypes, gen, schedule, postseason, awards, the match engine, stats, game plans, scout groups, the staff spec (roles, sides, archetypes, schemes, effects, role tables), league vocabulary and career training targets from the sport. Football-only tunables (`sim`, `moments`, `positionChange`, drills, scheme plan tilts, archetype effects, staff role tables, career grades and created-rookie stock) moved to `src/sports/football/balance.ts` (`FB`); `balance.ts` is down to 1,002 lines from 1,388. Staff `RoleGroup` `'hc'` is now `'head'`; the owner's 68k quote stadium and 8.5 projected home games are config.
+- [x] Football leaks become sport data: 32 teams and the conference/division layout (`structure`), K/P (`specialists`), QB/K/P protection (`protectedStarters`, `minOnRoster`), the 7-seed bracket, round names and week numbering (`season.*`), scout groups. `draftRounds`, `regularWeeks` and the rest of `CONFIG.league` stay core config until R3's calendar replaces them.
+- [x] Sport-neutrality test (`test/neutrality.test.ts`) on `src/engine` and `src/core`: no sport imports, no football position, attribute or staff-role literals or keys, no football vocabulary in strings. *Pending allowlist*, each with the phase that clears it: `types.ts` (R3: StatLine, BoxScore, GamePlan, Weather and decision shapes move to the sport), `events/events.ts` and `owner/events.ts` (R4: football event text moves to a sport event pack, which changes the weighted draw order).
 
-*Exit:* golden identical and no football identifiers in `src/core`.
+*Exit:* golden identical ✓ after every slice, full suite green (235 tests), calibrate 0 out of band ✓, no football identifiers in core outside the pending list ✓. Size: core 10,684 lines + football 6,184 (R1: 16,282 in `src/engine`), so the split itself is close to line-neutral; the cuts come in R3–R5.
 
 **R3: Generic model, phase runner and mode plugins (outcomes identical)**
 - [ ] Calendar + hook registry replaces the `flow.ts` switch; management tick decoupled from match tick

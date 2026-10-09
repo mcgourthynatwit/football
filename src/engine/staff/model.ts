@@ -6,7 +6,7 @@ import type { Pos, Side, StaffRole } from '../sport';
 import type { Staffer } from '../types';
 
 export type CoachTier = 'legendary' | 'elite' | 'pro';
-export type RoleGroup = 'hc' | 'coord' | 'assistant';
+export type RoleGroup = 'head' | 'coord' | 'assistant';
 export type Fit = 1 | 0 | -1;
 
 export interface CoachArchetype {
@@ -73,7 +73,7 @@ export interface StaffSpec {
 }
 
 export function roleGroup(st: StaffSpec, role: StaffRole): RoleGroup {
-  return role === st.head ? 'hc' : st.sides.some((sd) => st.coordinator[sd] === role) ? 'coord' : 'assistant';
+  return role === st.head ? 'head' : st.sides.some((sd) => st.coordinator[sd] === role) ? 'coord' : 'assistant';
 }
 
 /** The side a coordinator runs, or null for the head coach and position coaches. */

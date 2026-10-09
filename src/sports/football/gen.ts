@@ -1,4 +1,5 @@
 import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import { clamp, type Rng } from '../../engine/core/rng';
 import { randomDevCurve, randomMakeup, randomTraits } from '../../engine/makeup';
 import { posOverall } from '../../engine/ratings';
@@ -73,7 +74,7 @@ export function makeMeasurables(rng: Rng, pos: Pos, r: Ratings) {
 const eighth = (x: number) => Math.round(x * 8) / 8;
 
 export function makeDrills(rng: Rng, r: Ratings, height: number, weight: number, forty: number): Drills {
-  const D = CONFIG.gen.drills;
+  const D = FB.gen.drills;
   const tall = height - 74;
   const ath = (r.spd + r.agi) / 2 - 40;
   return {

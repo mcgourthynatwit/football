@@ -1,6 +1,6 @@
 // Football's coaching staff (PLAN §15): eight chairs, offense and defense, coach archetypes by rarity tier, and
 // schemes with their player-archetype fits. Magnitudes live in CONFIG.staff; this file is names, blurbs and structure.
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import type { Rng } from '../../engine/core/rng';
 import { coachArchetype as archetypeIn, schemeById as schemeIn, type CoachArchetype, type Scheme, type StaffSpec } from '../../engine/staff/model';
 import type { Staffer } from '../../engine/types';
@@ -285,13 +285,13 @@ export const STAFF: StaffSpec = {
   archetypes: COACH_ARCHETYPES,
   savant: { off: 'off-savant', def: 'def-savant' },
   fallbackArchetype: 'journeyman',
-  effects: CONFIG.staff.effects,
+  effects: FB.staff.effects,
   schemes: [...OFF_SCHEMES, ...DEF_SCHEMES],
-  salary: CONFIG.staff.salary.base,
-  poolTarget: CONFIG.staff.carousel.poolTarget,
-  chairWeights: CONFIG.staff.chairWeights,
+  salary: FB.staff.salary,
+  poolTarget: FB.staff.poolTarget,
+  chairWeights: FB.staff.chairWeights,
   onCreate(s: Staffer, rng: Rng) {
-    if (s.role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, CONFIG.staff.fourthDownWeights);
+    if (s.role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, FB.staff.fourthDownWeights);
   },
   userCoach: { fourth: 'normal' },
 };

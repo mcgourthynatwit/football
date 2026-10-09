@@ -3,7 +3,7 @@
 // awareness, and docks contact skills while he stays undersized there. Previews use the viewer's
 // perceived ratings plus those known adjustments, so they never reveal truth.
 import { classifyArchetype, type Archetype } from '../../engine/archetypes';
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import { clamp } from '../../engine/core/rng';
 import { teamPlayers } from '../../engine/contracts';
 import { BODY } from './gen';
@@ -14,7 +14,7 @@ import { addNews } from '../../engine/news';
 import { sportOf } from '../../engine/sport';
 import { STARTERS } from './rules';
 
-const C = CONFIG.positionChange;
+const C = FB.positionChange;
 /** Skills that suffer when a player is too light for where he lines up. */
 const CONTACT: Attr[] = ['str', 'rds', 'tkl', 'pbk', 'rbk', 'btk'];
 const SKILL: Pos[] = ['RB', 'WR', 'TE'];

@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { advanceCareer, careerWeekGame, simCareer } from '../../../engine/career/career';
+import { advanceCareer, careerWeekGame, simCareer } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { computeStandings, recordStr } from '../../../engine/season/standings';
 import { useLeague, useStore } from '../../../store/store';

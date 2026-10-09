@@ -169,7 +169,7 @@ export function devEdge(l: League, p: Player, teamId: number | null = p.teamId):
   const pc = posRole ? staffOf(l, teamId, posRole) : null;
   const e = (s: Staffer | null) => (s ? skillEdge(s.develop) : D.vacant);
   // A position with no side (football: kickers and punters) answers only to the head coach.
-  let edge = side ? D.hc * e(hc) + D.coord * e(coord) + D.pos * e(pc) : D.hc * e(hc);
+  let edge = side ? D.head * e(hc) + D.coord * e(coord) + D.pos * e(pc) : D.head * e(hc);
   for (const s of [hc, coord]) if (s && teaches(st, s, p.pos, side)) edge += archEffects(l, s).dev ?? 0;
   return edge;
 }
@@ -189,7 +189,7 @@ export function trainingMult(l: League, p: Player): number {
 /** Morale target points from the head coach (leadership and style). */
 export function hcMorale(l: League, teamId: number): number {
   const hc = staffOf(l, teamId, ST(l).head);
-  if (!hc) return S.morale.hcK * S.game.vacant;
+  if (!hc) return S.morale.hcK * S.vacant;
   return S.morale.hcK * skillEdge(hc.lead) + (archEffects(l, hc).morale ?? 0);
 }
 
@@ -197,7 +197,7 @@ export function hcMorale(l: League, teamId: number): number {
 export function faAppeal(l: League, p: Player, teamId: number): number {
   const fit = playerFit(l, p, teamId);
   const hc = staffOf(l, teamId, ST(l).head);
-  const rep = hc ? skillEdge(reputation(l, hc)) : S.game.vacant;
+  const rep = hc ? skillEdge(reputation(l, hc)) : S.vacant;
   return (fit > 0 ? S.fa.fit : fit < 0 ? S.fa.misfit : 0) + S.fa.hcK * rep + facilityFaAppeal(l, teamId);
 }
 

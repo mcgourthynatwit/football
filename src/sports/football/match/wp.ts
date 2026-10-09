@@ -2,10 +2,10 @@
 // nothing, and after a TD the scorer picks kick vs two.
 // Scores come in 3s and 7s, so this keeps late one-score leads honestly uncertain where a normal margin model
 // (the previous approach) called them near-certain.
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { registerCache } from '../../../engine/core/cache';
 
-const W = CONFIG.sim.wp;
+const W = FB.sim.wp;
 const M = W.maxMargin;
 const SIZE = 2 * M + 1;
 const HALF = 1800;
@@ -80,7 +80,7 @@ interface Tables {
   fThem: number;
 }
 
-const XP = CONFIG.sim.xpProb;
+const XP = FB.sim.xpProb;
 const HALF_DRIVES = curve(W.halfDrives, HALF); // drives after a half's opening kickoff
 const MAX_DRIVES = Math.ceil(HALF_DRIVES) + 1;
 const cache = new Map<number, Tables>();

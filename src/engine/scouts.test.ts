@@ -55,7 +55,7 @@ describe('scouts', () => {
 
   it('every point is a look by one scout: specialists first, then whoever has looked least', () => {
     const l = league();
-    const p = prospects(l).find((x) => scoutGroup(x.pos) === 'DB')!;
+    const p = prospects(l).find((x) => scoutGroup(football, x.pos) === 'DB')!;
     const [db, gen1, gen2] = setStaff(l, { specialty: 'DB' }, { specialty: null }, { specialty: 'OL' });
     applyScout(l, p);
     expect(p.looks).toEqual({ [db!.id]: 1 });
@@ -68,10 +68,10 @@ describe('scouts', () => {
 
   it('a better scout, and a specialist, learn more from the same points', () => {
     const l = league();
-    const p = prospects(l).find((x) => scoutGroup(x.pos) === 'QB')!;
+    const p = prospects(l).find((x) => scoutGroup(football, x.pos) === 'QB')!;
     const [bad, good, spec] = setStaff(l, { skill: SC.skill[0] }, { skill: SC.skill[1] }, { skill: SC.skill[1], specialty: 'QB' });
-    expect(lookQuality(good!, p)).toBeGreaterThan(lookQuality(bad!, p));
-    expect(lookQuality(spec!, p)).toBeGreaterThan(lookQuality(good!, p));
+    expect(lookQuality(football, good!, p)).toBeGreaterThan(lookQuality(football, bad!, p));
+    expect(lookQuality(football, spec!, p)).toBeGreaterThan(lookQuality(football, good!, p));
     const infoAfter = (s: Scout) => {
       p.looks = { [s.id]: 4 };
       p.userScout = 4;

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from '../config/balance';
-import { rosterChanged } from '../contracts';
-import { resolveEvent } from '../events/events';
+import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
+import { rosterChanged } from '../../engine/contracts';
+import { resolveEvent } from '../../engine/events/events';
 import { testLeague } from '../../../test/fixtures';
-import { resolveOffers } from '../offseason/market';
-import { posOverall } from '../ratings';
-import { NO_USER, type League } from '../types';
-import { ACTIVITIES, activityBlock, applyActivity, applyTraining } from './activities';
+import { resolveOffers } from '../../engine/offseason/market';
+import { posOverall } from '../../engine/ratings';
+import { NO_USER, type League } from '../../engine/types';
+import { ACTIVITIES, activityBlock, applyActivity, applyTraining } from '../../engine/career/activities';
 import { acceptOffer, advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie, simCareer, startCareer } from './career';
-import { adjustCeiling, careerPlayer } from './state';
-import { football } from '../../sports/football';
+import { adjustCeiling, careerPlayer } from '../../engine/career/state';
+import { football } from '.';
 
 const K = CONFIG.career;
 
@@ -55,10 +56,10 @@ describe('player career', () => {
     const star = createRookie(base, { first: 'Sam', last: 'Rivers', pos: 'RB', archetype: 'power', stock: 'lifetime' });
     expect(star.draft?.pick).toBe(1);
     expect(star.potential).toBe(99);
-    expect(posOverall(football, star.ratings, 'RB')).toBeGreaterThanOrEqual(K.stock.lifetime.ovr[0] - 2);
+    expect(posOverall(football, star.ratings, 'RB')).toBeGreaterThanOrEqual(FB.career.stock.lifetime.ovr[0] - 2);
     expect(star.ratings.spd).toBeGreaterThan(day2.ratings.spd);
     expect(star.forty).toBeLessThan(day2.forty);
-    expect(base.career!.fame).toBe(K.rookieStartFame.lifetime);
+    expect(base.career!.fame).toBe(FB.career.rookieStartFame.lifetime);
     const gen = createRookie(testLeague('career-stock-2', 'Me', { priorSeason: false }), {
       first: 'Al',
       last: 'Moss',

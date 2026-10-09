@@ -7,7 +7,7 @@ import { capSpace, teamPlayers } from '../contracts';
 import { askingAav, askingYears, signPlayer } from '../offseason/market';
 import { perceivedOverall } from '../perception';
 import type { GameEvent, League, Player } from '../types';
-import { applyTraining } from './activities';
+import { applyTraining, mind } from './activities';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
 
 const K = CONFIG.career;
@@ -163,7 +163,7 @@ const DEFS: CareerEventDef[] = [
     },
     resolve: (l, p, _ev, c) => {
       if (c === 'yes') {
-        applyTraining(l, p, ['awr']);
+        applyTraining(l, p, mind(l));
         adjustCeiling(l, K.ceiling.mentor);
         adjustCareer(l, { trust: 2, chem: 3 });
         return 'Tuesdays at his place changed how you see the game, and what you might become.';
@@ -252,7 +252,7 @@ const DEFS: CareerEventDef[] = [
         adjustCareer(l, { trust: 5 });
         return 'He respected that. Now prove it.';
       }
-      applyTraining(l, p, ['awr'], A.coachesAwr);
+      applyTraining(l, p, mind(l), A.coachesAwr);
       adjustCareer(l, { trust: 3 });
       return 'He walked you through exactly what he wants to see. It was a useful hour.';
     },

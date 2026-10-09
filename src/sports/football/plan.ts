@@ -1,5 +1,5 @@
 // Football game plans: the default, and the AI coordinators' plan built from their personnel and schemes.
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import { perceivedOverall } from '../../engine/perception';
 import { staffOf, teamSchemes } from '../../engine/staff/staff';
 import type { GamePlan, League, Pos, Team } from '../../engine/types';
@@ -45,7 +45,7 @@ export function aiPlan(league: League, team: Team): GamePlan {
 /** The coordinators' schemes lean the plan (pass rate, concepts, run direction, blitz and man rates) within the usual bounds. */
 function applySchemeTilt(league: League, team: Team, plan: GamePlan) {
   const schemes = teamSchemes(league, team.id);
-  const off = CONFIG.staff.offPlan[schemes.off?.id ?? ''];
+  const off = FB.staff.offPlan[schemes.off?.id ?? ''];
   if (off) {
     plan.passRate = Math.min(0.68, Math.max(0.42, plan.passRate + off.passRate));
     const c = plan.concepts;
@@ -56,7 +56,7 @@ function applySchemeTilt(league: League, team: Team, plan: GamePlan) {
     c.playAction *= off.playAction;
     plan.runMix = { inside: plan.runMix.inside * off.inside, outside: plan.runMix.outside * off.outside };
   }
-  const def = CONFIG.staff.defPlan[schemes.def?.id ?? ''];
+  const def = FB.staff.defPlan[schemes.def?.id ?? ''];
   if (def) {
     plan.blitzRate = Math.min(0.45, Math.max(0.12, plan.blitzRate + def.blitz));
     plan.manRate = Math.min(0.8, Math.max(0.15, plan.manRate + def.man));

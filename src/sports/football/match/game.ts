@@ -1,6 +1,6 @@
 // Play-by-play game engine. Pure: takes two SimTeams + an Rng, no league access.
 // Stepped one play at a time so the UI can stream it and pause for coach moments.
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { clamp, Rng, sigmoid } from '../../../engine/core/rng';
 import { ATTRS } from '../keys';
 import type { Attr, BoxScore, DecisionKind, DecisionRecord, LiveGame, DriveSummary, GamePlan, MomentKind, MomentRecord, Pos, Ratings, StatLine, TeamBox, Traits, Weather } from '../../../engine/types';
@@ -9,11 +9,11 @@ import { expectedPoints, winProb, winProbKickoff, winProbTry, wpText } from './w
 import { argmax, edgeWord, gradeChoice, laneLabel, laneNoiseSd, logistic, lookAccuracy, lookConfidence, openLabel, openNoiseSd, riskLabel, timerSeconds, type Focus } from './moments';
 import type { SimCoaching } from './coaching';
 
-const S = CONFIG.sim;
+const S = FB.sim;
 const SNAPSHOT_VERSION = 1; // bump when GameSim's field meanings change
 const C = S.calls;
 const F = S.featured;
-const M = CONFIG.moments;
+const M = FB.moments;
 const MOMENT_KINDS: ReadonlySet<DecisionKind> = new Set<MomentKind>(['qbAudible', 'qbPocket', 'qbRead', 'rbHole', 'rbContact']);
 
 export interface SimPlayer {

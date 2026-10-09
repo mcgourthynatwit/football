@@ -1,7 +1,7 @@
 // Point spread and over/under. The pregame line is linear in each position's starter strength (rating plus the
 // scheme-fit bonus the sim applies) and coaching, fit on simulated games (tools/fit-line.ts); in-game, the spread
 // is GameSim.expectedMargin (lead + expected points of the possession + pregame edge scaled by time left).
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { perceivedOverall } from '../../../engine/perception';
 import { posOverall } from '../../../engine/ratings';
 import { perceivedArchetype } from '../../../engine/prospect-report';
@@ -16,7 +16,7 @@ import { STARTERS } from '../rules';
 import { coachingIndex, fitRatingBonus } from './coaching';
 import { schemeFit } from '../../../engine/staff/model';
 
-const LN = CONFIG.sim.line;
+const LN = FB.sim.line;
 
 export interface Line {
   homeMargin: number; // expected home points minus away points
@@ -101,8 +101,8 @@ export function liveLine(sim: GameSim, pre: Line): LiveLine {
   const homeWp = sim.winProbFor(0);
   if (sim.phase === 'over') return { homeMargin, total: scored, homeWp };
   let value = 0;
-  if (sim.phase === 'pat') value = CONFIG.sim.xpProb;
-  else if (sim.phase === 'scrimmage') value = expectedPoints(sim.ballOn, sim.down, sim.toGo) - expectedPoints(CONFIG.sim.wp.kickoffBall);
+  if (sim.phase === 'pat') value = FB.sim.xpProb;
+  else if (sim.phase === 'scrimmage') value = expectedPoints(sim.ballOn, sim.down, sim.toGo) - expectedPoints(FB.sim.wp.kickoffBall);
   return { homeMargin, total: scored + value + (pre.total * sim.secsLeft()) / 3600, homeWp };
 }
 

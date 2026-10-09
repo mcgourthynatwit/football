@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react';
 import { CONFIG } from '../../engine/config/balance';
 import { letterGrade } from '../../engine/ratings';
-import { SCOUT_GROUP_LABEL, scoutAsk, scoutMarket, scoutRepValue, scoutReputation, teamScouts } from '../../engine/scouts';
+import { scoutAsk, scoutMarket, scoutRepValue, scoutReputation, teamScouts } from '../../engine/scouts';
 import { applyExtendScout, applyFireScout, applyHireScout, hireScoutProblem, scoutLean, scoutTrackRecord } from '../../engine/scouting';
 import { staffBudget, staffPayroll } from '../../engine/staff/staff';
 import type { League, Scout } from '../../engine/types';
@@ -12,6 +12,7 @@ import { gradeInfo, gradeTone, money } from '../view';
 import { Grade } from './bits';
 import { scoutName } from './ScoutReports';
 import { Button, Card, cx, Empty } from './ui';
+import { SCOUT_GROUP_LABEL } from '../../sports/football/scouting';
 
 function useRun() {
   const act = useStore((s) => s.act);
@@ -23,7 +24,7 @@ function useRun() {
   };
 }
 
-const specialty = (s: Scout) => (s.specialty ? SCOUT_GROUP_LABEL[s.specialty] : 'Generalist');
+const specialty = (s: Scout) => (s.specialty ? SCOUT_GROUP_LABEL[s.specialty as keyof typeof SCOUT_GROUP_LABEL] : 'Generalist');
 
 function Reputation({ l, s }: { l: League; s: Scout }) {
   const g = letterGrade(scoutRepValue(l, s));

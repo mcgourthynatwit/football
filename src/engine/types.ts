@@ -576,7 +576,8 @@ export interface League {
 }
 
 /** Scout position groups (specialties). */
-export type ScoutGroup = 'QB' | 'skill' | 'OL' | 'DL' | 'LB' | 'DB';
+/** A scout specialty: one of the sport's scouting groups (sport.scoutGroups). */
+export type ScoutGroup = string;
 /** Hidden ways a scout's reads run wrong: overrates athletes, polish (technique), upside, small-school players, or is harsh on everyone. */
 export type ScoutBias = 'athletes' | 'polish' | 'upside' | 'smallSchool' | 'harsh';
 

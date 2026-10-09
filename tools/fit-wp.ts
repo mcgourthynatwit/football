@@ -1,15 +1,15 @@
-// Fit the live win-probability drive tables (CONFIG.sim.wp) from simulated games: P(drive ends in a TD / made FG)
+// Fit the live win-probability drive tables (FB.sim.wp) from simulated games: P(drive ends in a TD / made FG)
 // by down, distance bucket and field position, plus the fresh-drive odds after a kickoff.
 // Usage: npx tsx tools/fit-wp.ts [games=6000]   Prints the arrays to paste into balance.ts.
 import '../src/sports';
-import { CONFIG } from '../src/engine/config/balance';
+import { FB } from '../src/sports/football/balance';
 import { Rng } from '../src/engine/core/rng';
 import { generateLeague } from '../src/engine/gen/league';
 import { buildSimTeam } from '../src/sports/football/match/build';
 import { GameSim } from '../src/sports/football/match/game';
 import { trueLine } from '../src/sports/football/match/line';
 
-const W = CONFIG.sim.wp;
+const W = FB.sim.wp;
 const games = Number(process.argv[2] ?? 6000);
 const MIN_HALF = 240; // only drives with this much of the half left (the model scales late drives by clock itself)
 const YB = 10; // yard knots at own 5, 15, ... 95

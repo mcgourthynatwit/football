@@ -1,6 +1,6 @@
 // Combine results as public facts: per-drill percentiles against everyone measured at the position,
 // and a 0-10 athletic score (the mean athletic-drill percentile). Reads only measured values, never ratings.
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import { registerCache } from '../../engine/core/cache';
 import type { League, Player, Pos } from '../../engine/types';
 
@@ -90,5 +90,5 @@ export function athleticScore(l: League, p: Player): number | undefined {
     sum += pct;
     n++;
   }
-  return n >= CONFIG.gen.athleticMinDrills ? Math.round((sum / n) * 100) / 10 : undefined;
+  return n >= FB.gen.athleticMinDrills ? Math.round((sum / n) * 100) / 10 : undefined;
 }

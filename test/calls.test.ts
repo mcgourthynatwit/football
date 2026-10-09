@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from '../src/engine/config/balance';
+import { FB } from '../src/sports/football/balance';
 import { Rng } from '../src/engine/core/rng';
 import { testLeague } from './fixtures';
 import { buildSimTeam } from '../src/sports/football/match/build';
@@ -48,7 +48,7 @@ function coach(seed: string, pick: (s: GameSim) => string) {
 
 describe('play-call matrix', () => {
   it('has no dominant call on either side', () => {
-    const M = CONFIG.sim.calls.matrix;
+    const M = FB.sim.calls.matrix;
     for (const o of OFF_CALLS) expect(DEF_CALLS.some((d) => M[o][d] < 0)).toBe(true);
     for (const d of DEF_CALLS) expect(OFF_CALLS.some((o) => M[o][d] > 0)).toBe(true);
   });

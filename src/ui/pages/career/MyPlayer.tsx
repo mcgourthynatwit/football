@@ -3,7 +3,7 @@
 import { ArrowUp, LogOut } from 'lucide-react';
 import type { MomentLevel } from '../../../sports/football/match/moments';
 import { PURCHASES } from '../../../engine/career/activities';
-import { retireCareer, statSummary } from '../../../engine/career/career';
+import { retireCareer, statSummary } from '../../../sports/football/career';
 import { careerPlayer, careerTeamId } from '../../../engine/career/state';
 import { CONFIG } from '../../../engine/config/balance';
 import { MEDIA, perceivedAttr, perceivedOverall } from '../../../engine/perception';

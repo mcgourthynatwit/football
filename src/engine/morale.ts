@@ -197,7 +197,7 @@ function coachDriver(l: League, p: Player): MoodDriver | null {
   if (!l.staff) return null;
   const delta = hcMorale(l, p.teamId!);
   if (Math.abs(delta) < 1) return null;
-  const hc = staffOf(l, p.teamId!, 'hc');
+  const hc = staffOf(l, p.teamId!, sportOf(l).staff.head);
   if (!hc) return { key: 'coach', label: 'No head coach', delta, why: 'Nobody is running the program.', fix: 'Hire a head coach on the Staff page.' };
   if (hc.user)
     return delta > 0

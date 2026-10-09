@@ -26,18 +26,19 @@ export interface Activity {
   id: string;
   group: ActivityGroup;
   label: string;
-  detail: string;
+  detail: string | ((l: League) => string);
   icon: string;
   energy: number;
   cash?: number; // $K
   perWeek?: number; // uses per week (default 1)
-  attrs?: (p: Player) => Attr[]; // what it trains
   blocked?: (l: League, p: Player) => string | null;
   run: (l: League, p: Player, rng: Rng) => Outcome;
 }
 
-const DRILLS: Record<string, Attr[]> = { QB: ['sac', 'mac', 'dac'], RB: ['elu', 'bsc', 'cth'] };
-const WEIGHTS: Record<string, Attr[]> = { QB: ['str', 'thp'], RB: ['str', 'btk'] };
+const drills = (l: League, p: Player) => sportOf(l).career.drills.attrs[p.pos] ?? [];
+const weights = (l: League, p: Player) => sportOf(l).career.weights.attrs[p.pos] ?? [];
+const speed = (l: League) => sportOf(l).career.speed;
+export const mind = (l: League) => sportOf(l).career.mind;
 
 /**
  * One training session on `attrs` (truth). Gains shrink as the overall nears a soft ceiling above
@@ -76,7 +77,7 @@ function sessionText(what: string, gain: number): Outcome {
   return { text: `${what}: nothing left to gain this season. Your body needs the offseason.` };
 }
 
-const maxedBlock = (attrs: (p: Player) => Attr[]) => (l: League, p: Player) => (trainingLeft(l, attrs(p)) <= 0.05 ? 'Maxed out this season' : null);
+const maxedBlock = (attrs: (l: League, p: Player) => readonly Attr[]) => (l: League, p: Player) => (trainingLeft(l, attrs(l, p)) <= 0.05 ? 'Maxed out this season' : null);
 const needTeam = (l: League) => (careerTeamId(l) === null ? 'You need a team' : null);
 
 /** The season an offseason step leads into (the season-end review still belongs to the next one). */
@@ -96,13 +97,12 @@ export const ACTIVITIES: Activity[] = [
     id: 'drills',
     group: 'train',
     label: 'Position drills',
-    detail: 'QB: accuracy at every level. RB: cuts, ball security, hands.',
+    detail: (l) => sportOf(l).career.drills.detail,
     icon: 'target',
     energy: 1,
-    attrs: (p) => DRILLS[p.pos] ?? [],
-    blocked: maxedBlock((p) => DRILLS[p.pos] ?? []),
+    blocked: maxedBlock(drills),
     run: (l, p) => {
-      const g = applyTraining(l, p, DRILLS[p.pos] ?? []);
+      const g = applyTraining(l, p, drills(l, p));
       adjustCareer(l, { health: A.drillsHealth });
       return sessionText('Position drills', g);
     },
@@ -111,13 +111,12 @@ export const ACTIVITIES: Activity[] = [
     id: 'weights',
     group: 'train',
     label: 'Weight room',
-    detail: 'Strength, plus arm strength (QB) or tackle-breaking (RB).',
+    detail: (l) => sportOf(l).career.weights.detail,
     icon: 'dumbbell',
     energy: 1,
-    attrs: (p) => WEIGHTS[p.pos] ?? [],
-    blocked: maxedBlock((p) => WEIGHTS[p.pos] ?? []),
+    blocked: maxedBlock(weights),
     run: (l, p) => {
-      const g = applyTraining(l, p, WEIGHTS[p.pos] ?? []);
+      const g = applyTraining(l, p, weights(l, p));
       adjustCareer(l, { health: A.physicalHealth });
       return sessionText('Weight room', g);
     },
@@ -129,10 +128,9 @@ export const ACTIVITIES: Activity[] = [
     detail: 'Sprint work, ladders and cone drills.',
     icon: 'zap',
     energy: 1,
-    attrs: () => ['spd', 'agi'],
-    blocked: maxedBlock(() => ['spd', 'agi']),
+    blocked: maxedBlock(speed),
     run: (l, p) => {
-      const g = applyTraining(l, p, ['spd', 'agi']);
+      const g = applyTraining(l, p, speed(l));
       adjustCareer(l, { health: A.physicalHealth });
       return sessionText('Speed and agility', g);
     },
@@ -145,11 +143,10 @@ export const ACTIVITIES: Activity[] = [
     icon: 'monitor-play',
     energy: 1,
     perWeek: 2,
-    attrs: () => ['awr'],
     run: (l, p) => {
       const c = l.career!;
       const opp = nextOpponent(l);
-      applyTraining(l, p, ['awr'], A.filmAwr);
+      applyTraining(l, p, mind(l), A.filmAwr);
       if (opp === null) return { text: 'Film study: general work on your own tape.' };
       const level = Math.min(2, (c.film?.teamId === opp ? c.film.level : 0) + 1);
       c.film = { teamId: opp, level };
@@ -166,7 +163,7 @@ export const ACTIVITIES: Activity[] = [
     energy: 1,
     blocked: needTeam,
     run: (l, p) => {
-      applyTraining(l, p, ['awr'], A.coachesAwr);
+      applyTraining(l, p, mind(l), A.coachesAwr);
       adjustCareer(l, { trust: A.coachesTrust });
       return { text: 'You stayed after practice to go over the install. The coaches noticed.', tone: 'good' };
     },
@@ -365,6 +362,8 @@ export function activityBlock(l: League, a: Activity): string | null {
   if (a.cash && c.cash < a.cash) return 'Can’t afford it';
   return a.blocked?.(l, p) ?? null;
 }
+
+export const activityDetail = (l: League, a: Activity): string => (typeof a.detail === 'string' ? a.detail : a.detail(l));
 
 /** Do an activity: spend energy and cash, apply it, log it. Returns the outcome, or null if blocked. */
 export function applyActivity(l: League, id: string): Outcome | null {

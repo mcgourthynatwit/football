@@ -347,7 +347,7 @@ export function fillUserVacancies(l: League) {
     const before = staffOf(l, t.id, role);
     hireBestFit(l, t, role, new Rng(l.seed).fork('staff-user-fill', l.season, role));
     const s = staffOf(l, t.id, role);
-    if (s && s !== before) news(l, `With the chair still empty at kickoff, the front office named ${staffName(s)} ${roleName(l, role)}.`, 'handshake');
+    if (s && s !== before) news(l, `With the chair still empty at ${sportOf(l).vocab.opener}, the front office named ${staffName(s)} ${roleName(l, role)}.`, 'handshake');
   }
 }
 

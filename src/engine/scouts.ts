@@ -7,7 +7,7 @@
 import { CONFIG } from './config/balance';
 import { clamp, hashNormal, Rng } from './core/rng';
 import { randomName } from './gen/names';
-import type { Attr, League, Player, Pos, Scout, ScoutBias, ScoutGroup } from './types';
+import type { Attr, League, Player, Pos, Scout, ScoutBias } from './types';
 import { sportOf, type Sport } from './sport';
 
 const S = CONFIG.scouts;
@@ -15,32 +15,9 @@ const S = CONFIG.scouts;
 /** Departed scouts stay in `l.scouts` (their past looks still shape our reads and records) under this team id. */
 export const SCOUT_GONE = -1;
 
-const GROUP: Record<Pos, ScoutGroup | null> = {
-  QB: 'QB',
-  RB: 'skill',
-  WR: 'skill',
-  TE: 'skill',
-  OT: 'OL',
-  IOL: 'OL',
-  EDGE: 'DL',
-  DT: 'DL',
-  LB: 'LB',
-  CB: 'DB',
-  S: 'DB',
-  K: null,
-  P: null,
-};
-export const scoutGroup = (pos: Pos): ScoutGroup | null => GROUP[pos];
+/** A position's scouting group (scout specialties), or null for positions no scout specializes in. */
+export const scoutGroup = (sport: Sport, pos: Pos): string | null => sport.scoutGroups.of[pos];
 
-export const SCOUT_GROUP_LABEL: Record<ScoutGroup, string> = {
-  QB: 'Quarterbacks',
-  skill: 'Skill positions',
-  OL: 'Offensive line',
-  DL: 'Defensive line',
-  LB: 'Linebackers',
-  DB: 'Secondary',
-};
-const GROUPS: ScoutGroup[] = ['QB', 'skill', 'OL', 'DL', 'LB', 'DB'];
 const BIASES: ScoutBias[] = ['athletes', 'polish', 'upside', 'smallSchool', 'harsh'];
 
 export function scoutById(l: League, id: number): Scout | undefined {
@@ -73,14 +50,15 @@ export function scoutAsk(l: League, s: Scout): number {
 }
 
 /** Info per point this scout's look is worth on this player, relative to a plain look. */
-export function lookQuality(s: Scout, p: Player): number {
+export function lookQuality(sport: Sport, s: Scout, p: Player): number {
   const [lo, hi] = S.infoMult;
   const t = clamp((s.skill - S.skill[0]) / (S.skill[1] - S.skill[0]), 0, 1);
-  return (lo + (hi - lo) * t) * (s.specialty && s.specialty === scoutGroup(p.pos) ? S.specialtyMult : 1);
+  return (lo + (hi - lo) * t) * (s.specialty && s.specialty === scoutGroup(sport, p.pos) ? S.specialtyMult : 1);
 }
 
 /** Scouting points on a player, weighted by who looked. Points with no scout attached (events, older saves) count as plain looks. */
 export function weightedLooks(l: League, p: Player): number {
+  const sp = sportOf(l);
   let total = 0;
   let attached = 0;
   if (p.looks)
@@ -88,7 +66,7 @@ export function weightedLooks(l: League, p: Player): number {
       const n = p.looks[id]!;
       const s = scoutById(l, Number(id));
       attached += n;
-      total += n * (s ? lookQuality(s, p) : 1);
+      total += n * (s ? lookQuality(sp, s, p) : 1);
     }
   return total + Math.max(0, p.userScout - attached);
 }
@@ -129,7 +107,7 @@ export function userBiasShift(l: League, p: Player, attr: Attr | 'pot'): number 
 export function pickScout(l: League, p: Player): Scout | null {
   const staff = teamScouts(l);
   if (!staff.length) return null;
-  const g = scoutGroup(p.pos);
+  const g = scoutGroup(sportOf(l), p.pos);
   const looks = (s: Scout) => p.looks?.[s.id] ?? 0;
   return [...staff].sort((a, b) => Number(b.specialty === g) - Number(a.specialty === g) || looks(a) - looks(b) || a.id - b.id)[0]!;
 }
@@ -142,7 +120,7 @@ function newScout(l: League, rng: Rng, teamId: number | null): Scout {
     last,
     age: rng.int(S.ages[0], S.ages[1]),
     skill: Math.round(clamp(rng.normal((S.skill[0] + S.skill[1]) / 2, (S.skill[1] - S.skill[0]) / 4), S.skill[0], S.skill[1])),
-    specialty: rng.chance(S.specialtyChance) ? rng.pick(GROUPS) : null,
+    specialty: rng.chance(S.specialtyChance) ? rng.pick(sportOf(l).scoutGroups.groups) : null,
     bias: rng.chance(S.biasChance) ? rng.pick(BIASES) : null,
     salary: 0,
     years: rng.int(S.years[0], S.years[1]),

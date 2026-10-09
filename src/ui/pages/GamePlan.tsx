@@ -1,7 +1,7 @@
 import { Lightbulb, RotateCcw } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 import { aiPlan, defaultPlan } from '../../sports/football/plan';
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from '../../sports/football/balance';
 import { nextUserGame } from '../../engine/season/flow';
 import type { GamePlan, League, Team } from '../../engine/types';
 import { useLeague, useStore } from '../../store/store';
@@ -240,7 +240,7 @@ const FOCAL_SLOTS = [
 
 function FocalPoints({ l, team, set }: { l: League; team: Team; set: (fn: (p: GamePlan) => void) => void }) {
   const featured = team.plan.featured ?? [];
-  const max = CONFIG.sim.featured.maxPlayers;
+  const max = FB.sim.featured.maxPlayers;
   const slotIds: number[] = FOCAL_SLOTS.flatMap(([pos, n]) => team.depth[pos].slice(0, n));
   const ids = [...slotIds, ...featured.filter((id) => !slotIds.includes(id))];
   const toggle = (id: number) =>

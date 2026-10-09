@@ -7,9 +7,11 @@ import { sportOf } from '../../../engine/sport';
 import type { Fit } from '../../../engine/staff/model';
 import { archEffects, fitInScheme, repSkill, skillEdge, staffOf, teamSchemes, type Skill } from '../../../engine/staff/staff';
 import type { League, Pos, Staffer } from '../../../engine/types';
+import { FB } from '../balance';
 import { sideOf } from '../staff-defs';
 
-const S = CONFIG.staff;
+const S = FB.staff;
+const VACANT = CONFIG.staff.vacant;
 
 /** What a staff brings to a game: edges for its own offense, against the opponent's offense, and a penalty multiplier. */
 export interface SimCoaching {
@@ -83,13 +85,13 @@ function rawCoaching(l: League, teamId: number, skill: SkillOf = trueSkill): Sim
   const hc = staffOf(l, teamId, 'hc');
   const oc = staffOf(l, teamId, 'oc');
   const dc = staffOf(l, teamId, 'dc');
-  const tHc = hc ? skillEdge(skill(hc, 'tactics')) : G.vacant;
-  const off = G.coord * (oc ? skillEdge(skill(oc, 'tactics')) : G.vacant) + G.hc * tHc;
-  const def = G.coord * (dc ? skillEdge(skill(dc, 'tactics')) : G.vacant) + G.hc * tHc;
+  const tHc = hc ? skillEdge(skill(hc, 'tactics')) : VACANT;
+  const off = G.coord * (oc ? skillEdge(skill(oc, 'tactics')) : VACANT) + G.hc * tHc;
+  const def = G.coord * (dc ? skillEdge(skill(dc, 'tactics')) : VACANT) + G.hc * tHc;
   const h = archEffects(l, hc);
   const o = archEffects(l, oc);
   const d = archEffects(l, dc);
-  const leadEdge = hc ? skillEdge(skill(hc, 'lead')) : G.vacant;
+  const leadEdge = hc ? skillEdge(skill(hc, 'lead')) : VACANT;
   return {
     pass: off * G.passK + (h.pass ?? 0) + (o.pass ?? 0),
     run: off * G.runK + (h.run ?? 0) + (o.run ?? 0),

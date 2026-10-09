@@ -3,15 +3,16 @@ import { HeartPulse, Mic, Search, Stethoscope, Video } from 'lucide-react';
 import { useState } from 'react';
 import { CONFIG } from '../../engine/config/balance';
 import { scoutRead } from '../../engine/perception';
-import { SCOUT_GONE, SCOUT_GROUP_LABEL, scoutById, teamScouts } from '../../engine/scouts';
+import { SCOUT_GONE, scoutById, teamScouts } from '../../engine/scouts';
 import { applyInterview, applyMedical, applyScout, applyWorkout, medicalsLeft, workoutsLeft } from '../../engine/scouting';
 import type { League, Player, Scout } from '../../engine/types';
 import { useStore } from '../../store/store';
 import { Grade } from './bits';
 import { Button, Select } from './ui';
+import { SCOUT_GROUP_LABEL } from '../../sports/football/scouting';
 
 export const scoutName = (s: Scout) => `${s.first} ${s.last}`;
-export const scoutLabel = (s: Scout) => `${scoutName(s)} · ${s.specialty ? SCOUT_GROUP_LABEL[s.specialty] : 'Generalist'}`;
+export const scoutLabel = (s: Scout) => `${scoutName(s)} · ${s.specialty ? SCOUT_GROUP_LABEL[s.specialty as keyof typeof SCOUT_GROUP_LABEL] : 'Generalist'}`;
 
 /** Scouting buttons on a prospect or another club's player. */
 export function ScoutActions({ l, p }: { l: League; p: Player }) {

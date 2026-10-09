@@ -1,4 +1,5 @@
 import type { Rng } from '../core/rng';
+import type { Sport } from '../sport';
 
 const FIRST = `James John Robert Michael William David Richard Joseph Thomas Charles Christopher Daniel Matthew Anthony Mark
 Donald Steven Paul Andrew Joshua Kenneth Kevin Brian George Timothy Ronald Jason Edward Jeffrey Ryan Jacob Gary Nicholas
@@ -115,8 +116,8 @@ export function teamColors(rng: Rng): [string, string] {
   return [primary, secondary];
 }
 
-export function leagueName(rng: Rng): { name: string; champ: string } {
-  const adj = rng.pick(['Continental', 'United', 'National Premier', 'American Gridiron', 'Federal', 'Pro', 'Grand']);
-  const champ = rng.pick(['Ironcrown Classic', 'Championship Bowl', 'Grand Final', 'Title Game', 'Crown Bowl', 'Summit Bowl']);
-  return { name: `${adj} Football League`, champ };
+export function leagueName(sport: Sport, rng: Rng): { name: string; champ: string } {
+  const adj = rng.pick(sport.vocab.leagueAdjectives);
+  const champ = rng.pick(sport.vocab.champNames);
+  return { name: `${adj} ${sport.vocab.leagueNoun}`, champ };
 }

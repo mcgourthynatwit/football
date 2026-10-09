@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../../engine/core/rng';
-import { CONFIG } from '../../../engine/config/balance';
+import { FB } from '../balance';
 import { testLeague } from '../../../../test/fixtures';
 import { buildSimTeam } from './build';
 import { GameSim } from './game';
@@ -32,8 +32,8 @@ describe('win probability model', () => {
   });
 
   it('the scorer takes the better try: two when down 2 late, the kick when tied late', () => {
-    const xp = CONFIG.sim.xpProb;
-    const two = CONFIG.sim.wp.twoPt;
+    const xp = FB.sim.xpProb;
+    const two = FB.sim.wp.twoPt;
     const after = (lead: number) => winProbKickoff(lead, 20, false);
     expect(winProbTry(-2, 20, true)).toBeCloseTo(Math.max(xp * after(-1) + (1 - xp) * after(-2), two * after(0) + (1 - two) * after(-2)), 9);
     expect(winProbTry(-2, 20, true)).toBeCloseTo(two * after(0) + (1 - two) * after(-2), 9);

@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyActivity, ACTIVITIES } from '../src/engine/career/activities';
 import { setRosterCheck } from '../src/engine/contracts';
-import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie } from '../src/engine/career/career';
+import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie } from '../src/sports/football/career';
 import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
 import { startOwner } from '../src/engine/owner/owner';

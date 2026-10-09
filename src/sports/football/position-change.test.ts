@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG } from '../../engine/config/balance';
+import { FB } from './balance';
 import { invalidateCaches } from '../../engine/core/cache';
 import { teamPlayers } from '../../engine/contracts';
 import { setUserTeam } from '../../engine/gen/league';
@@ -64,14 +64,14 @@ describe('position changes', () => {
     const l = setup();
     const cb = first(l, 'CB');
     const r0 = { ...cb.ratings };
-    const cost = CONFIG.positionChange.moves.CB.S;
+    const cost = FB.positionChange.moves.CB.S;
     for (let i = 0; i < 4; i++) {
       applyPositionChange(l, cb, 'S');
       applyPositionChange(l, cb, 'CB');
     }
     expect(cb.pos).toBe('CB');
     expect(cb.ratings.awr).toBeCloseTo(Math.max(15, r0.awr - cost), 5);
-    const P = CONFIG.positionChange;
+    const P = FB.positionChange;
     // Body changes trade strength for speed along a fixed line; nothing else moves once he's back.
     expect(cb.ratings.str - r0.str).toBeLessThanOrEqual(P.maxBodyChange * P.strPerLb + 1e-9);
     for (const a of ['mcv', 'zcv', 'tkl', 'rds', 'cth'] as const) expect(cb.ratings[a]).toBeCloseTo(r0[a], 5);

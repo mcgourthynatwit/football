@@ -2,7 +2,7 @@
 // over an existing quarterback or running back. Everything shown is the media's read, never truth.
 import { ArrowLeft, UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { CAREER_POSITIONS, createRookie, startCareer, type CareerPos, type Stock } from '../../../engine/career/career';
+import { CAREER_POSITIONS, createRookie, startCareer, type CareerPos, type Stock } from '../../../sports/football/career';
 import { CONFIG } from '../../../engine/config/balance';
 import { MEDIA } from '../../../engine/perception';
 import { perceivedArchetype } from '../../../engine/prospect-report';
