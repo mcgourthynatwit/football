@@ -5,7 +5,7 @@ import { ARCHETYPES } from '../archetypes';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
-import { makeContract, teamPlayers } from '../contracts';
+import { makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { autoResolveEvents } from '../events/events';
 import { createPlayer, makeDrills, makeMeasurables, makeRatings } from '../gen/players';
 import { signPlayer } from '../offseason/market';
@@ -94,6 +94,7 @@ export function createRookie(l: League, spec: RookieSpec): Player {
     ? makeContract(rookieSalary(pick), 4, l.season, { rookie: true, bonusShare: round <= 2 ? 0.45 : 0.15 })
     : makeContract(minSalary(0), 3, l.season, { rookie: true });
   l.players[id] = p;
+  rosterChanged(l);
   team.depth[p.pos].push(id);
   invalidateCaches();
   startCareer(l, id, K.rookieStartFame[spec.stock]);

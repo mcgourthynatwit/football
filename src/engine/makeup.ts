@@ -83,17 +83,33 @@ export function mentorGrowth(l: League, p: Player): number {
   return best * K.mentorGrowth;
 }
 
-/** The team's most respected leader (not `p`), and the mood lift he gives the room. */
-export function leaderLift(l: League, p: Player): { leader: Player | null; delta: number } {
-  if (p.teamId === null) return { leader: null, delta: 0 };
-  const t = l.teams[p.teamId];
-  if (!t) return { leader: null, delta: 0 };
-  let leader: Player | null = null;
-  for (const pos in t.depth)
-    for (const id of t.depth[pos as keyof typeof t.depth].slice(0, CONFIG.starters[pos as keyof typeof CONFIG.starters])) {
-      const v = l.players[id];
-      if (v && v.id !== p.id && (!leader || v.traits.leadership > leader.traits.leadership)) leader = v;
-    }
+/** A team's two most respected starters, in depth-chart scan order (the first of equals wins). */
+export interface TeamLeaders {
+  best: Player | null;
+  second: Player | null; // the best excluding `best`
+}
+
+export function teamLeaders(l: League, teamId: number): TeamLeaders {
+  const t = l.teams[teamId];
+  if (!t) return { best: null, second: null };
+  const top = (skip: Player | null) => {
+    let leader: Player | null = null;
+    for (const pos in t.depth)
+      for (const id of t.depth[pos as keyof typeof t.depth].slice(0, CONFIG.starters[pos as keyof typeof CONFIG.starters])) {
+        const v = l.players[id];
+        if (v && v.id !== skip?.id && (!leader || v.traits.leadership > leader.traits.leadership)) leader = v;
+      }
+    return leader;
+  };
+  const best = top(null);
+  return { best, second: best ? top(best) : null };
+}
+
+/** The team's most respected leader (not `p`), and the mood lift he gives the room. `leaders` is a precomputed `teamLeaders`. */
+export function leaderLift(l: League, p: Player, leaders?: TeamLeaders): { leader: Player | null; delta: number } {
+  if (p.teamId === null || !l.teams[p.teamId]) return { leader: null, delta: 0 };
+  const { best, second } = leaders ?? teamLeaders(l, p.teamId);
+  const leader = best && best.id !== p.id ? best : second;
   if (!leader) return { leader: null, delta: 0 };
   return { leader, delta: Math.min(K.leaderMoodMax, Math.max(0, leader.traits.leadership - K.mentorMinLeadership) * K.leaderMood) };
 }

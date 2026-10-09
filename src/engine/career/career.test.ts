@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
+import { rosterChanged } from '../contracts';
 import { resolveEvent } from '../events/events';
 import { testLeague } from '../../../test/fixtures';
 import { resolveOffers } from '../offseason/market';
@@ -138,6 +139,7 @@ describe('player career', () => {
     p.teamId = null;
     p.status = 'fa';
     p.contract = null;
+    rosterChanged(l);
     l.faOffers.push({ playerId: p.id, teamId: team, aav: 900, years: 2 });
     resolveOffers(l, 7);
     expect(p.status).toBe('fa');

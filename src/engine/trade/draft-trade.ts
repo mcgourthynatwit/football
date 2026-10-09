@@ -1,7 +1,6 @@
 // Draft-day pick trades from the draft room: the user moves up into an AI team's slot or down out of
 // their own. The AI prices both through evaluateTrade, so it clears the same margin as in the trade center.
 import { CONFIG } from '../config/balance';
-import { withRosterSnapshot } from '../contracts';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import type { DraftPick, League } from '../types';
 import { evaluateTrade, executeTrade, pickValue, whatWouldItTake, type Asset, type TradeEval } from './trade';
@@ -47,15 +46,12 @@ export function tradeUpOffers(league: League): { target: DraftPick; deal: PickDe
   const mine = upcoming.findIndex((pk) => pk.owner === me);
   const ahead = (mine >= 0 ? upcoming.slice(0, mine) : upcoming).slice(0, CONFIG.draftTrade.upLookahead);
   const byId = new Map(league.picks.map((pk) => [pk.id, pk]));
-  // Rosters don't change while pricing, so every evaluateTrade shares one per-team index.
-  return withRosterSnapshot(league, () =>
-    ahead.map((target) => {
-      const res = whatWouldItTake(league, target.owner, me, [asPick(target)], [], { exclude: (a) => a.kind === 'player' });
-      if (!res.assets) return { target, deal: null, reason: res.reason };
-      const give = res.assets.flatMap((a) => byId.get(a.id) ?? []).sort((a, b) => a.season - b.season || slot(a) - slot(b));
-      return { target, deal: deal(league, target.owner, give, [target]) };
-    }),
-  );
+  return ahead.map((target) => {
+    const res = whatWouldItTake(league, target.owner, me, [asPick(target)], [], { exclude: (a) => a.kind === 'player' });
+    if (!res.assets) return { target, deal: null, reason: res.reason };
+    const give = res.assets.flatMap((a) => byId.get(a.id) ?? []).sort((a, b) => a.season - b.season || slot(a) - slot(b));
+    return { target, deal: deal(league, target.owner, give, [target]) };
+  });
 }
 
 /**
@@ -70,23 +66,21 @@ export function tradeDownOffers(league: League, pickId: number, from: number, to
   const lo = Math.max(from, mine.overall + 1);
   const hi = Math.min(to, lo + CONFIG.draftTrade.downMaxSpan - 1);
   const targets = remainingDraftPicks(league).filter((pk) => pk.owner !== me && pk.overall! >= lo && pk.overall! <= hi);
-  return withRosterSnapshot(league, () =>
-    targets.map((base) => {
-      const t = base.owner;
-      const accepts = (gives: DraftPick[]) => evaluateTrade(league, t, me, [asPick(mine)], gives.map(asPick)).accept;
-      const send = [base];
-      if (!accepts(send)) return { target: base, deal: null };
-      const extras = livePicks(league, t)
-        .filter((pk) => pk !== base && slot(pk) > mine.overall!)
-        .sort((a, b) => pickValue(league, b, t) - pickValue(league, a, t));
-      for (const pk of extras) {
-        if (send.length >= CONFIG.draftTrade.maxPackage) break;
-        if (accepts([...send, pk])) send.push(pk);
-      }
-      send.sort((a, b) => a.season - b.season || slot(a) - slot(b));
-      return { target: base, deal: deal(league, t, [mine], send) };
-    }),
-  );
+  return targets.map((base) => {
+    const t = base.owner;
+    const accepts = (gives: DraftPick[]) => evaluateTrade(league, t, me, [asPick(mine)], gives.map(asPick)).accept;
+    const send = [base];
+    if (!accepts(send)) return { target: base, deal: null };
+    const extras = livePicks(league, t)
+      .filter((pk) => pk !== base && slot(pk) > mine.overall!)
+      .sort((a, b) => pickValue(league, b, t) - pickValue(league, a, t));
+    for (const pk of extras) {
+      if (send.length >= CONFIG.draftTrade.maxPackage) break;
+      if (accepts([...send, pk])) send.push(pk);
+    }
+    send.sort((a, b) => a.season - b.season || slot(a) - slot(b));
+    return { target: base, deal: deal(league, t, [mine], send) };
+  });
 }
 
 export function pickName(league: League, pk: DraftPick): string {

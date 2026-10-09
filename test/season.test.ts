@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capSpace, teamPlayers } from '../src/engine/contracts';
+import { capSpace, rosterChanged, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { activeRosterCount, advance, jobOffers, stayOnJob, takeJob } from '../src/engine/season/flow';
@@ -39,6 +39,7 @@ describe('season loop', () => {
           p.status = 'fa';
           p.contract = null;
         }
+        rosterChanged(lg);
       }
       if (lg.phase === 'regular' && lg.week === 1) {
         for (const t of lg.teams) {

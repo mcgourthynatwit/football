@@ -257,7 +257,7 @@ export class GameSim {
     }
     this.openingReceiver = this.rng.chance(0.5) ? 0 : 1;
     this.kicker = this.openingReceiver === 0 ? 1 : 0;
-    this.say(`Coin toss: ${this.teams[this.openingReceiver].abbrev} will receive.`);
+    if (this.talk) this.say(`Coin toss: ${this.teams[this.openingReceiver].abbrev} will receive.`);
   }
 
   // ---------- helpers ----------
@@ -312,6 +312,10 @@ export class GameSim {
       this.box.players[p.id] = l;
     }
     return l;
+  }
+  /** Play-by-play text is built only when something reads it: a recorded log, decisions or player moments (via lastPlay). */
+  private get talk(): boolean {
+    return this.recordLog || this.interactive || this.focus !== null;
   }
   private say(text: string) {
     if (!text.startsWith('   ')) this.lastPlay = text; // indented lines are asides (injuries, call notes)
@@ -490,7 +494,7 @@ export class GameSim {
       this.clock = 120;
       this.twoMinWarned = true;
       this.clockRunning = false;
-      this.say(`Two-minute warning.`);
+      if (this.talk) this.say(`Two-minute warning.`);
       return false;
     }
     const used = Math.min(this.clock, t);
@@ -513,12 +517,12 @@ export class GameSim {
     if (q === 1 || q === 3) {
       this.q++;
       this.clock = 900;
-      this.say(`End of ${q === 1 ? '1st' : '3rd'} quarter. ${this.scoreStr()}`);
+      if (this.talk) this.say(`End of ${q === 1 ? '1st' : '3rd'} quarter. ${this.scoreStr()}`);
       return;
     }
     if (q === 2) {
       this.endDrive('End of half');
-      this.say(`Halftime. ${this.scoreStr()}`);
+      if (this.talk) this.say(`Halftime. ${this.scoreStr()}`);
       this.q = 3;
       this.clock = 900;
       this.timeouts = [3, 3];
@@ -540,13 +544,13 @@ export class GameSim {
       const rec = this.rng.chance(0.5) ? 0 : 1;
       this.kicker = rec === 0 ? 1 : 0;
       this.phase = 'kickoff';
-      this.say(`End of regulation, tied ${this.score[0]}-${this.score[1]}. Overtime! ${this.teams[rec].abbrev} wins the toss.`);
+      if (this.talk) this.say(`End of regulation, tied ${this.score[0]}-${this.score[1]}. Overtime! ${this.teams[rec].abbrev} wins the toss.`);
       return;
     }
     if (this.playoff) {
       this.q++;
       this.clock = 900;
-      this.say(`End of overtime period — still tied. Another period.`);
+      if (this.talk) this.say(`End of overtime period — still tied. Another period.`);
       return;
     }
     this.endDrive('End of game');
@@ -558,7 +562,7 @@ export class GameSim {
     if (this.halfRecs.length) this.resolveHalftime();
     this.endDrive('End of game');
     this.box.quarters = this.qScores;
-    this.say(`FINAL: ${this.scoreStr()}${this.ot ? ' (OT)' : ''}`);
+    if (this.talk) this.say(`FINAL: ${this.scoreStr()}${this.ot ? ' (OT)' : ''}`);
   }
 
   scoreStr(): string {
@@ -623,11 +627,11 @@ export class GameSim {
     if (!afterSafety && this.q >= 4 && this.clock <= 180 && lead < 0 && lead >= -16) {
       // onside
       if (this.rng.chance(S.onsideSuccess)) {
-        this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} ONSIDE KICK — recovered by ${kt.abbrev}!`);
+        if (this.talk) this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} ONSIDE KICK — recovered by ${kt.abbrev}!`);
         this.consume(3);
         this.startDrive(kick, 45);
       } else {
-        this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} onside kick recovered by ${this.teams[rec].abbrev}.`);
+        if (this.talk) this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} onside kick recovered by ${this.teams[rec].abbrev}.`);
         this.consume(3);
         this.startDrive(rec, 55);
       }
@@ -635,17 +639,17 @@ export class GameSim {
     }
     if (afterSafety) {
       this.startDrive(rec, clamp(Math.round(this.rng.normal(38, 6)), 25, 55));
-      this.say(`Free kick after safety; ${this.teams[rec].abbrev} starts at ${this.spot()}.`);
+      if (this.talk) this.say(`Free kick after safety; ${this.teams[rec].abbrev} starts at ${this.spot()}.`);
       return;
     }
     if (this.rng.chance(S.kickoffTouchback)) {
       this.startDrive(rec, 30);
-      this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} kicks off — touchback.`);
+      if (this.talk) this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} kicks off — touchback.`);
       return;
     }
     if (this.rng.chance(S.kickoffReturnTd)) {
       const ret = this.first(this.teams[rec], 'WR', 3);
-      this.say(`${this.qLabel()} ${this.clockStr()} · KICKOFF RETURN TOUCHDOWN! ${ret.name} takes it all the way!`);
+      if (this.talk) this.say(`${this.qLabel()} ${this.clockStr()} · KICKOFF RETURN TOUCHDOWN! ${ret.name} takes it all the way!`);
       this.consume(12);
       this.poss = rec;
       this.drive = null;
@@ -656,7 +660,7 @@ export class GameSim {
     const start = clamp(Math.round(this.rng.normal(S.kickoffReturnMean, 7)), 8, 60);
     this.consume(6);
     this.startDrive(rec, start);
-    this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} kicks off, returned to the ${this.spot()}.`);
+    if (this.talk) this.say(`${this.qLabel()} ${this.clockStr()} · ${kt.abbrev} kicks off, returned to the ${this.spot()}.`);
     if (this.clock <= 0) this.endPeriod();
   }
 
@@ -711,7 +715,7 @@ export class GameSim {
         tb.twoConv++;
         this.addScore(side, 2, '2-pt conversion good');
       }
-      this.say(`${t.abbrev} goes for two... ${ok ? 'GOOD!' : 'no good.'}`);
+      if (this.talk) this.say(`${t.abbrev} goes for two... ${ok ? 'GOOD!' : 'no good.'}`);
       if (calls && this.interactive) this.noteCall(side, calls[0], calls[1], ok);
     } else {
       const k = this.first(t, 'K');
@@ -722,8 +726,8 @@ export class GameSim {
         tb.xpm++;
         this.line(k, side).xpm++;
         this.addScore(side, 1, 'XP good');
-        this.say(`${k.name} extra point is good.`);
-      } else this.say(`${k.name} extra point is NO GOOD.`);
+        if (this.talk) this.say(`${k.name} extra point is good.`);
+      } else if (this.talk) this.say(`${k.name} extra point is NO GOOD.`);
     }
     if (this.checkOtOver()) return;
     this.kicker = side;
@@ -812,11 +816,11 @@ export class GameSim {
         if (this.defenseWantsTimeout()) {
           this.timeouts[this.defIdx]--;
           this.clockRunning = false;
-          this.say(`${this.def.abbrev} calls timeout (${this.timeouts[this.defIdx]} left).`);
+          if (this.talk) this.say(`${this.def.abbrev} calls timeout (${this.timeouts[this.defIdx]} left).`);
         } else if (this.offenseWantsTimeout()) {
           this.timeouts[this.poss]--;
           this.clockRunning = false;
-          this.say(`${off.abbrev} calls timeout (${this.timeouts[this.poss]} left).`);
+          if (this.talk) this.say(`${off.abbrev} calls timeout (${this.timeouts[this.poss]} left).`);
         } else if (this.consume(this.runoff())) {
           return this.endPeriod();
         }
@@ -984,7 +988,7 @@ export class GameSim {
   }
 
   private kneel() {
-    this.say(this.prefix() + `${this.first(this.off, 'QB').name} kneels.`);
+    if (this.talk) this.say(this.prefix() + `${this.first(this.off, 'QB').name} kneels.`);
     if (this.drive) this.drive.plays++;
     this.ballOn = Math.max(1, this.ballOn - 1);
     this.down++;
@@ -1129,14 +1133,14 @@ export class GameSim {
       this.toGo += y;
       this.tb().penalties++;
       this.tb().penYds += y;
-      this.say(this.prefix() + `FALSE START on ${this.off.abbrev}, ${y} yards.`);
+      if (this.talk) this.say(this.prefix() + `FALSE START on ${this.off.abbrev}, ${y} yards.`);
     } else {
       const y = Math.min(5, Math.floor((100 - this.ballOn) / 2));
       this.ballOn += y;
       this.toGo -= y;
       this.tb(this.defIdx).penalties++;
       this.tb(this.defIdx).penYds += y;
-      this.say(this.prefix() + `OFFSIDE on ${this.def.abbrev}, ${y} yards.`);
+      if (this.talk) this.say(this.prefix() + `OFFSIDE on ${this.def.abbrev}, ${y} yards.`);
       if (this.toGo <= 0) {
         this.down = 1;
         this.toGo = Math.min(10, 100 - this.ballOn);
@@ -1152,7 +1156,7 @@ export class GameSim {
       tb.penalties++;
       tb.penYds += 10;
       this.undoStats(result);
-      this.say(`   ↳ FLAG: Holding on ${this.off.abbrev}. Play nullified.`);
+      if (this.talk) this.say(`   ↳ FLAG: Holding on ${this.off.abbrev}. Play nullified.`);
       return 'offHold';
     }
     if (pass && (result.kind === 'incomplete' || result.kind === 'sack')) {
@@ -1164,7 +1168,7 @@ export class GameSim {
         this.down = 1;
         this.toGo = Math.min(10, 100 - this.ballOn);
         tb.firstDowns++;
-        this.say(`   ↳ FLAG: Pass interference on ${this.def.abbrev}, ${y} yards. Automatic first down.`);
+        if (this.talk) this.say(`   ↳ FLAG: Pass interference on ${this.def.abbrev}, ${y} yards. Automatic first down.`);
         return 'defAuto';
       }
       if (this.rng.chance((S.defHoldFoul + (result.kind === 'sack' ? 0.01 : 0)) * this.disc(this.def))) {
@@ -1176,7 +1180,7 @@ export class GameSim {
         this.down = 1;
         this.toGo = Math.min(10, 100 - this.ballOn);
         tb.firstDowns++;
-        this.say(`   ↳ FLAG: Defensive holding on ${this.def.abbrev}. 5 yards, automatic first down.`);
+        if (this.talk) this.say(`   ↳ FLAG: Defensive holding on ${this.def.abbrev}. 5 yards, automatic first down.`);
         return 'defAuto';
       }
     }
@@ -1189,7 +1193,7 @@ export class GameSim {
       this.down = 1;
       this.toGo = Math.min(10, 100 - this.ballOn);
       tb.firstDowns++;
-      this.say(`   ↳ FLAG: Roughing the passer on ${this.def.abbrev}. 15 yards added.`);
+      if (this.talk) this.say(`   ↳ FLAG: Roughing the passer on ${this.def.abbrev}. 15 yards added.`);
       return 'defAuto';
     }
     return null;
@@ -1211,7 +1215,7 @@ export class GameSim {
       // safety
       const di = this.defIdx;
       this.addScore(di, 2, 'Safety');
-      this.say(`   SAFETY! ${this.def.abbrev} scores 2.`);
+      if (this.talk) this.say(`   SAFETY! ${this.def.abbrev} scores 2.`);
       this.endDrive('Safety');
       this.kicker = this.poss;
       this.clockRunning = false;
@@ -1228,7 +1232,7 @@ export class GameSim {
       this.down++;
       this.toGo -= yards;
       if (this.down > 4) {
-        this.say(`   Turnover on downs.`);
+        if (this.talk) this.say(`   Turnover on downs.`);
         this.changePossession(100 - this.ballOn, 'Downs');
         return;
       }
@@ -1325,14 +1329,14 @@ export class GameSim {
         tb.turnovers++;
         tb.fumLost++;
         l.fum++;
-        this.say(this.prefix() + `${qb.name} SACKED by ${sacker.name} — FUMBLE! Recovered by ${def.abbrev}!`);
+        if (this.talk) this.say(this.prefix() + `${qb.name} SACKED by ${sacker.name} — FUMBLE! Recovered by ${def.abbrev}!`);
         this.injuryCheck([qb, sacker], [oi, di]);
         if (this.down === 3) tb.thirdAtt++;
         this.changePossession(100 - (this.ballOn - loss), 'Fumble');
         return { kind: 'turnover', yards: -loss, stops: true, undo };
       }
     }
-    this.say(this.prefix() + `${qb.name} sacked by ${sacker.name} for a loss of ${loss}.`);
+    if (this.talk) this.say(this.prefix() + `${qb.name} sacked by ${sacker.name} for a loss of ${loss}.`);
     this.injuryCheck([qb, sacker], [oi, di]);
     return { kind: 'sack', yards: -loss, stops: false, undo };
   }
@@ -1364,7 +1368,7 @@ export class GameSim {
     });
     if (y >= dist) {
       l.rtd++;
-      this.say(this.prefix() + `${qb.name} scrambles ${y} yards — TOUCHDOWN!`);
+      if (this.talk) this.say(this.prefix() + `${qb.name} scrambles ${y} yards — TOUCHDOWN!`);
       if (this.down === 3) {
         tb.thirdAtt++;
         tb.thirdConv++;
@@ -1377,7 +1381,7 @@ export class GameSim {
     }
     const tk = this.pickTackler(def, y);
     this.line(tk, di).tkl++;
-    this.say(this.prefix() + `${qb.name} scrambles for ${y} yard${y === 1 ? '' : 's'}.`);
+    if (this.talk) this.say(this.prefix() + `${qb.name} scrambles for ${y} yard${y === 1 ? '' : 's'}.`);
     this.injuryCheck([qb, tk], [oi, di]);
     return { kind: 'run', yards: y, stops: this.lateWindow() && this.rng.chance(0.4), undo };
   }
@@ -1393,7 +1397,7 @@ export class GameSim {
       l.pa--;
       tb.passAtt--;
     });
-    this.say(this.prefix() + `${qb.name} under pressure, throws it away.`);
+    if (this.talk) this.say(this.prefix() + `${qb.name} under pressure, throws it away.`);
     return { kind: 'incomplete', yards: 0, stops: true, undo, air: 0 };
   }
 
@@ -1404,7 +1408,7 @@ export class GameSim {
     const loss = Math.min(M.groundingYds, Math.floor(this.ballOn / 2));
     tb.penalties++;
     tb.penYds += loss;
-    this.say(this.prefix() + `${qb.name} throws it away from the pocket — FLAG: intentional grounding, ${loss} yards and loss of down.`);
+    if (this.talk) this.say(this.prefix() + `${qb.name} throws it away from the pocket — FLAG: intentional grounding, ${loss} yards and loss of down.`);
     return { kind: 'sack', yards: -loss, stops: true, undo: [] };
   }
 
@@ -1488,7 +1492,7 @@ export class GameSim {
         let ret = Math.max(0, Math.round(this.rng.normal(8, 8)));
         const pick6 = this.rng.chance(0.06);
         if (pick6) ret = spot;
-        this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} intended for ${rcv.name} — INTERCEPTED by ${picker.name}!${pick6 ? ' Returned for a TOUCHDOWN!' : ''}`);
+        if (this.talk) this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} intended for ${rcv.name} — INTERCEPTED by ${picker.name}!${pick6 ? ' Returned for a TOUCHDOWN!' : ''}`);
         if (wasThird) tb.thirdAtt++;
         if (pick6) {
           this.endDrive('Interception');
@@ -1505,7 +1509,7 @@ export class GameSim {
         dl.pd++;
         undo.push(() => dl.pd--);
       }
-      this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name} — incomplete.`);
+      if (this.talk) this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name} — incomplete.`);
       return { kind: 'incomplete', yards: 0, stops: true, undo, air };
     }
 
@@ -1541,7 +1545,7 @@ export class GameSim {
         rl.fum++;
         tb.turnovers++;
         tb.fumLost++;
-        this.say(this.prefix() + `${qb.name} to ${rcv.name} for ${gain} — FUMBLE forced by ${tk.name}, ${def.abbrev} recovers!`);
+        if (this.talk) this.say(this.prefix() + `${qb.name} to ${rcv.name} for ${gain} — FUMBLE forced by ${tk.name}, ${def.abbrev} recovers!`);
         if (wasThird) tb.thirdAtt++;
         this.changePossession(100 - (this.ballOn + gain), 'Fumble');
         return { kind: 'turnover', yards: gain, stops: true, undo };
@@ -1557,14 +1561,14 @@ export class GameSim {
       if (wasFourth) tb.fourthConv++;
       if (this.drive?.rz) tb.rzTd++;
       if (this.drive) this.drive.yards += gain;
-      this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name}, ${gain} yards — TOUCHDOWN!`);
+      if (this.talk) this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name}, ${gain} yards — TOUCHDOWN!`);
       this.injuryCheck([rcv], [oi]);
       this.scoreTd(oi, `${rcv.name} ${gain}-yd pass from ${qb.name}`);
       return { kind: 'td', yards: gain, stops: true, undo };
     }
     const tk = cov && this.rng.chance(0.55) ? cov : this.pickTackler(def, gain);
     this.line(tk, di).tkl++;
-    this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name} for ${gain} yard${gain === 1 ? '' : 's'}.`);
+    if (this.talk) this.say(this.prefix() + `${qb.name} pass ${depth} ${dir} to ${rcv.name} for ${gain} yard${gain === 1 ? '' : 's'}.`);
     this.injuryCheck([rcv, tk], [oi, di]);
     const oob = this.rng.chance(this.tempo(oi) === 'hurry' ? 0.38 : 0.2);
     return { kind: 'complete', yards: gain, stops: oob && this.lateWindow(), undo };
@@ -1771,7 +1775,7 @@ export class GameSim {
       if (wasFourth) tb.fourthConv++;
       if (this.drive?.rz) tb.rzTd++;
       if (this.drive) this.drive.yards += y;
-      this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y} yard${y === 1 ? '' : 's'} — TOUCHDOWN!`);
+      if (this.talk) this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y} yard${y === 1 ? '' : 's'} — TOUCHDOWN!`);
       this.injuryCheck([carrier], [oi]);
       this.scoreTd(oi, `${carrier.name} ${y}-yd run`);
       return { kind: 'td', yards: y, stops: true, undo };
@@ -1786,14 +1790,14 @@ export class GameSim {
         l.fum++;
         tb.turnovers++;
         tb.fumLost++;
-        this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y} — FUMBLES! ${tk.name} forces it, ${def.abbrev} recovers.`);
+        if (this.talk) this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y} — FUMBLES! ${tk.name} forces it, ${def.abbrev} recovers.`);
         this.injuryCheck([carrier, tk], [oi, di]);
         if (wasThird) tb.thirdAtt++;
         this.changePossession(100 - (this.ballOn + y), 'Fumble');
         return { kind: 'turnover', yards: y, stops: true, undo };
       }
     }
-    this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y === 0 ? 'no gain' : `${y} yard${Math.abs(y) === 1 ? '' : 's'}`}${y < 0 ? ' (loss)' : ''}.`);
+    if (this.talk) this.say(this.prefix() + `${carrier.name} runs ${dirTxt} for ${y === 0 ? 'no gain' : `${y} yard${Math.abs(y) === 1 ? '' : 's'}`}${y < 0 ? ' (loss)' : ''}.`);
     this.injuryCheck([carrier, tk], [oi, di]);
     if (stops !== null) return { kind: 'run', yards: y, stops, undo };
     const oob = this.rng.chance(outside ? 0.2 : 0.06);
@@ -2235,7 +2239,7 @@ export class GameSim {
     if (good) {
       tb.fgm++;
       kl.fgm++;
-      this.say(this.prefix() + `${k.name} ${fgDist}-yard field goal is GOOD.`);
+      if (this.talk) this.say(this.prefix() + `${k.name} ${fgDist}-yard field goal is GOOD.`);
       this.addScore(oi, 3, `${k.name} ${fgDist}-yd FG`);
       this.endDrive('Field goal');
       if (this.checkOtOver()) return;
@@ -2249,7 +2253,7 @@ export class GameSim {
       if (this.clock <= 0) this.endPeriod();
       return;
     }
-    this.say(this.prefix() + `${k.name} ${fgDist}-yard field goal is NO GOOD.`);
+    if (this.talk) this.say(this.prefix() + `${k.name} ${fgDist}-yard field goal is NO GOOD.`);
     const newBall = Math.max(20, 100 - (this.ballOn - 7));
     this.changePossession(newBall, 'Missed FG');
     if (this.clock <= 0 && this.phase !== 'over') this.endPeriod();
@@ -2282,7 +2286,7 @@ export class GameSim {
       if (!fair && this.rng.chance(0.012)) ret = 100;
       recvBall = 100 - landing + ret;
       if (recvBall >= 100) {
-        this.say(this.prefix() + `${p.name} punts ${gross} yards — RETURNED FOR A TOUCHDOWN!`);
+        if (this.talk) this.say(this.prefix() + `${p.name} punts ${gross} yards — RETURNED FOR A TOUCHDOWN!`);
         this.endDrive('Punt');
         const di = this.defIdx;
         this.poss = di;
@@ -2292,7 +2296,7 @@ export class GameSim {
       }
       txt = `${p.name} punts ${gross} yards, ${fair ? 'fair catch' : `returned ${ret} yards`} at the ${this.spot(recvBall, this.defIdx)}.`;
     }
-    this.say(this.prefix() + txt);
+    if (this.talk) this.say(this.prefix() + txt);
     this.changePossession(recvBall, 'Punt');
     if (this.clock <= 0 && this.phase !== 'over') this.endPeriod();
   }
@@ -2622,7 +2626,7 @@ export class GameSim {
       rec.success = userWon;
       this.callRec = -1;
     }
-    this.say('   ' + text);
+    if (this.talk) this.say('   ' + text);
   }
 
   private track(oi: 0 | 1, down: number, toGo: number, pass: boolean, r: PlayResult) {
@@ -2835,7 +2839,7 @@ export class GameSim {
     }
     const txt = `${p.name} (${t.abbrev} ${p.pos}) injured — ${desc}${weeks === 0 ? ', out for the game' : weeks >= 17 ? ', likely out for the season' : `, est. ${weeks} wk`}.`;
     this.box.injuries.push(txt);
-    this.say('   ' + txt);
+    if (this.talk) this.say('   ' + txt);
   }
 }
 

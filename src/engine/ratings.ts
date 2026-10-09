@@ -1,5 +1,5 @@
 import { CONFIG } from './config/balance';
-import type { Attr, Player, Pos, Ratings } from './types';
+import { POSITIONS, type Attr, type Player, type Pos, type Ratings } from './types';
 
 // Position overall = weighted average of the attributes that matter at that position.
 export const POS_WEIGHTS: Record<Pos, Partial<Record<Attr, number>>> = {
@@ -20,8 +20,11 @@ export const POS_WEIGHTS: Record<Pos, Partial<Record<Attr, number>>> = {
 
 export const PHYSICAL: Attr[] = ['spd', 'str', 'agi'];
 
-export function keyAttrs(pos: Pos): Attr[] {
-  return Object.keys(POS_WEIGHTS[pos]) as Attr[];
+const KEY_ATTRS = {} as Record<Pos, readonly Attr[]>;
+for (const pos of POSITIONS) KEY_ATTRS[pos] = Object.keys(POS_WEIGHTS[pos]) as Attr[];
+
+export function keyAttrs(pos: Pos): readonly Attr[] {
+  return KEY_ATTRS[pos];
 }
 
 export function posOverall(r: Ratings, pos: Pos): number {

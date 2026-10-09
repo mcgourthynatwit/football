@@ -6,7 +6,7 @@ import { refreshTradeBlocks } from '../ai/tradeBlock';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
-import { activeRosterCount, capSpace, teamPlayers } from '../contracts';
+import { activeRosterCount, capSpace, rosterChanged, teamPlayers } from '../contracts';
 import { adjust, autoResolveEvents, generateEvents } from '../events/events';
 import { generateDraftClass } from '../gen/players';
 import { finishDraft, runDraftUntilUser, setupDraft, draftDone } from '../offseason/draft';
@@ -83,8 +83,10 @@ export function createSim(l: League, g: Game, opts: { interactive: boolean; reco
   });
 }
 
+const STAT_KEYS = Object.keys(emptyLine()) as (keyof StatLine)[];
+
 function addStats(target: StatLine, src: StatLine) {
-  for (const k of Object.keys(src) as (keyof StatLine)[]) target[k] += src[k];
+  for (const k of STAT_KEYS) target[k] += src[k];
 }
 
 export function applyGame(l: League, g: Game, sim: GameSim) {
@@ -103,8 +105,7 @@ export function applyGame(l: League, g: Game, sim: GameSim) {
     if (!g.playoffRound) {
       const st = (p.stats[l.season] ??= { ...emptyLine(), teamId: p.teamId ?? -1 });
       st.teamId = p.teamId ?? st.teamId;
-      const { side: _s, name: _n, pos: _p, ...nums } = line;
-      addStats(st, nums as StatLine);
+      addStats(st, line);
     }
   }
   for (const inj of sim.injuries) {
@@ -527,6 +528,7 @@ function enterFreeAgency(l: League) {
       if (team?.id === l.userTeamId) news(l, `${p.pos} ${p.first} ${p.last} hits free agency.`, 'transaction', 'door');
       p.status = 'fa';
       p.teamId = null;
+      rosterChanged(l);
       p.contract = null;
       p.yearsWithTeam = 0;
       if (team) fixDepth(l, team);
@@ -581,6 +583,7 @@ export function preparePreseason(l: League) {
   // Next year's class so we can scout all season
   const cls = generateDraftClass(rng.fork('class'), l.nextPlayerId, l.season + 1, l.settings.draftStrength ?? 0);
   for (const p of cls) l.players[p.id] = p;
+  rosterChanged(l);
   l.nextPlayerId += cls.length;
   l.draftClassSeason = l.season + 1;
   if (hasUser(l)) setOwnerGoal(l);
@@ -625,6 +628,7 @@ function compactOldPlayers(l: League) {
       if (!hasStats && !p.awards.length) delete l.players[id];
     }
   }
+  rosterChanged(l);
 }
 
 export interface AdvanceResult {

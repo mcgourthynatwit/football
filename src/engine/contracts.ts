@@ -1,5 +1,6 @@
 // Cap math. All money is integer $K.
 import { CONFIG } from './config/balance';
+import { registerCache } from './core/cache';
 import { minSalary } from './ratings';
 import type { Contract, League, Player, Team } from './types';
 
@@ -32,33 +33,46 @@ export function deadMoneyIfReleased(c: Contract | null): number {
   return c.proration * c.yearsLeft;
 }
 
-let rosterSnapshot: { league: League; byTeam: Map<number, Player[]> } | null = null;
+// Active rosters by team, built from one scan of the players (ascending id, the order a scan gives) and dropped
+// whenever a player changes team or status (`rosterChanged`) or the league changes outside the engine
+// (`invalidateCaches`, which every store action and `advance` call). Before this, every lookup scanned every player
+let rosterIndex = new WeakMap<League, Map<number, Player[]>>();
+registerCache('rosters', () => (rosterIndex = new WeakMap()));
 
-/**
- * Run read-only code with `teamPlayers` answered from a per-team index built once, instead of a scan of
- * every player per call. Nothing inside `fn` may move a player between teams or change a status.
- */
-export function withRosterSnapshot<T>(league: League, fn: () => T): T {
-  if (rosterSnapshot) return fn();
-  const byTeam = new Map<number, Player[]>();
-  for (const id in league.players) {
-    const p = league.players[id]!;
-    if (p.teamId !== null && p.status === 'active') (byTeam.get(p.teamId) ?? byTeam.set(p.teamId, []).get(p.teamId)!).push(p);
-  }
-  rosterSnapshot = { league, byTeam };
-  try {
-    return fn();
-  } finally {
-    rosterSnapshot = null;
-  }
+/** Call after changing any player's `teamId` or `status`, or adding or removing players. */
+export function rosterChanged(league: League): void {
+  rosterIndex.delete(league);
 }
 
-export function teamPlayers(league: League, teamId: number): Player[] {
-  if (rosterSnapshot?.league === league) return rosterSnapshot.byTeam.get(teamId)?.slice() ?? []; // a copy: callers sort in place
+let checkRosters = false;
+/** Debug: verify every lookup against a full scan, so a mutation that skipped `rosterChanged` fails loudly. */
+export function setRosterCheck(on: boolean): void {
+  checkRosters = on;
+}
+
+function scanRoster(league: League, teamId: number): Player[] {
   const out: Player[] = [];
   for (const id in league.players) {
     const p = league.players[id]!;
     if (p.teamId === teamId && p.status === 'active') out.push(p);
+  }
+  return out;
+}
+
+export function teamPlayers(league: League, teamId: number): Player[] {
+  let byTeam = rosterIndex.get(league);
+  if (!byTeam) {
+    byTeam = new Map();
+    for (const id in league.players) {
+      const p = league.players[id]!;
+      if (p.teamId !== null && p.status === 'active') (byTeam.get(p.teamId) ?? byTeam.set(p.teamId, []).get(p.teamId)!).push(p);
+    }
+    rosterIndex.set(league, byTeam);
+  }
+  const out = byTeam.get(teamId)?.slice() ?? []; // a copy: callers sort in place
+  if (checkRosters) {
+    const scan = scanRoster(league, teamId);
+    if (scan.length !== out.length || scan.some((p, i) => p !== out[i])) throw new Error(`stale roster index for team ${teamId}: a mutation skipped rosterChanged()`);
   }
   return out;
 }
@@ -99,6 +113,7 @@ export function releasePlayer(league: League, p: Player): number {
   p.contract = null;
   p.yearsWithTeam = 0;
   p.onBlock = false;
+  rosterChanged(league);
   if (team) removeFromDepth(team, p.id);
   return dead;
 }
@@ -112,6 +127,7 @@ export function transferPlayer(league: League, p: Player, toTeam: number): void 
   }
   if (from) removeFromDepth(from, p.id);
   p.teamId = toTeam;
+  rosterChanged(league);
   p.yearsWithTeam = 0;
   p.onBlock = false;
   const to = league.teams[toTeam]!;

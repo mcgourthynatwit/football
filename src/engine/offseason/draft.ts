@@ -2,7 +2,7 @@
 import { CONFIG } from '../config/balance';
 import { perceivedStrength } from '../ai/depth';
 import { hashUniform } from '../core/rng';
-import { makeContract, teamPlayers } from '../contracts';
+import { makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { MEDIA, perceivedOverall } from '../perception';
 import { projectionScore } from '../prospect-report';
 import { rookieSalary } from '../ratings';
@@ -182,6 +182,7 @@ export function makePick(league: League, playerId: number): void {
   const overall = pick.overall ?? d.index + 1;
   p.status = 'active';
   p.teamId = pick.owner;
+  rosterChanged(league);
   p.draft = { season: d.season, round: pick.round, pick: overall, teamId: pick.owner };
   p.contract = makeContract(rookieSalary(overall), 4, league.season, { rookie: true, bonusShare: pick.round <= 2 ? 0.45 : 0.15 });
   p.yearsWithTeam = 0;
@@ -257,5 +258,6 @@ export function finishDraft(league: League) {
     p.status = 'fa';
     p.experience = 0;
   }
+  rosterChanged(league);
   league.draft = null;
 }

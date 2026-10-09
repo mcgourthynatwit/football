@@ -7,7 +7,7 @@ import { clamp, hashNormal, hashUniform } from './core/rng';
 import { facilityAiScoutInfo } from './owner/hooks';
 import { keyAttrs, PHYSICAL, POS_WEIGHTS } from './ratings';
 import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
-import type { Attr, League, Player, Pos, Scout, TraitKey } from './types';
+import { ATTRS, type Attr, type League, type Player, type Pos, type Scout, type TraitKey } from './types';
 
 const P = CONFIG.perception;
 export const MEDIA = -1; // the public consensus "team"
@@ -52,32 +52,79 @@ export interface Estimate {
 }
 
 export function perceivedAttr(league: League, teamId: number, p: Player, attr: Attr, info?: number): Estimate {
-  const inf = info ?? infoLevel(league, teamId, p);
-  let sd = sdFromInfo(inf);
-  const physical = PHYSICAL.includes(attr);
-  if (physical && p.measured) sd = Math.min(sd, P.combineSd);
-  const noise = sd * hashNormal(league.seed, teamId, p.id, attr);
-  const ill = physical && p.measured ? 0 : p.illusion * illusionFactor(league, teamId, p);
-  const bias = teamId === league.userTeamId ? userBiasShift(league, p, attr) : 0;
-  return { mean: clamp(p.ratings[attr] + noise + ill + bias, 1, 99), sd };
+  const sd = attrSd(p, attr, sdFromInfo(info ?? infoLevel(league, teamId, p)));
+  return { mean: attrMean(league, teamId, p, attr, sd, illusionFactor(league, teamId, p)), sd };
 }
 
-// Cache for the current step; callers clear it whenever ratings or rosters change.
-const ovrCache = new Map<string, Estimate>();
+/** An attribute's sd: the information level's, tightened by the combine for measured physical attributes. */
+function attrSd(p: Player, attr: Attr, base: number): number {
+  return PHYSICAL.includes(attr) && p.measured ? Math.min(base, P.combineSd) : base;
+}
+
+/** An attribute's perceived mean, given its sd and the viewer's illusion factor for the player. */
+function attrMean(league: League, teamId: number, p: Player, attr: Attr, sd: number, illF: number): number {
+  const noise = sd * attrNoise(league.seed, teamId, p.id, attr);
+  const ill = PHYSICAL.includes(attr) && p.measured ? 0 : p.illusion * illF;
+  const bias = teamId === league.userTeamId ? userBiasShift(league, p, attr) : 0;
+  return clamp(p.ratings[attr] + noise + ill + bias, 1, 99);
+}
+
+// The stable per-(viewer, player, attribute) noise draw: a pure function of its keys, so it's memoized for good
+// (bounded) instead of re-hashing a joined string on every read. Not a registered cache: no league state goes into
+// it, so nothing can make it stale, and clearing it on every action would throw away the week-to-week reuse.
+const ATTR_INDEX = new Map(ATTRS.map((a, i) => [a, i]));
+const NOISE_MAX_ROWS = 200_000;
+let noiseSeed = '';
+let noiseRows = 0;
+let noise = new Map<number, Map<number, Float64Array>>(); // viewer → player id → noise by attribute index (NaN = not drawn yet)
+
+function attrNoise(seed: string, teamId: number, pid: number, attr: Attr): number {
+  if (seed !== noiseSeed || noiseRows > NOISE_MAX_ROWS) {
+    noise = new Map();
+    noiseSeed = seed;
+    noiseRows = 0;
+  }
+  let byPlayer = noise.get(teamId);
+  if (!byPlayer) noise.set(teamId, (byPlayer = new Map()));
+  let row = byPlayer.get(pid);
+  if (!row) {
+    byPlayer.set(pid, (row = new Float64Array(ATTRS.length).fill(NaN)));
+    noiseRows++;
+  }
+  const i = ATTR_INDEX.get(attr)!;
+  let v = row[i]!;
+  if (Number.isNaN(v)) row[i] = v = hashNormal(seed, teamId, pid, attr);
+  return v;
+}
+
+// Perceived overalls for the current step, per league → viewer → player. An entry is reused only while the inputs
+// the cache isn't invalidated for (position, info level, status, measured) match; callers clear it whenever ratings
+// or rosters change.
+interface OvrEntry {
+  pos: Pos;
+  info: number;
+  status: Player['status'];
+  measured: boolean;
+  est: Estimate;
+}
+let ovrCache = new WeakMap<League, Map<number, Map<number, OvrEntry[]>>>();
 export function clearPerceptionCache() {
-  ovrCache.clear();
+  ovrCache = new WeakMap();
 }
 registerCache('perception', clearPerceptionCache);
 
 export function perceivedOverall(league: League, teamId: number, p: Player, pos: Pos = p.pos): Estimate {
   const info = infoLevel(league, teamId, p);
-  const key = `${league.id}|${teamId}|${p.id}|${pos}|${info}|${p.status}|${p.measured ? 1 : 0}`;
-  const hit = ovrCache.get(key);
-  if (hit) return hit;
-  const res = perceivedOverallUncached(league, teamId, p, pos, info);
-  if (ovrCache.size > 400_000) ovrCache.clear();
-  ovrCache.set(key, res);
-  return res;
+  let byViewer = ovrCache.get(league);
+  if (!byViewer) ovrCache.set(league, (byViewer = new Map()));
+  let byPlayer = byViewer.get(teamId);
+  if (!byPlayer) byViewer.set(teamId, (byPlayer = new Map()));
+  let entries = byPlayer.get(p.id);
+  if (!entries) byPlayer.set(p.id, (entries = []));
+  for (const e of entries) if (e.pos === pos && e.info === info && e.status === p.status && e.measured === p.measured) return e.est;
+  const est = perceivedOverallUncached(league, teamId, p, pos, info);
+  entries.push({ pos, info, status: p.status, measured: p.measured, est });
+  return est;
 }
 
 function perceivedOverallUncached(league: League, teamId: number, p: Player, pos: Pos, info: number): Estimate {
@@ -86,16 +133,17 @@ function perceivedOverallUncached(league: League, teamId: number, p: Player, pos
 
 /** Perceived overall at `pos` if the player's ratings shifted by `delta` (a known change, like a position move). */
 export function perceivedOverallWith(league: League, teamId: number, p: Player, pos: Pos, delta: Partial<Record<Attr, number>>, info?: number): Estimate {
-  const inf = info ?? infoLevel(league, teamId, p);
+  const base = sdFromInfo(info ?? infoLevel(league, teamId, p));
+  const illF = illusionFactor(league, teamId, p);
   const w = POS_WEIGHTS[pos];
   let s = 0;
   let t = 0;
   let sdAcc = 0;
   for (const k in w) {
     const wt = w[k as Attr] ?? 0;
-    const e = perceivedAttr(league, teamId, p, k as Attr, inf);
-    s += clamp(e.mean + (delta[k as Attr] ?? 0), 1, 99) * wt;
-    sdAcc += e.sd * wt;
+    const sd = attrSd(p, k as Attr, base);
+    s += clamp(attrMean(league, teamId, p, k as Attr, sd, illF) + (delta[k as Attr] ?? 0), 1, 99) * wt;
+    sdAcc += sd * wt;
     t += wt;
   }
   // Errors are partly independent across attributes, so the overall is tighter than each attribute.
@@ -167,7 +215,7 @@ export function range80(e: Estimate): [number, number] {
   return [Math.round(clamp(e.mean - 1.28 * e.sd, 1, 99)), Math.round(clamp(e.mean + 1.28 * e.sd, 1, 99))];
 }
 
-export function displayAttrs(p: Player): Attr[] {
+export function displayAttrs(p: Player): readonly Attr[] {
   return keyAttrs(p.pos);
 }
 

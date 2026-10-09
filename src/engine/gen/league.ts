@@ -2,7 +2,7 @@ import { aiPlan, autoDepth, defaultPlan, emptyDepth, fixDepth } from '../ai/dept
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
-import { capHit, makeContract, payroll, teamPlayers } from '../contracts';
+import { capHit, makeContract, payroll, rosterChanged, teamPlayers } from '../contracts';
 import { marketValue, posOverall, rookieSalary } from '../ratings';
 import { NO_USER, POSITIONS, type League, type Player, type Pos, type Team } from '../types';
 import { createPlayer } from './players';
@@ -149,6 +149,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
         league.players[p.id] = p;
       }
     }
+    rosterChanged(league);
     // Keep everyone under the cap.
     const target = league.cap * trng.float(tune.capFill[0], tune.capFill[1]);
     const pay = payroll(league, team.id);
@@ -173,6 +174,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     const p = createPlayer(frng, league.nextPlayerId++, pos, frng.normal(G.faPoolMean + tune.talentShift, G.faPoolSd), age, { status: 'fa' });
     league.players[p.id] = p;
   }
+  rosterChanged(league);
   preparePreseason(league);
   if (prior) playPriorSeason(league);
   invalidateCaches();

@@ -22,8 +22,8 @@ function toSim(league: League, p: Player, rng: Rng, playoff: boolean, schemes: S
   if (playoff) form += (p.traits.clutch - 50) * CONFIG.sim.clutchPlayoffScale;
   if (league.career) form += careerForm(league, p);
   if (league.staff) form += fitRatingBonus(league, fitInScheme(p, schemeOn(schemes, p.pos)), p.pos);
-  const r = {} as Ratings;
-  for (const a of ATTRS) r[a] = clamp(p.ratings[a] + form, 1, 110);
+  const r: Ratings = { ...p.ratings };
+  for (const a of ATTRS) r[a] = clamp(r[a] + form, 1, 110);
   return { id: p.id, name: `${p.first[0]}. ${p.last}`, pos: p.pos, r, t: p.traits };
 }
 
@@ -50,7 +50,9 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
     if (g[pos].length >= NEED[pos]) continue;
     const extras = roster
       .filter((p) => !used.has(p.id) && p.pos !== pos)
-      .sort((a, b) => posOverall(b.ratings, pos) - posOverall(a.ratings, pos));
+      .map((p) => ({ p, ovr: posOverall(p.ratings, pos) }))
+      .sort((a, b) => b.ovr - a.ovr)
+      .map((x) => x.p);
     for (const p of extras) {
       if (g[pos].length >= NEED[pos]) break;
       const sp = toSim(league, p, rng, opts.playoff, schemes);

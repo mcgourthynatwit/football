@@ -1,4 +1,5 @@
 import { CONFIG } from '../config/balance';
+import { rosterChanged } from '../contracts';
 import { clamp, sigmoid, type Rng } from '../core/rng';
 import { keyAttrs, PHYSICAL, posOverall } from '../ratings';
 import { competeDev, peakAgeOf, retireAgeOf } from '../makeup';
@@ -73,6 +74,7 @@ export function retire(league: League, p: Player) {
   }
   p.status = 'retired';
   p.teamId = null;
+  rosterChanged(league);
   p.contract = null;
   p.injury = null;
   p.retiredSeason = league.season;

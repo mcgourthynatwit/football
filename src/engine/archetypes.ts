@@ -116,6 +116,9 @@ export function applyArchetypeTilt(r: Ratings, a: Archetype): void {
   for (const k in a.tilt) r[k as Attr] += (a.tilt[k as Attr] ?? 0) * CONFIG.archetypes.tilt;
 }
 
+// Each archetype's tilt as [attribute, direction] pairs in declaration order, for the classifier's hot loop.
+const TILTS = new Map<Archetype, [Attr, number][]>(Object.values(ARCHETYPES).flatMap((as) => as.map((a) => [a, Object.entries(a.tilt) as [Attr, number][]] as const)));
+
 /** The archetype a rating profile reads as: the best-matching tilt, or well-rounded if none stands out. */
 export function classifyArchetype(pos: Pos, value: (a: Attr) => number): Archetype {
   const keys = keyAttrs(pos);
@@ -127,9 +130,8 @@ export function classifyArchetype(pos: Pos, value: (a: Attr) => number): Archety
   for (const a of ARCHETYPES[pos]) {
     let s = 0;
     let norm = 0;
-    for (const k in a.tilt) {
-      const t = a.tilt[k as Attr] ?? 0;
-      s += t * (value(k as Attr) - mean);
+    for (const [k, t] of TILTS.get(a)!) {
+      s += t * (value(k) - mean);
       norm += Math.abs(t);
     }
     if (norm > 0 && s / norm > bestScore) {

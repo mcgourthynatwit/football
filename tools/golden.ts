@@ -6,10 +6,12 @@
 //   npx tsx tools/golden.ts            check against test/golden.json
 //   npx tsx tools/golden.ts --write    re-baseline (only in a phase that allows behavior changes)
 //   npx tsx tools/golden.ts --years 3  longer runs (written to / checked against test/golden-<years>y.json)
+//   npx tsx tools/golden.ts --check-rosters   also verify every roster lookup against a full scan
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyActivity, ACTIVITIES } from '../src/engine/career/activities';
+import { setRosterCheck } from '../src/engine/contracts';
 import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie } from '../src/engine/career/career';
 import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
@@ -207,6 +209,7 @@ export function firstDiff(name: string, got: Checkpoint[], want: Checkpoint[] | 
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  if (args.includes('--check-rosters')) setRosterCheck(true); // verify the roster index against full scans (slow)
   const years = Number(args[args.indexOf('--years') + 1]) || 1;
   const results: Record<string, Checkpoint[]> = {};
   for (const spec of RUNS) {

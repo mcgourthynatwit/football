@@ -10,7 +10,7 @@ import { computeStandings, pct } from './season/standings';
 import { hcMorale, playerFit, schemeFor, staffName, staffOf } from './staff/staff';
 import type { League, Player } from './types';
 import { facilitiesMorale } from './owner/hooks';
-import { competeMult, egoMult, leaderLift, loyaltyMult } from './makeup';
+import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLeaders } from './makeup';
 
 const M = CONFIG.morale;
 
@@ -50,6 +50,16 @@ export function moodLabel(m: number): { label: string; tone: MoodReport['tone'] 
   if (m >= M.thresholds.uneasy) return { label: 'Uneasy', tone: 'warn' };
   return { label: 'Unhappy', tone: 'bad' };
 }
+
+/** Per-team inputs shared by every player on the team, computed once per pass over the league (advanceMorale). */
+interface TeamMemo {
+  win: Map<number, { pct: number; games: number }>;
+  leaders: Map<number, TeamLeaders>;
+}
+const newMemo = (): TeamMemo => ({ win: new Map(), leaders: new Map() });
+
+const memoWin = (l: League, teamId: number, m?: TeamMemo) => (m ? (m.win.get(teamId) ?? m.win.set(teamId, teamWinRate(l, teamId)).get(teamId)!) : teamWinRate(l, teamId));
+const memoLeaders = (l: League, teamId: number, m?: TeamMemo) => (m ? (m.leaders.get(teamId) ?? m.leaders.set(teamId, teamLeaders(l, teamId)).get(teamId)!) : undefined);
 
 /** Blend of this season's record with a few games' worth of last season's. */
 function teamWinRate(l: League, teamId: number): { pct: number; games: number } {
@@ -152,8 +162,8 @@ function contractDriver(l: League, p: Player): MoodDriver | null {
   return null;
 }
 
-function winningDriver(l: League, p: Player): MoodDriver | null {
-  const { pct: wp, games } = teamWinRate(l, p.teamId!);
+function winningDriver(l: League, p: Player, memo?: TeamMemo): MoodDriver | null {
+  const { pct: wp, games } = memoWin(l, p.teamId!, memo);
   const vet = p.age >= M.winning.vetAge ? M.winning.vetMult : 1;
   const delta = (wp - 0.5) * M.winning.scale * 3 * p.prefs.winning * vet;
   if (Math.abs(delta) < 1) return null;
@@ -252,8 +262,8 @@ function injuryDriver(p: Player): MoodDriver | null {
   };
 }
 
-function leadersDriver(l: League, p: Player): MoodDriver | null {
-  const { leader, delta } = leaderLift(l, p);
+function leadersDriver(l: League, p: Player, memo?: TeamMemo): MoodDriver | null {
+  const { leader, delta } = leaderLift(l, p, memoLeaders(l, p.teamId!, memo));
   if (!leader || delta < 1) return null;
   return { key: 'leaders', label: 'Team leaders', delta, why: `${leader.first} ${leader.last} sets the tone in the locker room.` };
 }
@@ -268,20 +278,20 @@ function withMakeup(p: Player, d: MoodDriver | null): MoodDriver | null {
   return m === 1 ? d : { ...d, delta: d.delta * m };
 }
 
-function structuralDrivers(l: League, p: Player): MoodDriver[] {
+function structuralDrivers(l: League, p: Player, memo?: TeamMemo): MoodDriver[] {
   if (p.teamId === null || p.status !== 'active') return [];
   return [
     roleDriver(l, p),
     moneyDriver(l, p),
     contractDriver(l, p),
-    winningDriver(l, p),
+    winningDriver(l, p, memo),
     chemistryDriver(l, p),
     coachDriver(l, p),
     schemeDriver(l, p),
     facilitiesDriver(l, p),
     tenureDriver(p),
     injuryDriver(p),
-    leadersDriver(l, p),
+    leadersDriver(l, p, memo),
   ]
     .map((d) => withMakeup(p, d))
     .filter((d): d is MoodDriver => d !== null);
@@ -375,11 +385,12 @@ export function rememberMorale(l: League, p: Player, delta: number, why: string)
 
 /** Weekly: morale drifts toward its drivers' target plus fading memories of recent events. */
 export function advanceMorale(l: League) {
+  const memo = newMemo();
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'active' || p.teamId === null) continue;
     const memory = p.moodMemory ?? 0;
-    const goal = clamp(moraleTarget(l, p) + memory, 0, 100);
+    const goal = clamp(moraleTarget(l, p, structuralDrivers(l, p, memo)) + memory, 0, 100);
     p.morale = clamp(p.morale + (goal - p.morale) * M.driftPerWeek, 0, 100);
     if (memory !== 0) p.moodMemory = Math.abs(memory) < 0.5 ? undefined : memory * (1 - M.driftPerWeek);
   }
@@ -387,10 +398,11 @@ export function advanceMorale(l: League) {
 
 /** New league: start everyone at the mood their situation implies. */
 export function settleMorale(l: League) {
+  const memo = newMemo();
   for (const id in l.players) {
     const p = l.players[id]!;
     if (p.status !== 'active' || p.teamId === null) continue;
-    p.morale = moraleTarget(l, p);
+    p.morale = moraleTarget(l, p, structuralDrivers(l, p, memo));
     p.moodMemory = undefined;
   }
 }

@@ -4,7 +4,7 @@
 // shopping a veteran to a contender for picks), not because either side is handed free value.
 import { CONFIG } from '../config/balance';
 import type { Rng } from '../core/rng';
-import { capSpace, deadMoneyIfReleased, onIr, releasePlayer, teamPlayers, withRosterSnapshot } from '../contracts';
+import { capSpace, deadMoneyIfReleased, onIr, releasePlayer, teamPlayers } from '../contracts';
 import { askingAav, signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { minSalary } from '../ratings';
@@ -44,7 +44,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
   for (let i = 0; i < M.tradeAttempts && out.length < M.maxTradesPerStep; i++) {
     const buyer = rng.pick(teams);
     if (dealt.has(buyer.id) || !rng.chance(M.tradeChance)) continue;
-    const deal = withRosterSnapshot(l, () => {
+    const deal = (() => {
       const bar = weakestFor(buyer.id);
       const targets = block
         .filter((p): p is Player & { teamId: number } => !!p.onBlock && isAi(l, p.teamId) && p.teamId !== buyer.id && !dealt.has(p.teamId) && !moved.has(p.id) && !outLong(p))
@@ -70,7 +70,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
       const ask = whatWouldItTake(l, seller, buyer.id, [want], offered, { exclude: (a) => a.kind === 'player' && keep.has(a.id), maxAssets: M.maxPackage });
       if (!ask.assets?.length || !evaluateTrade(l, buyer.id, seller, [want], ask.assets).accept) return null;
       return { seller, want, assets: ask.assets };
-    });
+    })();
     if (!deal) continue;
     const { seller, want, assets } = deal;
     executeTrade(l, seller, buyer.id, [want], assets);

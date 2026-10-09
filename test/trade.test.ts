@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
-import { capHit, capSpace, releasePlayer, teamPlayers } from '../src/engine/contracts';
+import { capHit, capSpace, releasePlayer, rosterChanged, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { perceivedOverall } from '../src/engine/perception';
@@ -145,6 +145,7 @@ describe('in-season roster limit', () => {
     ] as const) {
       for (const p of nonQb(team).slice(0, Math.max(0, teamPlayers(lg, team).length - n))) releasePlayer(lg, p);
       for (const p of nonQb(DONOR).slice(0, Math.max(0, n - teamPlayers(lg, team).length))) p.teamId = team;
+      rosterChanged(lg);
     }
   }
   const rosterBlocked = (e: { blockedBy: string | null; reason: string }) => e.blockedBy === 'rule' && /roster limit/.test(e.reason);

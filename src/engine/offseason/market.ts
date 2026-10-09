@@ -2,7 +2,7 @@
 import { resignLean } from '../makeup';
 import { CONFIG } from '../config/balance';
 import { clamp, hashUniform, type Rng } from '../core/rng';
-import { capHit, capSpace, makeContract, teamPlayers } from '../contracts';
+import { capHit, capSpace, makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { MEDIA, perceivedOverall, perceivedPotential } from '../perception';
 import { marketValue, minSalary, posOverall } from '../ratings';
 import type { FaOffer, League, Player, Pos, Team } from '../types';
@@ -45,6 +45,7 @@ export function teamWinPct(league: League, teamId: number): number {
 export function signPlayer(league: League, p: Player, teamId: number, aav: number, years: number, opts: { tag?: boolean } = {}) {
   p.teamId = teamId;
   p.status = 'active';
+  rosterChanged(league);
   p.contract = makeContract(aav, years, league.season, { bonusShare: opts.tag ? 0 : undefined });
   if (opts.tag) p.contract.tagged = true;
   const team = league.teams[teamId]!;
@@ -218,6 +219,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
     t.deadCap += p.contract ? p.contract.proration * p.contract.yearsLeft : 0;
     p.teamId = null;
     p.status = 'fa';
+    rosterChanged(league);
     p.contract = null;
     p.yearsWithTeam = 0;
     cut.push(p);
@@ -253,6 +255,7 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
     team.deadCap += p.contract!.proration * p.contract!.yearsLeft;
     p.teamId = null;
     p.status = 'fa';
+    rosterChanged(league);
     p.contract = null;
     p.yearsWithTeam = 0;
     cut.push(p);

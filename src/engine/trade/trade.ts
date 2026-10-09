@@ -2,7 +2,7 @@
 // knows little about (lower confidence bound), and demands to win the deal by a margin.
 import { CONFIG } from '../config/balance';
 import { registerCache } from '../core/cache';
-import { capHit, capSpace, deadMoneyIfReleased, onIr, teamPlayers, transferPlayer, withRosterSnapshot } from '../contracts';
+import { capHit, capSpace, deadMoneyIfReleased, onIr, teamPlayers, transferPlayer } from '../contracts';
 import { perceivedOverall, perceivedPotential } from '../perception';
 import { computeStandings, pct } from '../season/standings';
 import { marketValue } from '../ratings';
@@ -387,23 +387,21 @@ registerCache('trade-best-value', () => bestValueCache.clear());
 
 /**
  * Every active player on `teamId` → the highest trade value any other team puts on him (absent when nobody sees
- * positive value). Built once per roster under a roster snapshot and cached until the league next changes.
+ * positive value). Built once per roster and cached until the league next changes.
  */
 export function rosterBestTradeValues(league: League, teamId: number): Map<number, BestTradeValue> {
   const key = `${league.id}:${teamId}`;
   const hit = bestValueCache.get(key);
   if (hit) return hit;
   const out = new Map<number, BestTradeValue>();
-  withRosterSnapshot(league, () => {
-    for (const p of teamPlayers(league, teamId)) {
-      const asset: Asset = { kind: 'player', id: p.id };
-      for (const t of league.teams) {
-        if (t.id === teamId) continue;
-        const value = incomingValue(league, t.id, asset);
-        if (value > 0 && value > (out.get(p.id)?.value ?? 0)) out.set(p.id, { teamId: t.id, value });
-      }
+  for (const p of teamPlayers(league, teamId)) {
+    const asset: Asset = { kind: 'player', id: p.id };
+    for (const t of league.teams) {
+      if (t.id === teamId) continue;
+      const value = incomingValue(league, t.id, asset);
+      if (value > 0 && value > (out.get(p.id)?.value ?? 0)) out.set(p.id, { teamId: t.id, value });
     }
-  });
+  }
   bestValueCache.set(key, out);
   return out;
 }
