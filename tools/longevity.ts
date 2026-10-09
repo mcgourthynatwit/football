@@ -3,12 +3,12 @@ import '../src/sports';
 import { starters } from '../src/engine/ai/depth';
 import { payroll, teamPlayers } from '../src/engine/contracts';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
-import { FACILITY_IDS, facilityLevel } from '../src/engine/owner/hooks';
 import { posOverall } from '../src/engine/ratings';
 import { advance } from '../src/engine/season/flow';
 import type { League } from '../src/engine/types';
 import { POSITIONS } from '../src/sports/football/keys';
 import { football } from '../src/sports/football';
+import { FACILITY_IDS, facilityLevel } from '../src/engine/club/facilities';
 
 const args = process.argv.slice(2);
 const n = Number(args[args.indexOf('--seasons') + 1] || 10);

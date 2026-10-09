@@ -4,10 +4,10 @@
 import { CONFIG } from './config/balance';
 import { registerCache } from './core/cache';
 import { clamp, hashNormal, hashUniform } from './core/rng';
-import { facilityAiScoutInfo } from './owner/hooks';
 import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
 import { sportOf, type Sport } from './sport';
 import type { Attr, League, Player, Pos, Scout, TraitKey } from './types';
+import { facilityAiScoutInfo } from './club/facilities';
 
 const P = CONFIG.perception;
 const [LO, HI] = P.readRange;

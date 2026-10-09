@@ -9,7 +9,7 @@ import { applyAutoScout, autoScoutSettings, pickInRange, setAutoScout, userPickW
 import { advance } from './season/flow';
 import { computeStandings, pct } from './season/standings';
 import type { League } from './types';
-import { facilityScoutPoints } from './owner/hooks';
+import { facilityScoutPoints } from './club/facilities';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league

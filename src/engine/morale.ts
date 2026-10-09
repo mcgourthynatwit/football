@@ -9,10 +9,10 @@ import { askingAav } from './offseason/market';
 import { computeStandings, pct } from './season/standings';
 import { hcMorale, playerFit, schemeFor, staffName, staffOf } from './staff/staff';
 import type { League, Player } from './types';
-import { facilitiesMorale } from './owner/hooks';
 import { competeMult, egoMult, leaderLift, loyaltyMult, teamLeaders, type TeamLeaders } from './makeup';
 import { fmtM } from './format';
 import { sportOf } from './sport';
+import { facilitiesMorale } from './club/facilities';
 
 const M = CONFIG.morale;
 

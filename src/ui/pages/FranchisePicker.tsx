@@ -21,6 +21,7 @@ import { staffRankings } from '../../engine/staff/staff';
 import { CoachRankings, SchemeFitCard, StaffTable } from './Staff';
 import { money, ovrEstAs, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEstAs, teamName } from '../view';
 import { POSITIONS } from '../../sports/football/keys';
+import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 
@@ -242,7 +243,7 @@ function TeamPreview({
               [owner ? 'Fans expect' : "Owner's goal", goal.text],
               ...(biz
                 ? ([
-                    ['Market size', `${biz.market >= 1.1 ? 'Big' : biz.market <= 0.9 ? 'Small' : 'Mid-size'} (×${biz.market.toFixed(2)})`],
+                    ['Market size', `${MARKET_TIER_LABEL[marketTier(biz.market)]} (×${biz.market.toFixed(2)})`],
                     ['Stadium', `${biz.stadium.capacity.toLocaleString()} seats · ${biz.stadium.suites} suites · condition ${biz.stadium.condition}`],
                     ['Franchise value', money(franchiseValue(l, biz))],
                   ] as [ReactNode, ReactNode][])

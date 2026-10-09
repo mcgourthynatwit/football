@@ -18,7 +18,7 @@ import { CompareCheck, CompareHeader } from '../components/Compare';
 import { Badge, Button, Card, cx, Empty, IconButton, PageHeader, Segmented, Select, SortTh, Switch, useSort } from '../components/ui';
 import { archetypeEst, consensusTier, money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
 import { ScoutStaff } from '../components/ScoutStaff';
-import { facilityScoutPoints } from '../../engine/owner/hooks';
+import { facilityScoutPoints } from '../../engine/club/facilities';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
 type BoardCol = 'cons' | 'tier' | 'pos' | 'arch' | 'name' | 'college' | 'age' | 'size' | 'ht' | 'wt' | DrillKey | 'ath' | 'ovr' | 'pot' | 'scouted' | 'range';

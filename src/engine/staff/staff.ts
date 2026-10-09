@@ -4,13 +4,13 @@
 import { archetypeOf } from '../archetypes';
 import { CONFIG } from '../config/balance';
 import { clamp, hashNormal } from '../core/rng';
-import { facilityDevEdge, facilityFaAppeal } from '../owner/hooks';
 import { scoutPayroll } from '../scouts';
 import { letterGrade } from '../ratings';
 import type { League, Player, Pos, Side, Staffer, StaffRole } from '../types';
 import { coachArchetype, roleGroup, schemeById, schemeFit, type ArchEffects, type Fit, type Scheme, type StaffSpec } from './model';
 import { addNews } from '../news';
 import { sportOf, type Sport } from '../sport';
+import { facilityDevEdge, facilityFaAppeal } from '../club/facilities';
 
 const S = CONFIG.staff;
 const READ = CONFIG.perception.readRange;

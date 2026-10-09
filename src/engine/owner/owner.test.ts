@@ -6,7 +6,6 @@ import { testLeague } from '../../../test/fixtures';
 import { advance, stayOnJob } from '../season/flow';
 import { devCoaching, faAppeal } from '../staff/staff';
 import type { League } from '../types';
-import { applyFacilityMedical, facilityBaseline, facilityGrowth, facilityLevel, marketOf } from './hooks';
 import { progressPlayer } from '../offseason/progression';
 import { posOverall } from '../ratings';
 import { Rng } from '../core/rng';
@@ -30,6 +29,8 @@ import {
   upgradeOwnerSave,
 } from './owner';
 import { football } from '../../sports/football';
+import { applyFacilityMedical, facilityBaseline, facilityGrowth, facilityLevel } from '../club/facilities';
+import { marketOf } from '../club/market';
 
 const O = CONFIG.ownerMode;
 
@@ -57,8 +58,8 @@ describe('owner mode', () => {
     const o = ownerOf(l)!;
     expect(l.mode).toBe('owner');
     expect(o.teamId).toBe(l.userTeamId);
-    expect(o.market).toBeGreaterThanOrEqual(O.marketRange[0]);
-    expect(o.market).toBeLessThanOrEqual(O.marketRange[1]);
+    expect(o.market).toBeGreaterThanOrEqual(CONFIG.clubMarket.range[0]);
+    expect(o.market).toBeLessThanOrEqual(CONFIG.clubMarket.range[1]);
     expect(o.stadium.capacity).toBeGreaterThanOrEqual(O.stadium.capacity[0]);
     expect(o.sponsors.map((s) => s.kind).sort()).toEqual(['naming', 'patch', 'pouring']);
     expect(o.prices.ticket).toBe(refTicket(l, o.market));

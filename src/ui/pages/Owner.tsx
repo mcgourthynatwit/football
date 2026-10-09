@@ -3,6 +3,8 @@
 import { Minus, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CONFIG } from '../../engine/config/balance';
+import { FACILITY_IDS } from '../../engine/club/facilities';
+import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
 import {
   acceptSponsor,
   borrow,
@@ -11,7 +13,6 @@ import {
   COST_LABELS,
   creditLimit,
   FACILITIES,
-  FACILITY_IDS,
   facilityBlocked,
   facilityUpgradeCost,
   facilityUpkeep,
@@ -120,7 +121,7 @@ export function OwnerFinances() {
         />
         <Stat label="Debt" value={money(o.debt)} sub={`${Math.round(O.debtRate * 100)}% a year · ${money(Math.max(0, room))} more available`} />
         <Stat label={`Profit, ${l.season} so far`} value={money(ytd)} tone={ytd >= 0 ? 'good' : 'bad'} sub={last ? `${last.season}: ${money(last.profit)}` : undefined} />
-        <Stat label="Franchise value" value={money(value)} sub={last ? `${last.season} close: ${money(last.value)}` : `Market ×${o.market.toFixed(2)}`} />
+        <Stat label="Franchise value" value={money(value)} sub={last ? `${last.season} close: ${money(last.value)}` : `${MARKET_TIER_LABEL[marketTier(o.market)]} ×${o.market.toFixed(2)}`} />
         <Card>
           <div className="text-xs text-faint">The bank</div>
           <div className="mt-2 flex flex-wrap gap-2">

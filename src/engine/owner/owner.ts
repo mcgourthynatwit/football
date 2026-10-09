@@ -8,11 +8,13 @@ import { payroll } from '../contracts';
 import { computeStandings } from '../season/standings';
 import { staffPayroll } from '../staff/staff';
 import type { BudgetKey, CostLine, FacilityId, FoodSupplier, Game, League, MerchSupplier, OwnerState, PriceLevel, ProjectId, RevLine, Sponsor, Staffing } from '../types';
-import { budgetLevel, FACILITY_IDS, facilityBaseline, marketOf, ownerOf } from './hooks';
+import { budgetLevel, ownerOf } from './hooks';
 import { addNews } from '../news';
 import { fmtMoney } from '../format';
+import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
+import { marketOf, marketT } from '../club/market';
 
-export { budgetLevel, FACILITY_IDS, facilityLevel, isOwnerMode, marketOf, ownerOf } from './hooks';
+export { budgetLevel, isOwnerMode, ownerOf } from './hooks';
 
 const O = CONFIG.ownerMode;
 const L = CONFIG.league;
@@ -25,7 +27,6 @@ export const inflation = (l: League) => l.cap / L.cap;
 const k = (l: League, x: number) => Math.round(x * inflation(l));
 
 const lerp = ([a, b]: readonly [number, number], t: number) => a + (b - a) * clamp(t, 0, 1);
-const marketT = (m: number) => (m - O.marketRange[0]) / (O.marketRange[1] - O.marketRange[0]);
 
 // ---------- ledger ----------
 
@@ -401,6 +402,12 @@ export function baselineRevenue(l: League, o: OwnerState): number {
   const fans = o.stadium.capacity;
   const gate = (fans * refTicket(l, o.market)) / 1000 + (fans * G.perCap * inflation(l)) / 1000 + (fans * G.carsPerFan * refParking(l, o.market)) / 1000;
   return Math.round(mediaIncome(l) + suiteIncome(l, o) + sponsorIncome(l, o) + gate * O.stadium.projectedHomeGames + O.merch.base * inflation(l) * o.market * L.regularWeeks);
+}
+
+/** Any club's revenue for a league year: the user's books when he owns it, otherwise the takeover baseline (§16.10). */
+export function clubRevenue(l: League, teamId: number): number {
+  const o = ownerOf(l);
+  return o && o.teamId === teamId ? trailingRevenue(l, o) : baselineRevenue(l, newOwner(l, teamId));
 }
 
 export function trailingRevenue(l: League, o: OwnerState): number {

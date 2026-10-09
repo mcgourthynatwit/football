@@ -17,7 +17,6 @@ import { moveUserCoach } from '../staff/user-coach';
 import { devCoaching } from '../staff/staff';
 import { advanceMorale } from '../morale';
 import { generateOwnerEvents } from '../owner/events';
-import { applyFacilityMedical, facilityGrowth, facilityScoutPoints } from '../owner/hooks';
 import { applyScoutYear, applyStaffClubScouts } from '../scouts';
 import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, isOwnerMode, openOwnerProjects, openOwnerYear } from '../owner/owner';
 import { clearPerceptionCache, MEDIA, perceivedOverall } from '../perception';
@@ -27,6 +26,7 @@ import { applyAutoScout, applyRecordScoutReads, autoScoutSettings } from '../sco
 import { NO_USER, type Game, type League, type Player, type SeasonHistory, type StatLine } from '../types';
 import { computeStandings, pct, rankTeams, recordStr } from './standings';
 import { addNews } from '../news';
+import { applyFacilityMedical, facilityGrowth, facilityScoutPoints } from '../club/facilities';
 
 const L = CONFIG.league;
 const OFF = CONFIG.offseason;

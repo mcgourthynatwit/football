@@ -670,6 +670,13 @@ export const CONFIG = {
   },
 
   // Club facilities (every club; owner mode builds them). Levels 0–5; effects are indexed by level, and level 2 is the league average (no effect).
+  // Club market size (PLAN §16.10): a stable per-franchise multiplier on local revenue, bucketed into tiers.
+  clubMarket: {
+    sd: 0.12, // sd of the multiplier (stable hash of seed and team)
+    range: [0.78, 1.3] as const, // clamp on the multiplier
+    tiers: { small: 0.95, large: 1.08 }, // below small: a small market; at or above large: a large one (about 30/40/30 of clubs)
+  },
+
   facilities: {
     maxLevel: 5,
     neutral: 2, // the level a typical club sits at
@@ -708,8 +715,6 @@ export const CONFIG = {
     overdraftRate: 0.18, // annual interest on a negative operating balance
     borrowStep: 25_000, // $K per borrow / repay click
     mediaShare: 0.5, // league media money per team per league year, as a share of the cap
-    marketSd: 0.12, // sd of the franchise's market-size multiplier (stable hash of the team)
-    marketRange: [0.78, 1.3] as const, // clamp on the market multiplier
     playoffPayout: 3_500, // $K the league pays per playoff game played
     salaryFloor: 0.85, // share of the cap that must reach players each league year; any shortfall is paid to them at season's end
     eventMemory: 5, // recent random owner events that can't come up again yet
