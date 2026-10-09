@@ -10,23 +10,24 @@ import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
 import { ATTRS, type Attr, type League, type Player, type Pos, type Scout, type TraitKey } from './types';
 
 const P = CONFIG.perception;
+const [LO, HI] = P.readRange;
 export const MEDIA = -1; // the public consensus "team"
 
 export function infoLevel(league: League, teamId: number, p: Player): number {
   if (p.status === 'prospect') {
     let info = P.prospectBase;
     if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0);
-    else if (teamId === MEDIA) info += 16;
+    else if (teamId === MEDIA) info += P.mediaProspectInfo;
     else info += aiScoutInfo(league, teamId, p);
-    return clamp(info, 0, 92);
+    return clamp(info, 0, P.prospectMaxInfo);
   }
   if (p.teamId === teamId && p.teamId !== null) {
-    const base = P.ownBase + P.ownPerYear * p.yearsWithTeam + (teamId === league.userTeamId ? weightedLooks(league, p) * 2 : 0);
-    return clamp(base, 0, 97);
+    const base = P.ownBase + P.ownPerYear * p.yearsWithTeam + (teamId === league.userTeamId ? weightedLooks(league, p) * P.userOwnLooksK : 0);
+    return clamp(base, 0, P.ownMaxInfo);
   }
   let info = P.otherBase + P.otherPerExp * p.experience;
-  if (teamId === league.userTeamId) info += weightedLooks(league, p) * 3;
-  return clamp(info, 0, P.otherMax + (teamId === league.userTeamId ? 10 : 0));
+  if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userOtherLooksK;
+  return clamp(info, 0, P.otherMax + (teamId === league.userTeamId ? P.userOtherMaxBonus : 0));
 }
 
 function aiScoutInfo(league: League, teamId: number, p: Player): number {
@@ -42,7 +43,7 @@ function illusionFactor(league: League, teamId: number, p: Player): number {
   const seen = teamId === league.userTeamId && p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1;
   if (p.status === 'prospect') return seen;
   let f = Math.max(0, 1 - p.experience / P.illusionFadeYears);
-  if (p.teamId === teamId) f *= Math.max(0, 1 - 0.5 * p.yearsWithTeam);
+  if (p.teamId === teamId) f *= Math.max(0, 1 - P.ownIllusionFade * p.yearsWithTeam);
   return Math.min(f, seen);
 }
 
@@ -66,7 +67,7 @@ function attrMean(league: League, teamId: number, p: Player, attr: Attr, sd: num
   const noise = sd * attrNoise(league.seed, teamId, p.id, attr);
   const ill = PHYSICAL.includes(attr) && p.measured ? 0 : p.illusion * illF;
   const bias = teamId === league.userTeamId ? userBiasShift(league, p, attr) : 0;
-  return clamp(p.ratings[attr] + noise + ill + bias, 1, 99);
+  return clamp(p.ratings[attr] + noise + ill + bias, LO, HI);
 }
 
 // The stable per-(viewer, player, attribute) noise draw: a pure function of its keys, so it's memoized for good
@@ -142,23 +143,23 @@ export function perceivedOverallWith(league: League, teamId: number, p: Player, 
   for (const k in w) {
     const wt = w[k as Attr] ?? 0;
     const sd = attrSd(p, k as Attr, base);
-    s += clamp(attrMean(league, teamId, p, k as Attr, sd, illF) + (delta[k as Attr] ?? 0), 1, 99) * wt;
+    s += clamp(attrMean(league, teamId, p, k as Attr, sd, illF) + (delta[k as Attr] ?? 0), LO, HI) * wt;
     sdAcc += sd * wt;
     t += wt;
   }
   // Errors are partly independent across attributes, so the overall is tighter than each attribute.
-  return { mean: s / t, sd: (sdAcc / t) * 0.6 };
+  return { mean: s / t, sd: (sdAcc / t) * P.ovrSdShare };
 }
 
 export function perceivedPotential(league: League, teamId: number, p: Player): Estimate {
   const info = infoLevel(league, teamId, p);
   const ovr = perceivedOverall(league, teamId, p);
-  const ageFactor = clamp((28 - p.age) / 6, 0, 1);
-  const sd = sdFromInfo(info) * P.potSdMult * (0.3 + 0.7 * ageFactor);
+  const ageFactor = clamp((P.potAgeFull - p.age) / P.potAgeSpan, 0, 1);
+  const sd = sdFromInfo(info) * P.potSdMult * (P.potSdFloor + P.potSdAge * ageFactor);
   const noise = sd * hashNormal(league.seed, teamId, p.id, 'pot');
-  const ill = p.illusion * illusionFactor(league, teamId, p) * 1.2;
+  const ill = p.illusion * illusionFactor(league, teamId, p) * P.potIllusionMult;
   const bias = teamId === league.userTeamId ? userBiasShift(league, p, 'pot') : 0;
-  const mean = Math.max(ovr.mean, clamp(p.potential + noise + ill + bias, 1, 99));
+  const mean = Math.max(ovr.mean, clamp(p.potential + noise + ill + bias, LO, HI));
   return { mean, sd: Math.max(ovr.sd, sd) };
 }
 
@@ -166,8 +167,8 @@ export function perceivedTrait(league: League, teamId: number, p: Player, trait:
   const info = infoLevel(league, teamId, p);
   const revealed = teamId === league.userTeamId && p.userRevealed[trait];
   if (!revealed && info < P.traitRevealInfo) return null;
-  const sd = revealed ? 6 : 10;
-  return clamp(p.traits[trait] + sd * hashNormal(league.seed, teamId, p.id, trait), 1, 99);
+  const sd = revealed ? P.traitSd.revealed : P.traitSd.read;
+  return clamp(p.traits[trait] + sd * hashNormal(league.seed, teamId, p.id, trait), LO, HI);
 }
 
 const SIGNALS: Record<TraitKey, [string, string]> = {
@@ -194,8 +195,8 @@ export function traitSignals(league: League, teamId: number, p: Player): { trait
     if (v === null) continue;
     const [hi, lo] = SIGNALS[t];
     if (t === 'injuryProne') {
-      if (v >= 68) out.push({ trait: t, text: hi, good: false });
-      else if (v <= 25) out.push({ trait: t, text: lo, good: true });
+      if (v >= P.injuryProneSignal.high) out.push({ trait: t, text: hi, good: false });
+      else if (v <= P.injuryProneSignal.low) out.push({ trait: t, text: lo, good: true });
     } else if (v >= CONFIG.makeup.signalHigh) out.push({ trait: t, text: hi, good: !HIGH_IS_BAD.has(t) });
     else if (v <= CONFIG.makeup.signalLow) out.push({ trait: t, text: lo, good: HIGH_IS_BAD.has(t) });
   }
@@ -204,22 +205,20 @@ export function traitSignals(league: League, teamId: number, p: Player): { trait
 
 /** 1–5 confidence dots from sd. */
 export function confidenceDots(sd: number): number {
-  if (sd <= 2) return 5;
-  if (sd <= 4) return 4;
-  if (sd <= 6.5) return 3;
-  if (sd <= 9) return 2;
+  const i = P.dots.findIndex((max) => sd <= max);
+  if (i >= 0) return 5 - i;
   return 1;
 }
 
 export function range80(e: Estimate): [number, number] {
-  return [Math.round(clamp(e.mean - 1.28 * e.sd, 1, 99)), Math.round(clamp(e.mean + 1.28 * e.sd, 1, 99))];
+  return [Math.round(clamp(e.mean - P.rangeZ * e.sd, LO, HI)), Math.round(clamp(e.mean + P.rangeZ * e.sd, LO, HI))];
 }
 
 // ---------- one scout's read (PLAN §4.5) ----------
 
 /** One scout's own report on a prospect: only his looks, his noise and his full bias (plus the tape everyone sees). */
 export function scoutRead(league: League, s: Scout, p: Player): { ovr: Estimate; pot: Estimate } {
-  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, 92);
+  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, P.prospectMaxInfo);
   const base = sdFromInfo(info);
   const ill = p.illusion * (p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1);
   const w = POS_WEIGHTS[p.pos];
@@ -232,12 +231,12 @@ export function scoutRead(league: League, s: Scout, p: Player): { ovr: Estimate;
     const physical = PHYSICAL.includes(a);
     const sd = physical && p.measured ? Math.min(base, P.combineSd) : base;
     const mean = p.ratings[a] + sd * hashNormal(league.seed, 'scout', s.id, p.id, a) + (physical && p.measured ? 0 : ill) + biasShift(s, p, a);
-    sum += clamp(mean, 1, 99) * wt;
+    sum += clamp(mean, LO, HI) * wt;
     sdAcc += sd * wt;
     tw += wt;
   }
-  const ovr = { mean: sum / tw, sd: (sdAcc / tw) * 0.6 };
-  const potSd = base * P.potSdMult * (0.3 + 0.7 * clamp((28 - p.age) / 6, 0, 1));
-  const potMean = clamp(p.potential + potSd * hashNormal(league.seed, 'scout', s.id, p.id, 'pot') + ill * 1.2 + biasShift(s, p, 'pot'), 1, 99);
+  const ovr = { mean: sum / tw, sd: (sdAcc / tw) * P.ovrSdShare };
+  const potSd = base * P.potSdMult * (P.potSdFloor + P.potSdAge * clamp((P.potAgeFull - p.age) / P.potAgeSpan, 0, 1));
+  const potMean = clamp(p.potential + potSd * hashNormal(league.seed, 'scout', s.id, p.id, 'pot') + ill * P.potIllusionMult + biasShift(s, p, 'pot'), LO, HI);
   return { ovr, pot: { mean: Math.max(ovr.mean, potMean), sd: Math.max(ovr.sd, potSd) } };
 }

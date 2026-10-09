@@ -444,7 +444,7 @@ function newLeagueYear(l: League) {
     const p = l.players[id]!;
     if (p.status !== 'active' && p.status !== 'fa') continue;
     // The career player retires when the user says so (§13.2), or at the forced age.
-    if (isCareerPlayer(l, p) && p.age < CONFIG.career.retireForcedAge) continue;
+    if (isCareerPlayer(l, p) && p.age < CONFIG.retire.forcedAge) continue;
     if (rng.fork('ret', p.id).chance(retirementChance(p))) {
       const notable = p.teamId === l.userTeamId || posOverall(p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
       if (notable) news(l, `${p.pos} ${p.first} ${p.last} retires after ${p.experience} seasons.`, 'transaction', 'retire');

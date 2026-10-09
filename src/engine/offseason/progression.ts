@@ -25,41 +25,42 @@ export function progressPlayer(p: Player, rng: Rng, gamesPlayed: number, coachin
     const rate =
       D.growthRate +
       (D.workEthicGrowth * (p.traits.workEthic - 50)) / 100 +
-      (p.traits.coachability - 50) / 400 +
-      D.playingTimeBonus * Math.min(1, gamesPlayed / 12) +
+      (p.traits.coachability - 50) / D.coachabilityPer +
+      D.playingTimeBonus * Math.min(1, gamesPlayed / D.fullTimeGames) +
       SD.growthK * coaching.edge +
       (coaching.fit > 0 ? SD.fit : coaching.fit < 0 ? SD.misfit : 0) +
       mentor;
-    delta = room * clamp(rate * p.dev.growth, 0.05, 0.7) + rng.normal(0, D.growthNoise);
-  } else if (p.age <= peak + 2) {
-    delta = rng.normal(-0.3 + (p.traits.workEthic - 50) / 100, D.plateauNoise) + SD.vetK * coaching.edge + SD.fitVet * coaching.fit + competeDev(p);
+    delta = room * clamp(rate * p.dev.growth, D.rateRange[0], D.rateRange[1]) + rng.normal(0, D.growthNoise);
+  } else if (p.age <= peak + D.plateauYears) {
+    delta = rng.normal(D.plateauDrift + (p.traits.workEthic - 50) / 100, D.plateauNoise) + SD.vetK * coaching.edge + SD.fitVet * coaching.fit + competeDev(p);
   } else {
     declining = true;
     delta =
-      -(D.declineBase + D.declinePerYear * (p.age - peak - 2)) * p.dev.decline +
-      rng.normal(0, 1.8) +
-      (p.traits.workEthic - 50) / 60 +
+      -(D.declineBase + D.declinePerYear * (p.age - peak - D.plateauYears)) * p.dev.decline +
+      rng.normal(0, D.declineNoise) +
+      (p.traits.workEthic - 50) / D.declineWorkEthicPer +
       SD.vetK * coaching.edge +
       SD.fitVet * coaching.fit +
       competeDev(p);
   }
   for (const a of keyAttrs(p.pos)) {
     const mult = declining && PHYSICAL.includes(a) ? D.physicalDeclineMult : 1;
-    p.ratings[a] = clamp(p.ratings[a] + delta * mult + rng.normal(0, D.attrNoise), 15, 99);
+    p.ratings[a] = clamp(p.ratings[a] + delta * mult + rng.normal(0, D.attrNoise), D.ratingMin, D.ratingMax);
   }
-  if (declining) for (const a of PHYSICAL) if (!keyAttrs(p.pos).includes(a)) p.ratings[a] = clamp(p.ratings[a] + delta, 15, 99);
+  if (declining) for (const a of PHYSICAL) if (!keyAttrs(p.pos).includes(a)) p.ratings[a] = clamp(p.ratings[a] + delta, D.ratingMin, D.ratingMax);
   const after = posOverall(p.ratings, p.pos);
   if (p.age + 1 >= peak) p.potential = after;
-  else p.potential = clamp(p.potential + rng.normal(0, 1), after, 99);
+  else p.potential = clamp(p.potential + rng.normal(0, D.potentialNoise), after, D.ratingMax);
   return after - before;
 }
 
 export function retirementChance(p: Player): number {
-  if (p.age >= 40) return 1;
+  const R = CONFIG.retire;
+  if (p.age >= R.forcedAge) return 1;
   const ovr = posOverall(p.ratings, p.pos);
-  let x = (p.age - retireAgeOf(p)) * 0.9 + (62 - ovr) / 6 - 1.2;
-  if (p.status === 'fa') x += 1.2;
-  if (p.injury && p.injury.weeks >= 10 && p.age >= 30) x += 0.8;
+  let x = (p.age - retireAgeOf(p)) * R.ageK + (R.ovrPivot - ovr) / R.ovrPer + R.base;
+  if (p.status === 'fa') x += R.faBump;
+  if (p.injury && p.injury.weeks >= R.injuryWeeks && p.age >= R.injuryAge) x += R.injuryBump;
   return sigmoid(x);
 }
 

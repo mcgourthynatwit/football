@@ -22,6 +22,7 @@ import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, new
 import { fmtMoney } from '../format';
 
 const K = CONFIG.career;
+const M = CONFIG.market;
 
 export type Stock = keyof typeof K.stock;
 export const CAREER_POSITIONS = ['QB', 'RB'] as const;
@@ -52,7 +53,8 @@ export function startCareer(l: League, playerId: number, fame?: number): void {
 /** Starting fame for a takeover: the media's read, experience and trophies. */
 function takeoverFame(l: League, p: Player): number {
   const ovr = perceivedOverall(l, MEDIA, p).mean;
-  return Math.round(clamp((ovr - 55) * 1.5 + p.experience * 2 + p.awards.length * 5, 5, 90));
+  const F = K.takeoverFame;
+  return Math.round(clamp((ovr - F.pivot) * F.perOvr + p.experience * F.perSeason + p.awards.length * F.perAward, F.range[0], F.range[1]));
 }
 
 /** A created rookie joins the league right after the draft: a team with a need at his position picks him. */
@@ -62,10 +64,10 @@ export function createRookie(l: League, spec: RookieSpec): Player {
   const id = l.nextPlayerId++;
   const target = rng.float(st.ovr[0], st.ovr[1]);
   const pot = rng.float(st.pot[0], st.pot[1]);
-  const p = createPlayer(rng, id, spec.pos, target, 22, { potential: pot, experience: 0, status: 'active' });
+  const p = createPlayer(rng, id, spec.pos, target, K.rookieAge, { potential: pot, experience: 0, status: 'active' });
   const arch = ARCHETYPES[spec.pos].find((a) => a.id === spec.archetype);
   if (arch) p.ratings = makeRatings(rng.fork('ratings'), spec.pos, target, arch);
-  if (st.athletic) for (const k of PHYSICAL) p.ratings[k] = clamp(p.ratings[k] + st.athletic, 15, 99);
+  if (st.athletic) for (const k of PHYSICAL) p.ratings[k] = clamp(p.ratings[k] + st.athletic, CONFIG.dev.ratingMin, CONFIG.dev.ratingMax);
   if (arch || st.athletic) {
     const m = makeMeasurables(rng.fork('measurables'), spec.pos, p.ratings);
     Object.assign(p, m);
@@ -80,19 +82,19 @@ export function createRookie(l: League, spec: RookieSpec): Player {
       .filter((x) => x.pos === spec.pos)
       .map((x) => perceivedOverall(l, tid, x).mean)
       .sort((a, b) => b - a);
-    return mine[CONFIG.starters[spec.pos] - 1] ?? 45;
+    return mine[CONFIG.starters[spec.pos] - 1] ?? K.needEmptySlot;
   };
   const team = rng.weighted(
     l.teams,
-    l.teams.map((t) => Math.exp((74 - weakest(t.id)) / K.needSoftness)),
+    l.teams.map((t) => Math.exp((K.needBar - weakest(t.id)) / K.needSoftness)),
   );
   const pick = spec.stock === 'udfa' ? 0 : rng.int(st.pick[0], st.pick[1]);
-  const round = pick ? Math.min(7, Math.ceil(pick / 32)) : 0;
+  const round = pick ? Math.min(CONFIG.league.draftRounds, Math.ceil(pick / l.teams.length)) : 0;
   p.draft = pick ? { season: l.season, round, pick, teamId: team.id } : null;
   p.teamId = team.id;
   p.contract = pick
-    ? makeContract(rookieSalary(pick), 4, l.season, { rookie: true, bonusShare: round <= 2 ? 0.45 : 0.15 })
-    : makeContract(minSalary(0), 3, l.season, { rookie: true });
+    ? makeContract(rookieSalary(pick), M.rookieYears, l.season, { rookie: true, bonusShare: round <= M.rookieBonusShare.earlyRounds ? M.rookieBonusShare.early : M.rookieBonusShare.late })
+    : makeContract(minSalary(0), K.udfaYears, l.season, { rookie: true });
   l.players[id] = p;
   rosterChanged(l);
   team.depth[p.pos].push(id);
@@ -179,11 +181,11 @@ function careerAfterGame(l: League, g: Game) {
   const bad = moments.filter((m) => m.good === false).length;
   const read = good + bad ? Math.round((100 * good) / (good + bad)) : null;
   c.grades.push({ season: l.season, week: g.week, gameId: g.id, read, perf });
-  if (c.grades.length > 120) c.grades.shift();
+  if (c.grades.length > K.gradesKept) c.grades.shift();
   const played = !!line && (line.pa > 0 || line.ra > 0 || line.tg > 0);
-  if (perf !== null) adjustCareer(l, { trust: K.trustPerGrade * (perf - 60) + K.trustReadGood * (good - bad), fame: K.fameStat * Math.max(0, perf - 70) });
+  if (perf !== null) adjustCareer(l, { trust: K.trustPerGrade * (perf - K.trustGradePivot) + K.trustReadGood * (good - bad), fame: K.fameStat * Math.max(0, perf - K.fameGradePivot) });
   else if (good + bad) adjustCareer(l, { trust: K.trustReadGood * (good - bad) });
-  if (played) adjustCareer(l, { health: -(perf !== null ? K.gameWear : K.gameWear / 2) });
+  if (played) adjustCareer(l, { health: -(perf !== null ? K.gameWear : K.gameWear * K.backupWear) });
   const us = g.home === p.teamId ? 0 : 1;
   const opp = l.teams[us === 0 ? g.away : g.home]!;
   const [mine, theirs] = [g.score![us], g.score![us === 0 ? 1 : 0]];
@@ -193,7 +195,7 @@ function careerAfterGame(l: League, g: Game) {
     l,
     `${label}, ${res} ${mine}-${theirs} vs. ${opp.abbrev}: ${statSummary(p, line)}${perf !== null ? ` · grade ${letterGrade(perf)}` : ''}${read !== null ? ` · reads ${read}%` : ''}.`,
     res === 'W' ? 'win' : res === 'L' ? 'loss' : 'tie',
-    perf === null ? undefined : perf >= 70 ? 'good' : perf < 45 ? 'bad' : undefined,
+    perf === null ? undefined : perf >= K.goodGrade ? 'good' : perf < K.badGrade ? 'bad' : undefined,
   );
   if (p.injury && p.injury.fresh) careerLog(l, `Injured: ${p.injury.desc}, out ~${p.injury.weeks} week${p.injury.weeks === 1 ? '' : 's'}.`, 'injury', 'bad');
 }
@@ -311,7 +313,7 @@ export function advanceCareer(l: League): AdvanceResult {
   else if (inSeason) careerWeek(l, from === 'regular');
   else if (l.phase === 'freeAgency') c.counts = {};
   onTeamChange(l, fromTeam, fromStatus);
-  if (p.age >= K.retireForcedAge && !c.retired && l.phase === 'resign') retireCareer(l);
+  if (p.age >= CONFIG.retire.forcedAge && !c.retired && l.phase === 'resign') retireCareer(l);
   return r;
 }
 

@@ -1051,12 +1051,12 @@ Every step before R4 must be **behavior-identical** for football. A golden-maste
 *Exit:* golden baseline committed ✓, bench numbers recorded below ✓, and `npm test` ≤ 60 s: **not yet shown on a quiet machine.** Every measurement on 2026-10-08 ran with other load on the 8-core machine (Steam updates, then a game). Measured: warm cache 41 s wall at load ~2, *before* the three golden files (about 10 s CPU each) were added. With them, 146–157 s at load 4–11 and 374 s CPU, against 730 s CPU at baseline; the same golden script ran 3× slower in that window than earlier. Cold cache: 432 s wall, 1,096 s CPU, generating 128 distinct leagues. Re-measure on a quiet machine. If it still misses 60 s, the slowest files are `test/calls.test.ts`, `test/golden/coach.test.ts` and `test/sim.test.ts` (coached-game Monte Carlo odds and multi-hundred-game sims).
 
 **R1: Behavior-preserving cleanup (golden identical)**
-- [ ] Roster index on `Team` (sorted by id) behind `teamPlayers`; delete `withRosterSnapshot`
-- [ ] Numeric perception caches
-- [ ] Move every hand-set table into config under its current name (values unchanged; unification is R4); magic numbers → config
-- [ ] One `news`/`fmtMoney`/release path; delete dead code (`void d`, `void season`, unused exports)
+- [x] Roster index behind `teamPlayers`; `withRosterSnapshot` deleted. *Deviation:* the index is a derived cache (`contracts.ts`), not a saved `Team.roster` field. It's built from one scan (ascending id, the scan's own order), dropped by `rosterChanged()` at each of the 11 sites that change a player's team or status (and by `invalidateCaches()`), and checked against full scans with `ROSTER_CHECK=1` / `golden --check-rosters`. A saved field would have changed the save shape on `main`; R3 makes it part of the model.
+- [x] Numeric perception caches: league → viewer → player entries instead of string keys; per-(viewer, player, attribute) noise draws memoized (pure, so not a registered cache); the overall's attribute loop computes the illusion factor once. Also: play-by-play strings only when a log, decisions or moments read them; morale's per-team win rate and leaders computed once per pass; precomputed `keyAttrs`, archetype tilts and stat keys; spread-copied sim ratings.
+- [x] Magic numbers → config, values unchanged, in the generic logic: `flow`, `market`, `draft`, `trade`, `progression` (+ new `retire`), `perception`, `ratings` (`grades.letter`, market aging), `tradeBlock`, `career`, `owner`, `staff`, `carousel`, `scouts`, `scouting`, `makeup`, `morale`. New groups: `offseason`, `resign`, `needs` (FA and draft versions; unification is R4), `aiRoster`, `tradeBlock`, `draft`, `retire`. `career.retireForcedAge` folded into `retire.forcedAge`; the trade block's "wants out" cutoff reads `morale.thresholds.wantsOut`; trade pick projections read `league.teams.length` instead of 32. *Deviation:* position-keyed football tables (`BASE`, `BODY`, `CLASS_MIX`, `POS_DRAFT_VALUE`, strength and need weights, the sim's `NEED`) and football structure (playoff seeds, `homeGames = 8.5`, the 68k-seat base stadium, conference/division layout) move once, straight into `src/sports/football` in R2, rather than into `balance.ts` and then out again. The match engine's internals (`sim/game.ts`, `wp.ts`, `moments.ts`, `calls.ts`) wait for R5's split, which also keeps R1 off the files feature sessions tune on `main`. Event outcomes (morale ±, fan ±) stay with their event text as content.
+- [x] `engine/news.ts` `addNews()` (cap in `league.newsMax`) replaces 4 helper copies and every direct `news.unshift`, the UI's included; `engine/format.ts` (`fmtM`, `fmtMoney`) replaces 4 formatter copies; 11 unused exports, 7 re-exports, `void d`/`void season` and `generateDraftClass`'s unused `season` parameter removed. The single release path is **moved to R4**: AI cuts release inline and leave the trade-block flag set, so switching them to `releasePlayer` is golden-visible.
 
-*Exit:* golden identical, the regular season at least 2× faster, and merged to `main`.
+*Exit:* golden identical ✓ (also with `--check-rosters`), regular season ≥ 2× faster ✓ (bench below), merged to `main`: **waiting on the user**.
 
 **R2: Extract football behind `Sport` (golden identical)**
 - [ ] `src/core` and `src/sports/football` layout; `Sport` interface and registry; `League.sport`
@@ -1127,6 +1127,18 @@ Baseball goes second because it stresses the most seams at once: a daily calenda
 Bench results go here as each phase lands.
 
 **R0 baseline** (`npm run bench`, best of 3, seed `bench`, node 26.8, load ~6 on 8 cores): generate with prior season 2,454 ms; one regular-season week 95 ms; whole regular season 1,432 ms; playoffs 24, seasonEnd 95, resign 168, freeAgency 651, draft 648, preseason 87 ms.
+
+**R1 vs R0, same conditions.** The machine ran about 3× slower in this window than for the R0 baseline above, so both commits were benched back to back (best of 3, load 5–10):
+
+| | R0 (`4991ba9`) | R1 | Speedup |
+|---|---|---|---|
+| generate with prior season | 7,182 ms | 3,311 ms | 2.2× |
+| regular season | 4,102 ms | 2,068 ms | 2.0× (1.98–2.06× across runs) |
+| free agency | 1,620 ms | 412 ms | 3.9× |
+| draft | 1,613 ms | 634 ms | 2.5× |
+| re-sign | 417 ms | 224 ms | 1.9× |
+
+`npm run calibrate -- --games 2000` gives the same output line for line on both commits. Full suite on a cold cache: 619 s CPU (R0 cold: 1,096 s). Engine size went *up* in R1, from 15,978 to 16,282 lines: config entries with comments, the roster index, the caches and two small modules. The cuts come in R2–R5 (duplicate tables, the sim split, save compat in R4).
 
 ### 16.8 Fictional-content rules for new sports
 

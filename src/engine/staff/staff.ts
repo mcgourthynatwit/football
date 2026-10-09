@@ -13,6 +13,7 @@ import { coachArchetype, POS_COACH, roleGroup, schemeById, schemeFit, sideOf, ty
 import { addNews } from '../news';
 
 const S = CONFIG.staff;
+const READ = CONFIG.perception.readRange;
 
 /** A skill's distance from a typical coach, in effect units. */
 export const skillEdge = (skill: number) => (skill - S.pivot) / S.span;
@@ -60,11 +61,11 @@ function repNoiseSd(s: Staffer): number {
 
 /** Public read of a coach's overall: truth plus a stable misread that shrinks with his track record. */
 export function reputation(l: League, s: Staffer, as: StaffRole = s.role): number {
-  return clamp(coachOverall(s, as) + repNoiseSd(s) * hashNormal(l.seed, 'staff-rep', s.id), 1, 99);
+  return clamp(coachOverall(s, as) + repNoiseSd(s) * hashNormal(l.seed, 'staff-rep', s.id), READ[0], READ[1]);
 }
 
 export function repSkill(l: League, s: Staffer, k: Skill): number {
-  return clamp(s[k] + repNoiseSd(s) * hashNormal(l.seed, 'staff-rep', s.id, k), 1, 99);
+  return clamp(s[k] + repNoiseSd(s) * hashNormal(l.seed, 'staff-rep', s.id, k), READ[0], READ[1]);
 }
 
 export function coachGrade(l: League, s: Staffer, as: StaffRole = s.role): string {
@@ -77,14 +78,12 @@ export function coachRating(l: League, s: Staffer, as: StaffRole = s.role): numb
 }
 
 /** Weights of each chair in a staff's overall (sums to 1). */
-const STAFF_WEIGHTS: Record<StaffRole, number> = { hc: 0.3, oc: 0.2, dc: 0.2, qb: 0.06, skill: 0.06, ol: 0.06, dl: 0.06, db: 0.06 };
-const VACANT_RATING = 40;
 
 function staffScore(l: League, teamId: number): number {
   let sum = 0;
   for (const r of STAFF_ROLES) {
     const s = staffOf(l, teamId, r);
-    sum += STAFF_WEIGHTS[r] * (s ? reputation(l, s) : VACANT_RATING);
+    sum += S.chairWeights[r] * (s ? reputation(l, s) : S.vacantRating);
   }
   return sum;
 }
@@ -236,7 +235,7 @@ function rawCoaching(l: League, teamId: number, skill: SkillOf = trueSkill): Sim
     passD: def * G.passK + (h.passD ?? 0) + (d.passD ?? 0),
     runD: def * G.runK + (h.runD ?? 0) + (d.runD ?? 0),
     rush: def * G.pressureK + (h.rush ?? 0) + (d.rush ?? 0),
-    discipline: clamp(1 - G.disciplineK * (leadEdge + (h.discipline ?? 0) + (d.discipline ?? 0) * 0.5), 0.6, 1.4),
+    discipline: clamp(1 - G.disciplineK * (leadEdge + (h.discipline ?? 0) + (d.discipline ?? 0) * S.dcDiscipline), S.disciplineRange[0], S.disciplineRange[1]),
   };
 }
 

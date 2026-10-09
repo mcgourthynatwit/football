@@ -183,7 +183,7 @@ export function MyPlayer() {
           </table>
         )}
       </Card>
-      <p className="mt-3 text-xs text-faint">Forced retirement at {CONFIG.career.retireForcedAge}.</p>
+      <p className="mt-3 text-xs text-faint">Forced retirement at {CONFIG.retire.forcedAge}.</p>
     </div>
   );
 }

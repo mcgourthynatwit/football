@@ -139,7 +139,7 @@ function newScout(l: League, rng: Rng, teamId: number | null): Scout {
     id: l.nextScoutId!++,
     first,
     last,
-    age: rng.int(29, 64),
+    age: rng.int(S.ages[0], S.ages[1]),
     skill: Math.round(clamp(rng.normal((S.skill[0] + S.skill[1]) / 2, (S.skill[1] - S.skill[0]) / 4), S.skill[0], S.skill[1])),
     specialty: rng.chance(S.specialtyChance) ? rng.pick(GROUPS) : null,
     bias: rng.chance(S.biasChance) ? rng.pick(BIASES) : null,

@@ -76,7 +76,7 @@ function roleDriver(l: League, p: Player): MoodDriver | null {
   const depth = team.depth[p.pos];
   const slots = CONFIG.starters[p.pos];
   const idx = depth.indexOf(p.id);
-  const scale = 3 * p.prefs.role;
+  const scale = M.prefScale * p.prefs.role;
   if (idx >= 0 && idx < slots) {
     return { key: 'role', label: 'Starting role', delta: M.role.starter * scale, why: 'He is a starter and feels valued.' };
   }
@@ -118,7 +118,7 @@ function moneyDriver(l: League, p: Player): MoodDriver | null {
   if (hit <= 0) return null;
   const ask = askingAav(l, p);
   const ratio = ask / hit;
-  const scale = 3 * p.prefs.money;
+  const scale = M.prefScale * p.prefs.money;
   if (ratio >= M.money.underpaidRatio) {
     const extendable = c.yearsLeft <= 1;
     return {
@@ -164,7 +164,7 @@ function contractDriver(l: League, p: Player): MoodDriver | null {
 function winningDriver(l: League, p: Player, memo?: TeamMemo): MoodDriver | null {
   const { pct: wp, games } = memoWin(l, p.teamId!, memo);
   const vet = p.age >= M.winning.vetAge ? M.winning.vetMult : 1;
-  const delta = (wp - 0.5) * M.winning.scale * 3 * p.prefs.winning * vet;
+  const delta = (wp - 0.5) * M.winning.scale * M.prefScale * p.prefs.winning * vet;
   if (Math.abs(delta) < 1) return null;
   const basis = games > 0 ? 'this season' : 'last season';
   if (delta > 0) return { key: 'winning', label: 'Winning', delta, why: `The team is winning ${basis}${vet > 1 ? ', which matters to a veteran chasing a title' : ''}.` };

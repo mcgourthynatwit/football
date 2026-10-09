@@ -50,7 +50,7 @@ export function ownerLog(l: League, text: string, icon: string, tone?: 'good' | 
   const o = l.owner;
   if (!o) return;
   o.log.unshift({ season: l.season, week: l.week, text, icon, ...(tone ? { tone } : {}) });
-  if (o.log.length > 200) o.log.length = 200;
+  if (o.log.length > O.logMax) o.log.length = O.logMax;
 }
 
 const news = (l: League, text: string, icon: string) => addNews(l, text, 'career', icon);
@@ -147,7 +147,7 @@ export function newOwner(l: League, teamId: number): OwnerState {
   const rng = new Rng(l.seed).fork('owner-start', teamId);
   for (const kind of ['naming', 'patch', 'pouring'] as const) {
     const s = sponsorOffer(l, o, kind, rng.fork(kind));
-    s.yearsLeft = rng.int(1, 4);
+    s.yearsLeft = rng.int(O.sponsors.takeoverYears[0], O.sponsors.takeoverYears[1]);
     o.sponsors.push(s);
   }
   return o;
@@ -189,7 +189,7 @@ export function demandIndex(l: League, o: OwnerState, opp?: number): number {
     O.budgets.marketing.demand[budgetLevel(o, 'marketing')]! +
     S.conditionK * (o.stadium.condition - 70) +
     S.amenityK * o.stadium.amenities;
-  return Math.max(0.2, x);
+  return Math.max(G.minInterest, x);
 }
 
 export interface GateForecast {
@@ -211,7 +211,7 @@ export function forecastGate(l: League, o: OwnerState, opts: { opp?: number; pla
   const pm = opts.playoff ? G.playoffPrice : 1;
   const price = (opts.ticket ?? o.prices.ticket) * pm;
   const ref = refTicket(l, o.market) * pm;
-  const interest = demandIndex(l, o, opts.opp) * (opts.playoff ? 1.25 : 1);
+  const interest = demandIndex(l, o, opts.opp) * (opts.playoff ? G.playoffInterest : 1);
   const demand = Math.round(cap * interest * Math.pow(price / ref, -G.elasticity));
   const attendance = Math.min(cap, demand);
   const conc = concessionsFor(l, o, attendance);
@@ -367,12 +367,12 @@ function applyGate(l: League, o: OwnerState, g: Game, rng: Rng) {
 
   // How the day felt to the people in the seats.
   const ref = refTicket(l, o.market) * (playoff ? G.playoffPrice : 1);
-  const priceFans = clamp(((ref - price) / ref / 0.1) * G.priceFansK, -G.priceFansCap, G.priceFansCap);
+  const priceFans = clamp(((ref - price) / ref / G.priceStep) * G.priceFansK, -G.priceFansCap, G.priceFansCap);
   const fill = attendance / cap;
   adjustFans(
     l,
     priceFans +
-      (fill >= 0.999 ? G.soldOutFans : fill < 0.85 ? G.emptyFans : 0) +
+      (fill >= G.soldOutFill ? G.soldOutFans : fill < G.emptyFill ? G.emptyFans : 0) +
       O.priceLevels[o.prices.concessions].fans +
       O.suppliers.food[o.suppliers.food].fans +
       O.suppliers.staffing[o.suppliers.staffing].fans,
@@ -520,8 +520,8 @@ export const sponsorKindLabel = (k: Sponsor['kind']) => ({ naming: 'naming right
 function sponsorOffer(l: League, o: OwnerState, kind: Sponsor['kind'], rng: Rng): Sponsor {
   const S = O.sponsors;
   const band = S[kind];
-  const pull = clamp(0.5 * marketT(o.market) + 0.5 * (l.coach.fans / 100), 0, 1);
-  const base = lerp(band, pull) * inflation(l) * rng.float(0.9, 1.1);
+  const pull = clamp(S.marketPull * marketT(o.market) + (1 - S.marketPull) * (l.coach.fans / 100), 0, 1);
+  const base = lerp(band, pull) * inflation(l) * rng.float(S.noise[0], S.noise[1]);
   const names = SPONSOR_NAMES[kind];
   return {
     id: o.nextSponsorId++,
@@ -546,7 +546,7 @@ function guard(l: League): OwnerState | string {
 export function setTicketPrice(l: League, price: number): OwnerResult {
   const o = guard(l);
   if (typeof o === 'string') return o;
-  o.prices.ticket = Math.round(clamp(price, 20, 1000));
+  o.prices.ticket = Math.round(clamp(price, O.gate.ticketRange[0], O.gate.ticketRange[1]));
   return null;
 }
 

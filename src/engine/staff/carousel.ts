@@ -62,7 +62,7 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
     teamId: opts.teamId,
     salary: 0,
     yearsLeft: 0,
-    exp: opts.young ? rng.int(0, 2) : clamp(age - lo - rng.int(0, 6), 0, 25),
+    exp: opts.young ? rng.int(0, C.startExp.youngMax) : clamp(age - lo - rng.int(0, C.startExp.offsetMax), 0, C.startExp.max),
     since: l.season,
     record: [],
   };
@@ -71,7 +71,7 @@ export function createStaffer(l: League, rng: Rng, role: StaffRole, opts: { team
   if (role === 'hc') s.fourth = rng.weighted(['conservative', 'normal', 'aggressive'] as const, S.fourthDownWeights);
   if (opts.teamId !== null) {
     s.yearsLeft = rng.int(1, S.hireYears[group] + 1);
-    s.since = l.season - rng.int(0, Math.min(s.exp, 4));
+    s.since = l.season - rng.int(0, Math.min(s.exp, C.startExp.tenureMax));
   }
   s.salary = askingSalary(l, s);
   return s;
@@ -91,7 +91,7 @@ export function generateStaff(l: League) {
     }
     // Starting staffs fit inside the budget: trim salaries (not skills) if the draw ran long.
     const pay = staffPayroll(l, t.id);
-    const cap = staffBudget(l) * 0.92;
+    const cap = staffBudget(l) * C.startBudgetFill;
     if (pay > cap) for (const r of STAFF_ROLES) staffOf(l, t.id, r)!.salary = Math.round((staffOf(l, t.id, r)!.salary * cap) / pay / 10) * 10;
   }
   for (const role of STAFF_ROLES) {
@@ -188,7 +188,7 @@ export function advanceStaffYear(l: League) {
       applyFire(l, t.id, 'hc');
       news(l, `The ${t.name} fire head coach ${staffName(hc)} after a ${recordOf(t, season)} season.`, 'fired', 'league');
       for (const role of ['oc', 'dc'] as const) if (staffOf(l, t.id, role) && r.chance(C.fireCoordWithHc)) applyFire(l, t.id, role);
-    } else if (wp < 0.4) {
+    } else if (wp < C.fireCoordWin) {
       const role = r.pick(['oc', 'dc'] as const);
       if (staffOf(l, t.id, role) && r.chance(C.fireCoord)) applyFire(l, t.id, role);
     }
@@ -275,7 +275,7 @@ function hireHeadCoach(l: League, t: Team) {
     }
   }
   const room = roomFor(l, t.id, 'hc');
-  const ranked = cands.map((s) => ({ s, score: reputation(l, s, 'hc') + (s.teamId !== null ? 2 : 0) })).sort((a, b) => b.score - a.score || a.s.id - b.s.id);
+  const ranked = cands.map((s) => ({ s, score: reputation(l, s, 'hc') + (s.teamId !== null ? C.hcIncumbent : 0) })).sort((a, b) => b.score - a.score || a.s.id - b.s.id);
   const pick = ranked.find(({ s }) => askingSalary(l, s, 'hc') <= room)?.s ?? cheapest(l, cands, 'hc');
   if (!pick) return;
   const from = pick.teamId;
@@ -299,7 +299,7 @@ function hireBestFit(l: League, t: Team, role: StaffRole, rng: Rng) {
   const room = roomFor(l, t.id, role);
   // A head coach who installs his own systems makes a coordinator's scheme moot.
   const ownSystems = !!staffOf(l, t.id, 'hc')?.schemes;
-  const score = (s: Staffer) => reputation(l, s) + ((role === 'oc' || role === 'dc') && !ownSystems ? schemeRosterFit(l, t, s.scheme) * 3 : 0);
+  const score = (s: Staffer) => reputation(l, s) + ((role === 'oc' || role === 'dc') && !ownSystems ? schemeRosterFit(l, t, s.scheme) * C.coordFitK : 0);
   const ranked = cands.map((s) => ({ s, v: score(s) })).sort((a, b) => b.v - a.v || a.s.id - b.s.id);
   const pick = ranked.find(({ s }) => askingSalary(l, s) <= room)?.s ?? cheapest(l, cands, role);
   if (pick) applyHire(l, t.id, pick.id, role, true);

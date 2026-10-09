@@ -69,6 +69,9 @@ export const CONFIG = {
       P: 4_500,
     } satisfies Record<Pos, number>,
     tagOvr: 88, // franchise tag priced as a player of this overall
+    agingFrom: 1, // market value starts to fall this many years past his position's peak age...
+    agingPerYear: 0.1, // ...by this share a year...
+    agingFloor: 0.35, // ...down to this share
     rookieTop: 10_500,
     rookieDecay: 0.045,
     rookieYears: 4,
@@ -186,6 +189,21 @@ export const CONFIG = {
   // Player letter grades for overall and potential (true or perceived points). Starters run about
   // p50 75, p90 87, p99 95, so A++ is a real superstar (about 1% of starters, ~8 in the league).
   grades: {
+    // Letter grades for staff, scouts and game grades (players use `player` below): the first row he reaches.
+    letter: [
+      { letter: 'A+', min: 93 },
+      { letter: 'A', min: 88 },
+      { letter: 'A-', min: 84 },
+      { letter: 'B+', min: 80 },
+      { letter: 'B', min: 76 },
+      { letter: 'B-', min: 72 },
+      { letter: 'C+', min: 68 },
+      { letter: 'C', min: 64 },
+      { letter: 'C-', min: 60 },
+      { letter: 'D+', min: 55 },
+      { letter: 'D', min: 50 },
+      { letter: 'F', min: -Infinity },
+    ],
     player: [
       { letter: 'A++', min: 95, label: 'Superstar' },
       { letter: 'A+', min: 92, label: 'Star' },
@@ -231,6 +249,7 @@ export const CONFIG = {
     signalHigh: 72, // perceived trait at or above: a positive signal
     signalLow: 30, // at or below: a negative signal
     devRevealInfo: 45, // information level needed for a development read
+    devBlur: 2, // development read noise multiplier: 1 + devBlur × (1 − info / 100)
     devSd: { peak: 1, growth: 0.12, decline: 0.15 }, // perception noise on each development parameter at full knowledge
     devRead: { fast: 1.18, slow: 0.82, durable: 0.78, early: 1.25, bloomer: 1.5 }, // perceived growth/decline multipliers and peak offset (years) that earn a note
     // Personas: perceived trait thresholds (at or above `hi`, at or below `lo`), checked best-first.
@@ -277,6 +296,10 @@ export const CONFIG = {
       coord: { tactics: 0.6, develop: 0.3, lead: 0.1 },
       assistant: { tactics: 0, develop: 0.8, lead: 0.2 },
     },
+    chairWeights: { hc: 0.3, oc: 0.2, dc: 0.2, qb: 0.06, skill: 0.06, ol: 0.06, dl: 0.06, db: 0.06 }, // each chair's share of a staff's overall (sums to 1)
+    vacantRating: 40, // an empty chair's rating in the staff overall
+    disciplineRange: [0.6, 1.4] as readonly [number, number], // clamp on the penalty-rate multiplier
+    dcDiscipline: 0.5, // share of the DC archetype's discipline effect (the head coach's counts in full)
     ages: { hc: [38, 66], coord: [32, 62], assistant: [28, 62] } as const,
     salary: {
       base: { hc: 5500, oc: 1600, dc: 1600, qb: 500, skill: 420, ol: 450, dl: 420, db: 420 }, // $K at pivot skill
@@ -330,7 +353,12 @@ export const CONFIG = {
         [0.5, 4, 0.2],
       ] as readonly (readonly [number, number, number])[],
       fireCoordWithHc: 0.5, // chance each coordinator goes with a fired head coach
-      fireCoord: 0.3, // chance a coordinator is fired after a sub-.400 season
+      fireCoord: 0.3, // chance a coordinator is fired after a season under fireCoordWin
+      fireCoordWin: 0.4,
+      hcIncumbent: 2, // a head-coach search's reputation bonus for a coach already employed (a sitting coordinator)
+      coordFitK: 3, // coordinator search: points per unit of how well the roster fits his scheme
+      startBudgetFill: 0.92, // starting staffs are trimmed to this share of the budget
+      startExp: { youngMax: 2, offsetMax: 6, max: 25, tenureMax: 4 }, // generated coaches' seasons coached and tenure
       poachMinOvr: 76, // coordinator overall needed to be hired away as a head coach
       poachWin: 0.55, // ...and his team's win%
       resignMinOvr: 60, // AI keeps an expiring coach this good
@@ -468,6 +496,24 @@ export const CONFIG = {
     traitRevealInfo: 75, // info needed for trait signals without events/interviews
     illusionFadeYears: 3,
     lcbZ: 0.8, // AI trade valuation: incoming players at mean - z*sd
+    mediaProspectInfo: 16, // the media's extra info on every prospect (consensus boards)
+    prospectMaxInfo: 92, // info caps: prospects...
+    ownMaxInfo: 97, // ...own players
+    userOwnLooksK: 2, // info per weighted look on our own players
+    userOtherLooksK: 3, // info per weighted look on other clubs' players...
+    userOtherMaxBonus: 10, // ...which can lift the cap on them by this much
+    ownIllusionFade: 0.5, // share of the tape illusion a club sees past per year it has had the player
+    ovrSdShare: 0.6, // attribute errors are partly independent, so the overall's sd is this share of the weighted attribute sd
+    potAgeFull: 28, // potential is read tightest from this age...
+    potAgeSpan: 6, // ...and loosest this many years younger
+    potSdFloor: 0.3, // potential sd multiplier at potAgeFull, rising by potSdAge at the youngest
+    potSdAge: 0.7,
+    potIllusionMult: 1.2, // the tape illusion's effect on the potential read, relative to the overall
+    traitSd: { revealed: 6, read: 10 }, // trait read noise once revealed (events, interviews) or from information
+    injuryProneSignal: { high: 68, low: 25 }, // injury-proneness reads that earn a durability signal
+    dots: [2, 4, 6.5, 9] as readonly number[], // sd at most each for 5, 4, 3, 2 confidence dots (else 1)
+    rangeZ: 1.28, // z for the 80% range shown on attributes
+    readRange: [1, 99] as readonly [number, number], // perceived values stay within this range
   },
 
   dev: {
@@ -480,6 +526,29 @@ export const CONFIG = {
     declineBase: 1.0,
     physicalDeclineMult: 1.4,
     attrNoise: 1.4,
+    coachabilityPer: 400, // coachability points from 50 per point of growth rate
+    fullTimeGames: 12, // games played for the full playing-time bonus
+    rateRange: [0.05, 0.7] as readonly [number, number], // clamp on the growth rate (share of the gap to potential closed a year)
+    plateauYears: 2, // years after peak before decline starts
+    plateauDrift: -0.3, // mean overall change a plateau year (before work ethic)
+    declineNoise: 1.8, // sd of a decline year's overall change
+    declineWorkEthicPer: 60, // work-ethic points from 50 per overall point a declining year
+    potentialNoise: 1, // sd of the yearly drift in potential before peak
+    ratingMin: 15, // ratings stay within [ratingMin, ratingMax] through development
+    ratingMax: 99,
+  },
+
+  // Yearly retirement chance: sigmoid(ageK × years past his retirement age + (ovrPivot − overall) / ovrPer + base, plus bumps).
+  retire: {
+    forcedAge: 40, // everyone retires at this age
+    ageK: 0.9,
+    ovrPivot: 62,
+    ovrPer: 6,
+    base: -1.2,
+    faBump: 1.2, // unsigned
+    injuryWeeks: 10, // a long injury at injuryAge or older...
+    injuryAge: 30,
+    injuryBump: 0.8,
   },
 
   sim: {
@@ -807,6 +876,27 @@ export const CONFIG = {
     draft: { perMissing: 1.5, bar: 72, pointsPerNeed: 4, emptySlot: 50 },
   },
 
+  // AI trade blocks: who each AI club shops, and why. Scores rank the candidates (plus a stable jitter).
+  tradeBlock: {
+    maxByMode: { rebuild: 4, balanced: 2, contend: 2 }, // players on the block
+    jitter: 4, // uniform 0..jitter added to every score
+    requestScore: 30, // an unhappy player (morale under morale.thresholds.wantsOut) who asked out
+    rebuildVetAge: 28, // a rebuilding club shops veterans this old...
+    rebuildVetOvr: 68, // ...this good: score = read − scoreBase + perYear × (age − rebuildVetAge)
+    rebuildVetPerYear: 2,
+    scoreBase: 50,
+    surplusOvr: 64, // a backup this good at a deep position (more than the template minus one)
+    capSpace: 8000, // $K: a club under this much room shops big contracts...
+    capHit: 8000, // ...of at least this hit...
+    capReplacement: 60, // ...that return less than capEfficiency points above this per $1M
+    capEfficiency: 1.2,
+    capScore: 20, // score = capScore + hit / capPer
+    capPer: 2000,
+    expiringAge: 31, // a balanced club shops an expiring veteran backup this old...
+    expiringOvr: 64, // ...this good: score = read − expiringBase
+    expiringBase: 55,
+  },
+
   // AI roster cuts.
   aiRoster: {
     trimPotMaxAge: 24, // camp cuts weigh upside for players this young...
@@ -893,6 +983,10 @@ export const CONFIG = {
     workout: { slots: 10, cost: 3, info: 14, illusionCut: 0.35 }, // private workouts per draft class: info, and a share of the college-tape misread the user's read sees through
     medical: { slots: 15, cost: 1 }, // medical checks per draft class: reveal durability
     recordMin: 2, // looks by a scout before his read goes into his track record
+    extendYears: 2, // years an extension adds
+    ages: [29, 64] as const,
+    leanSeasons: 2, // a scout's lean shows once leanPlayers of his players have this many seasons
+    leanPlayers: 3,
   },
 
   // Club facilities (every club; owner mode builds them). Levels 0–5; effects are indexed by level, and level 2 is the league average (no effect).
@@ -979,6 +1073,12 @@ export const CONFIG = {
       carsPerFan: 0.3,
       parkingElasticity: 0.9,
       playoffPrice: 1.6, // price multiplier on a home playoff game (demand is always there)
+      playoffInterest: 1.25, // demand multiplier on a home playoff game
+      minInterest: 0.2, // demand index floor
+      priceStep: 0.1, // priceFansK applies per this share the ticket is off the ref price
+      soldOutFill: 0.999, // attendance share that counts as a sellout
+      emptyFill: 0.85, // under this share full, the fans notice the empty seats
+      ticketRange: [20, 1000] as readonly [number, number], // $ the user can set the average ticket to
     },
 
     // Price levels for concessions and merch: multiplier on price, fan-meter points per home game (merch: per week).
@@ -1036,6 +1136,9 @@ export const CONFIG = {
       patch: [5_000, 12_000] as const, // jersey patch
       pouring: [3_000, 7_000] as const, // exclusive pouring rights
       years: [3, 7] as const,
+      takeoverYears: [1, 4] as const, // years left on the previous owner's deals
+      marketPull: 0.5, // where an offer lands in its band: this weight on market size, the rest on the fan meter
+      noise: [0.9, 1.1] as const, // multiplier on each offer
     },
 
     relocate: {
@@ -1049,6 +1152,7 @@ export const CONFIG = {
     },
 
     eventChance: 0.3, // chance per regular-season week of an owner event
+    logMax: 200, // owner log entries kept
     insolventGrace: 0, // $K below zero (after the credit line) at season's end that forces a sale
     bailout: 60_000, // $K of personal fortune a bailout puts back in after a forced sale for insolvency
     bailoutFans: -10,
@@ -1060,8 +1164,9 @@ export const CONFIG = {
   },
 
   // Player mood: morale drifts each week toward a target built from explainable drivers (engine/morale.ts).
-  // Driver values are morale points; "pref-scaled" ones multiply by 3 × the player's matching pref (avg pref ≈ 1/3).
+  // Driver values are morale points; "pref-scaled" ones multiply by prefScale × the player's matching pref (avg pref ≈ 1/3).
   morale: {
+    prefScale: 3,
     base: 63, // resting target before drivers
     characterWeight: 0.1, // target points per point of character above 50
     driftPerWeek: 0.15, // share of the gap to the target closed each regular-season week (and once at camp)
@@ -1136,7 +1241,6 @@ export const CONFIG = {
     eventChance: 0.55, // chance of a career event each week
     eventMemory: 6, // an event can't repeat until this many others have fired
     agentSignChance: 0.35, // "call your agent" success chance per call, scaled by media overall
-    retireForcedAge: 40,
     // Game grade 0–100 from the box score (sets the week's trust and fame change).
     grade: {
       qb: { minAtt: 8, base: 60, cmpRef: 0.62, cmp: 40, ypaRef: 6.8, ypa: 6, td: 8, int: -12, sack: -3, rushYd: 0.2 },
@@ -1155,7 +1259,18 @@ export const CONFIG = {
       'lifetime' | 'generational' | 'first' | 'day2' | 'day3' | 'udfa',
       { ovr: readonly [number, number]; pot: readonly [number, number]; pick: readonly [number, number]; athletic?: number }
     >,
-    needSoftness: 4, // team choice for a created rookie: weight exp((74 − weakest starter) / this)
+    needSoftness: 4, // team choice for a created rookie: weight exp((needBar − weakest starter) / this)
+    needBar: 74,
+    needEmptySlot: 45, // a missing starter counts as this overall
+    rookieAge: 22,
+    udfaYears: 3, // an undrafted rookie's minimum deal
+    takeoverFame: { pivot: 55, perOvr: 1.5, perSeason: 2, perAward: 5, range: [5, 90] as readonly [number, number] }, // starting fame taking over an existing player
+    trustGradePivot: 60, // game grade where trust doesn't move
+    fameGradePivot: 70, // game grade above which fame grows
+    goodGrade: 70, // the log calls a game good at or above...
+    badGrade: 45, // ...and bad below
+    backupWear: 0.5, // share of gameWear for a game without enough volume to grade
+    gradesKept: 120, // game grades kept in the career record
     endorseMinFame: 30, // fame needed for endorsement shoots
     endorsePay: 0.1, // $K per fame² per shoot
     wantResignMinOvr: 64, // mirrors the AI re-sign rule (flow.aiWantsToResign)

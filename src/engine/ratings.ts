@@ -51,9 +51,9 @@ export function minSalary(experience: number): number {
 /** Fair annual value ($K) of a player with a given (perceived) overall. */
 export function marketValue(ovr: number, pos: Pos, age: number, experience = 4): number {
   const M = CONFIG.market;
-  let v = M.maxSalary[pos] * Math.pow(Math.min(1, Math.max(0, ovr - M.floor) / (99 - M.floor)), M.exp);
+  let v = M.maxSalary[pos] * Math.pow(Math.min(1, Math.max(0, ovr - M.floor) / (CONFIG.dev.ratingMax - M.floor)), M.exp);
   const peak = CONFIG.peakAge[pos];
-  if (age > peak + 1) v *= Math.max(0.35, 1 - (age - peak - 1) * 0.1);
+  if (age > peak + M.agingFrom) v *= Math.max(M.agingFloor, 1 - (age - peak - M.agingFrom) * M.agingPerYear);
   return Math.round(Math.max(minSalary(experience), minSalary(experience) + v));
 }
 
@@ -67,18 +67,8 @@ export function tagValue(pos: Pos): number {
 }
 
 export function letterGrade(v: number): string {
-  if (v >= 93) return 'A+';
-  if (v >= 88) return 'A';
-  if (v >= 84) return 'A-';
-  if (v >= 80) return 'B+';
-  if (v >= 76) return 'B';
-  if (v >= 72) return 'B-';
-  if (v >= 68) return 'C+';
-  if (v >= 64) return 'C';
-  if (v >= 60) return 'C-';
-  if (v >= 55) return 'D+';
-  if (v >= 50) return 'D';
-  return 'F';
+  const G = CONFIG.grades.letter;
+  return (G.find((g) => v >= g.min) ?? G[G.length - 1]!).letter;
 }
 
 export type PlayerGrade = (typeof CONFIG.grades.player)[number];

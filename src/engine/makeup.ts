@@ -128,7 +128,7 @@ export interface DevRead {
 export function perceivedDev(l: League, teamId: number, p: Player): DevRead | null {
   const info = infoLevel(l, teamId, p);
   if (info < K.devRevealInfo) return null;
-  const blur = 1 + 2 * (1 - info / 100);
+  const blur = 1 + K.devBlur * (1 - info / 100);
   const peak = p.dev.peak + K.devSd.peak * blur * hashNormal(l.seed, teamId, p.id, 'dev-peak');
   const growth = p.dev.growth + K.devSd.growth * blur * hashNormal(l.seed, teamId, p.id, 'dev-growth');
   const decline = p.dev.decline + K.devSd.decline * blur * hashNormal(l.seed, teamId, p.id, 'dev-decline');

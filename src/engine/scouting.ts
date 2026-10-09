@@ -105,7 +105,7 @@ export function applyExtendScout(l: League, id: number): string | null {
   const ask = scoutAsk(l, s);
   if (staffPayroll(l, l.userTeamId) - s.salary + ask > staffBudget(l)) return 'Not enough room in the staff budget.';
   s.salary = ask;
-  s.years += 2;
+  s.years += CONFIG.scouts.extendYears;
   return null;
 }
 
@@ -149,7 +149,7 @@ export function scoutTrackRecord(l: League, scoutId: number): TrackRow[] {
  * How a scout's draft-day reads compare with how his players turned out, relative to the rest of the staff
  * (everyone's players develop, so only the difference says anything). Null until he has enough seasoned picks.
  */
-export function scoutLean(l: League, scoutId: number, minSeasons = 2, minPlayers = 3): { n: number; lean: number } | null {
+export function scoutLean(l: League, scoutId: number, minSeasons: number = CONFIG.scouts.leanSeasons, minPlayers: number = CONFIG.scouts.leanPlayers): { n: number; lean: number } | null {
   const gaps = new Map<number, number[]>();
   for (const rec of l.scoutRecords ?? []) {
     const p = l.players[rec.playerId];
