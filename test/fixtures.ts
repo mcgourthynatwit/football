@@ -20,23 +20,22 @@ const MODE = process.env.FIXTURE_KEY === 'golden' ? 'golden' : 'source';
 
 let keyPrefix: string | null = null;
 
-function prefix(): string {
+export function prefix(): string {
   if (keyPrefix) return keyPrefix;
   const h = createHash('sha1');
   // The save shape (types) too: a refactor can add a field without changing any outcome.
-  if (MODE === 'golden')
-    for (const f of ['test/golden.json', 'src/engine/types.ts'])
-      if (existsSync(join(ROOT, f))) h.update(readFileSync(join(ROOT, f)));
-      else {
-        const walk = (dir: string) => {
-          for (const name of readdirSync(dir).sort()) {
-            const path = join(dir, name);
-            if (statSync(path).isDirectory()) walk(path);
-            else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) h.update(path.slice(ROOT.length)).update(readFileSync(path));
-          }
-        };
-        for (const d of ['engine', 'core', 'sports']) if (existsSync(join(ROOT, 'src', d))) walk(join(ROOT, 'src', d)); // every engine directory (PLAN §16.3)
+  if (MODE === 'golden') {
+    for (const f of ['test/golden.json', 'src/engine/types.ts']) if (existsSync(join(ROOT, f))) h.update(readFileSync(join(ROOT, f)));
+  } else {
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir).sort()) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) h.update(path.slice(ROOT.length)).update(readFileSync(path));
       }
+    };
+    for (const d of ['engine', 'core', 'sports']) if (existsSync(join(ROOT, 'src', d))) walk(join(ROOT, 'src', d)); // every engine directory (PLAN §16.3)
+  }
   return (keyPrefix = `${MODE}-${h.digest('hex').slice(0, 16)}`);
 }
 

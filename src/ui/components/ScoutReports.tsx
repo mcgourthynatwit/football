@@ -10,6 +10,7 @@ import { useStore } from '../../store/store';
 import { Grade } from './bits';
 import { Button, Select } from './ui';
 import { SCOUT_GROUP_LABEL } from '../../sports/football/scouting';
+import { intelOf } from '../../engine/intel';
 
 export const scoutName = (s: Scout) => `${s.first} ${s.last}`;
 export const scoutLabel = (s: Scout) => `${scoutName(s)} · ${s.specialty ? SCOUT_GROUP_LABEL[s.specialty as keyof typeof SCOUT_GROUP_LABEL] : 'Generalist'}`;
@@ -50,32 +51,32 @@ export function ScoutActions({ l, p }: { l: League; p: Player }) {
         <Button
           size="sm"
           icon={<Mic size={13} />}
-          disabled={l.scoutPoints < CONFIG.league.interviewCost || p.interviewed}
+          disabled={l.scoutPoints < CONFIG.league.interviewCost || intelOf(l, p.id).interviewed}
           onClick={() => act((lg) => applyInterview(lg, lg.players[p.id]!))}
         >
-          {p.interviewed ? 'Interviewed' : `Interview · ${CONFIG.league.interviewCost} pts`}
+          {intelOf(l, p.id).interviewed ? 'Interviewed' : `Interview · ${CONFIG.league.interviewCost} pts`}
         </Button>
         <Button
           size="sm"
           icon={<HeartPulse size={13} />}
-          disabled={!!p.workout || l.scoutPoints < W.cost || workoutsLeft(l) <= 0}
+          disabled={!!intelOf(l, p.id).workout || l.scoutPoints < W.cost || workoutsLeft(l) <= 0}
           title="A private workout: a much closer look, and part of the college-tape hype (or doubt) falls away for your staff."
           onClick={() => run((lg) => applyWorkout(lg, lg.players[p.id]!))}
         >
-          {p.workout ? 'Worked out' : `Workout · ${W.cost} pts (${workoutsLeft(l)} left)`}
+          {intelOf(l, p.id).workout ? 'Worked out' : `Workout · ${W.cost} pts (${workoutsLeft(l)} left)`}
         </Button>
         <Button
           size="sm"
           icon={<Stethoscope size={13} />}
-          disabled={!!p.medical || l.scoutPoints < M.cost || medicalsLeft(l) <= 0}
+          disabled={!!intelOf(l, p.id).medical || l.scoutPoints < M.cost || medicalsLeft(l) <= 0}
           title="Your doctors examine him: durability and how he handles pain."
           onClick={() => run((lg) => applyMedical(lg, lg.players[p.id]!))}
         >
-          {p.medical ? 'Medical done' : `Medical · ${M.cost} pt (${medicalsLeft(l)} left)`}
+          {intelOf(l, p.id).medical ? 'Medical done' : `Medical · ${M.cost} pt (${medicalsLeft(l)} left)`}
         </Button>
       </div>
       <span className="text-xs text-faint">
-        {l.scoutPoints} pts · scouted {p.userScout}×
+        {l.scoutPoints} pts · scouted {intelOf(l, p.id).points}×
       </span>
     </div>
   );
@@ -83,8 +84,9 @@ export function ScoutActions({ l, p }: { l: League; p: Player }) {
 
 /** Each scout's own read of a prospect: where they disagree is where a cross-check pays. */
 export function ScoutReports({ l, p }: { l: League; p: Player }) {
-  if (p.status !== 'prospect' || !p.looks) return null;
-  const rows = Object.entries(p.looks)
+  const looks = intelOf(l, p.id).looks;
+  if (p.status !== 'prospect' || !looks) return null;
+  const rows = Object.entries(looks)
     .map(([id, n]) => ({ s: scoutById(l, Number(id)), n }))
     .filter((r): r is { s: Scout; n: number } => !!r.s)
     .sort((a, b) => b.n - a.n);

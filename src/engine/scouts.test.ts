@@ -19,6 +19,7 @@ import {
 } from './scouting';
 import type { League, Player, Scout } from './types';
 import { football } from '../sports/football';
+import { intelFor, intelOf } from './intel';
 
 const SC = CONFIG.scouts;
 
@@ -58,11 +59,11 @@ describe('scouts', () => {
     const p = prospects(l).find((x) => scoutGroup(football, x.pos) === 'DB')!;
     const [db, gen1, gen2] = setStaff(l, { specialty: 'DB' }, { specialty: null }, { specialty: 'OL' });
     applyScout(l, p);
-    expect(p.looks).toEqual({ [db!.id]: 1 });
+    expect(intelOf(l, p.id).looks).toEqual({ [db!.id]: 1 });
     applyScout(l, p, 1, gen1!.id);
     applyScout(l, p, 1, gen2!.id);
-    expect(p.looks![gen1!.id]).toBe(1);
-    expect(p.userScout).toBe(3);
+    expect(intelOf(l, p.id).looks![gen1!.id]).toBe(1);
+    expect(intelOf(l, p.id).points).toBe(3);
     expect(applyScout(l, p, 1, 99_999)).toBe(false); // not one of ours
   });
 
@@ -73,8 +74,8 @@ describe('scouts', () => {
     expect(lookQuality(football, good!, p)).toBeGreaterThan(lookQuality(football, bad!, p));
     expect(lookQuality(football, spec!, p)).toBeGreaterThan(lookQuality(football, good!, p));
     const infoAfter = (s: Scout) => {
-      p.looks = { [s.id]: 4 };
-      p.userScout = 4;
+      intelFor(l, p.id).looks = { [s.id]: 4 };
+      intelFor(l, p.id).points = 4;
       return infoLevel(l, l.userTeamId, p);
     };
     expect(infoAfter(good!)).toBeGreaterThan(infoAfter(bad!));
@@ -90,8 +91,8 @@ describe('scouts', () => {
     // Same looks, same noise draw (combined read): the only difference is who took them.
     const readWith = (looks: Record<number, number>) => {
       invalidateCaches();
-      p.looks = looks;
-      p.userScout = Object.values(looks).reduce((s, x) => s + x, 0);
+      intelFor(l, p.id).looks = looks;
+      intelFor(l, p.id).points = Object.values(looks).reduce((s, x) => s + x, 0);
       return perceivedAttr(l, l.userTeamId, p, phys).mean;
     };
     const biased2 = readWith({ [fan!.id]: 2 }) - readWith({ [clean.id]: 2 });
@@ -101,7 +102,7 @@ describe('scouts', () => {
     const mixed = readWith({ [fan!.id]: 4, [plain!.id]: 4 }) - readWith({ [clean.id]: 8 });
     expect(mixed).toBeCloseTo(SC.bias / 2, 0);
     // His own report carries all of it.
-    p.looks = { [fan!.id]: 4, [clean.id]: 4 };
+    intelFor(l, p.id).looks = { [fan!.id]: 4, [clean.id]: 4 };
     expect(scoutRead(l, fan!, p).ovr.mean).not.toBe(scoutRead(l, clean, p).ovr.mean);
   });
 
@@ -123,7 +124,7 @@ describe('scouts', () => {
     expect(
       applyWorkout(
         l,
-        ps.find((x) => !x.workout)!,
+        ps.find((x) => !intelOf(l, x.id).workout)!,
       ),
     ).not.toBeNull();
   });
@@ -170,8 +171,8 @@ describe('scouts', () => {
     high!.bias = null;
     const ps = prospects(l).slice(0, 8);
     for (const p of ps) {
-      p.looks = { [high!.id]: 3, [fair!.id]: 3 };
-      p.userScout = 6;
+      intelFor(l, p.id).looks = { [high!.id]: 3, [fair!.id]: 3 };
+      intelFor(l, p.id).points = 6;
       p.draft = { season: l.season, round: 1, pick: 1, teamId: 0 };
     }
     applyRecordScoutReads(l, l.season);

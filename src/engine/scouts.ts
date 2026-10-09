@@ -9,6 +9,7 @@ import { clamp, hashNormal, Rng } from './core/rng';
 import { randomName } from './gen/names';
 import type { Attr, League, Player, Pos, Scout, ScoutBias } from './types';
 import { sportOf, type Sport } from './sport';
+import { intelOf } from './intel';
 
 const S = CONFIG.scouts;
 
@@ -61,14 +62,15 @@ export function weightedLooks(l: League, p: Player): number {
   const sp = sportOf(l);
   let total = 0;
   let attached = 0;
-  if (p.looks)
-    for (const id in p.looks) {
-      const n = p.looks[id]!;
+  const it = intelOf(l, p.id);
+  if (it.looks)
+    for (const id in it.looks) {
+      const n = it.looks[id]!;
       const s = scoutById(l, Number(id));
       attached += n;
       total += n * (s ? lookQuality(sp, s, p) : 1);
     }
-  return total + Math.max(0, p.userScout - attached);
+  return total + Math.max(0, it.points - attached);
 }
 
 /** Rating points a scout's bias moves his read of one attribute (or 'pot' for the ceiling). */
@@ -90,17 +92,18 @@ export function biasShift(sport: Sport, s: Scout, p: Player, attr: Attr | 'pot')
 
 /** Our combined read's bias on a prospect: each scout's bias, weighted by his share of the looks. */
 export function userBiasShift(l: League, p: Player, attr: Attr | 'pot'): number {
-  if (!p.looks || p.status !== 'prospect') return 0;
+  const it = intelOf(l, p.id);
+  if (!it.looks || p.status !== 'prospect') return 0;
   const sp = sportOf(l);
   let n = 0;
   let shift = 0;
-  for (const id in p.looks) {
-    const k = p.looks[id]!;
+  for (const id in it.looks) {
+    const k = it.looks[id]!;
     n += k;
     const s = scoutById(l, Number(id));
     if (s) shift += k * biasShift(sp, s, p, attr);
   }
-  return n ? shift / Math.max(n, p.userScout) : 0;
+  return n ? shift / Math.max(n, it.points) : 0;
 }
 
 /** Who takes the next look: a specialist for his group if we have one, else whoever has looked least (a cross-check). */
@@ -108,7 +111,7 @@ export function pickScout(l: League, p: Player): Scout | null {
   const staff = teamScouts(l);
   if (!staff.length) return null;
   const g = scoutGroup(sportOf(l), p.pos);
-  const looks = (s: Scout) => p.looks?.[s.id] ?? 0;
+  const looks = (s: Scout) => intelOf(l, p.id).looks?.[s.id] ?? 0;
   return [...staff].sort((a, b) => Number(b.specialty === g) - Number(a.specialty === g) || looks(a) - looks(b) || a.id - b.id)[0]!;
 }
 

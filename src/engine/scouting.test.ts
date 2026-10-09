@@ -11,6 +11,7 @@ import type { League } from './types';
 import { facilityScoutPoints } from './club/facilities';
 import { teamPlayers } from './roster';
 import { capSpace, draftYearCapSpace } from './cap';
+import { intelFor, intelOf } from './intel';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league
@@ -28,7 +29,7 @@ function playWeeks(lg: League, weeks: number) {
 
 const spentOn = (lg: League) =>
   consensusBoard(lg)
-    .map((p, i) => ({ rank: i + 1, pts: p.userScout }))
+    .map((p, i) => ({ rank: i + 1, pts: intelOf(lg, p.id).points }))
     .filter((x) => x.pts > 0);
 
 describe('projected draft order', () => {
@@ -134,7 +135,7 @@ describe('auto scouting', () => {
       const lg = league('as-focus');
       playWeeks(lg, 6);
       lg.scoutPoints = 80;
-      for (const p of Object.values(lg.players)) p.userScout = 0;
+      for (const p of Object.values(lg.players)) intelFor(lg, p.id).points = 0;
       setAutoScout(lg, { focus, reserve: 0, interviews: false });
       applyAutoScout(lg);
       const windows = userPickWindows(lg);
@@ -154,13 +155,13 @@ describe('auto scouting', () => {
   it('gives targets extra looks and interviews well-scouted prospects', () => {
     const lg = league('as-target');
     const deep = consensusBoard(lg)[220]!;
-    deep.tag = 'Target';
+    intelFor(lg, deep.id).tag = 'Target';
     lg.scoutPoints = 120; // enough for some prospect to clear interviewMinScout before the budget runs out
     setAutoScout(lg, { reserve: 0, interviews: true });
     const r = applyAutoScout(lg);
-    expect(deep.userScout).toBeGreaterThan(0);
+    expect(intelOf(lg, deep.id).points).toBeGreaterThan(0);
     expect(r.interviews).toBeGreaterThan(0);
-    for (const p of consensusBoard(lg)) if (p.interviewed) expect(p.userScout).toBeGreaterThanOrEqual(CONFIG.scouting.interviewMinScout);
+    for (const p of consensusBoard(lg)) if (intelOf(lg, p.id).interviewed) expect(intelOf(lg, p.id).points).toBeGreaterThanOrEqual(CONFIG.scouting.interviewMinScout);
   });
 
   it('runs weekly in the season only when enabled', () => {

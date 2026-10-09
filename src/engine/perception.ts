@@ -8,6 +8,7 @@ import { biasShift, lookQuality, userBiasShift, weightedLooks } from './scouts';
 import { sportOf, type Sport } from './sport';
 import type { Attr, League, Player, Pos, Scout, TraitKey } from './types';
 import { facilityAiScoutInfo } from './club/facilities';
+import { intelOf } from './intel';
 
 const P = CONFIG.perception;
 const [LO, HI] = P.readRange;
@@ -16,7 +17,7 @@ export const MEDIA = -1; // the public consensus "team"
 export function infoLevel(league: League, teamId: number, p: Player): number {
   if (p.status === 'prospect') {
     let info = P.prospectBase;
-    if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0);
+    if (teamId === league.userTeamId) info += weightedLooks(league, p) * P.userScoutPerPoint + (intelOf(league, p.id).workout ? CONFIG.scouts.workout.info : 0);
     else if (teamId === MEDIA) info += P.mediaProspectInfo;
     else info += aiScoutInfo(league, teamId, p);
     return clamp(info, 0, P.prospectMaxInfo);
@@ -40,7 +41,7 @@ export function sdFromInfo(info: number): number {
 
 function illusionFactor(league: League, teamId: number, p: Player): number {
   // A private workout lets our staff see past some of the college tape (PLAN §4.2: the only pre-draft crack in the shared misread).
-  const seen = teamId === league.userTeamId && p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1;
+  const seen = teamId === league.userTeamId && intelOf(league, p.id).workout ? 1 - CONFIG.scouts.workout.illusionCut : 1;
   if (p.status === 'prospect') return seen;
   let f = Math.max(0, 1 - p.experience / P.illusionFadeYears);
   if (p.teamId === teamId) f *= Math.max(0, 1 - P.ownIllusionFade * p.yearsWithTeam);
@@ -166,7 +167,7 @@ export function perceivedPotential(league: League, teamId: number, p: Player): E
 
 export function perceivedTrait(league: League, teamId: number, p: Player, trait: TraitKey): number | null {
   const info = infoLevel(league, teamId, p);
-  const revealed = teamId === league.userTeamId && p.userRevealed[trait];
+  const revealed = teamId === league.userTeamId && intelOf(league, p.id).revealed[trait];
   if (!revealed && info < P.traitRevealInfo) return null;
   const sd = revealed ? P.traitSd.revealed : P.traitSd.read;
   return clamp(p.traits[trait] + sd * hashNormal(league.seed, teamId, p.id, trait), LO, HI);
@@ -220,9 +221,10 @@ export function range80(e: Estimate): [number, number] {
 /** One scout's own report on a prospect: only his looks, his noise and his full bias (plus the tape everyone sees). */
 export function scoutRead(league: League, s: Scout, p: Player): { ovr: Estimate; pot: Estimate } {
   const sp = sportOf(league);
-  const info = clamp(P.prospectBase + (p.looks?.[s.id] ?? 0) * lookQuality(sp, s, p) * P.userScoutPerPoint + (p.workout ? CONFIG.scouts.workout.info : 0), 0, P.prospectMaxInfo);
+  const it = intelOf(league, p.id);
+  const info = clamp(P.prospectBase + (it.looks?.[s.id] ?? 0) * lookQuality(sp, s, p) * P.userScoutPerPoint + (it.workout ? CONFIG.scouts.workout.info : 0), 0, P.prospectMaxInfo);
   const base = sdFromInfo(info);
-  const ill = p.illusion * (p.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1);
+  const ill = p.illusion * (it.workout ? 1 - CONFIG.scouts.workout.illusionCut : 1);
   const w = sp.overallWeights[p.pos];
   let sum = 0;
   let tw = 0;

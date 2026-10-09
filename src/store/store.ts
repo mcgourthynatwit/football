@@ -23,6 +23,7 @@ import { ensureMakeup } from '../engine/makeup';
 import { ensureScouts } from '../engine/scouts';
 import { upgradeOwnerSave } from '../engine/owner/owner';
 import { computeStandings, recordStr } from '../engine/season/standings';
+import { upgradeIntel } from '../engine/intel';
 
 export const MAX_COMPARE = 4;
 const SAVE_DELAY_MS = 400;
@@ -115,6 +116,7 @@ export const useStore = create<AppState>((set, get) => {
     clearCompare: () => set({ compare: [], compareOpen: false }),
     setCompareOpen: (compareOpen) => set({ compareOpen, playerModal: compareOpen ? null : get().playerModal }),
     setLeague: (league, saveId) => {
+      if (league) upgradeIntel(league); // intel moved off players onto League.user (R3); first, since the rest read it
       // Saves from before coaching staffs get theirs generated from the league seed.
       if (league) ensureStaff(league);
       if (league) ensureMakeup(league); // and makeup traits / development curves

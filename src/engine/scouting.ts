@@ -9,6 +9,7 @@ import { pickScout, scoutAsk, scoutById, scoutMarket, SCOUT_GONE, teamScouts } f
 import { staffBudget, staffPayroll } from './staff/staff';
 import type { AutoScoutFocus, AutoScoutSettings, League, Player, Pos, Scout, ScoutRecord } from './types';
 import { isSpecialist, sportOf } from './sport';
+import { intelFor, intelOf } from './intel';
 
 const S = CONFIG.scouting;
 
@@ -26,17 +27,18 @@ export function applyScout(league: League, p: Player, pts = 1, scoutId?: number)
   const s = scoutId !== undefined ? teamScouts(league).find((x) => x.id === scoutId) : pickScout(league, p);
   if (scoutId !== undefined && !s) return false;
   league.scoutPoints -= pts;
-  p.userScout += pts;
+  const it = intelFor(league, p.id);
+  it.points += pts;
   if (s) {
-    p.looks ??= {};
-    p.looks[s.id] = (p.looks[s.id] ?? 0) + pts;
+    it.looks ??= {};
+    it.looks[s.id] = (it.looks[s.id] ?? 0) + pts;
   }
   return true;
 }
 
 // ---------- workouts and medicals (per draft class, limited slots) ----------
 
-const classFlagged = (l: League, f: 'workout' | 'medical') => Object.values(l.players).filter((p) => p.status === 'prospect' && p[f]).length;
+const classFlagged = (l: League, f: 'workout' | 'medical') => Object.values(l.players).filter((p) => p.status === 'prospect' && intelOf(l, p.id)[f]).length;
 
 export function workoutsLeft(l: League): number {
   return CONFIG.scouts.workout.slots - classFlagged(l, 'workout');
@@ -50,11 +52,11 @@ export function medicalsLeft(l: League): number {
 export function applyWorkout(l: League, p: Player): string | null {
   const W = CONFIG.scouts.workout;
   if (p.status !== 'prospect') return 'Only draft prospects come in for workouts.';
-  if (p.workout) return 'Already worked him out.';
+  if (intelOf(l, p.id).workout) return 'Already worked him out.';
   if (workoutsLeft(l) <= 0) return `All ${W.slots} workout slots for this class are used.`;
   if (l.scoutPoints < W.cost) return 'Not enough scouting points.';
   l.scoutPoints -= W.cost;
-  p.workout = true;
+  intelFor(l, p.id).workout = true;
   return null;
 }
 
@@ -62,13 +64,14 @@ export function applyWorkout(l: League, p: Player): string | null {
 export function applyMedical(l: League, p: Player): string | null {
   const M = CONFIG.scouts.medical;
   if (p.status !== 'prospect') return 'Only draft prospects get pre-draft medicals.';
-  if (p.medical) return 'Already examined.';
+  if (intelOf(l, p.id).medical) return 'Already examined.';
   if (medicalsLeft(l) <= 0) return `All ${M.slots} medical slots for this class are used.`;
   if (l.scoutPoints < M.cost) return 'Not enough scouting points.';
   l.scoutPoints -= M.cost;
-  p.medical = true;
-  p.userRevealed.injuryProne = true;
-  p.userRevealed.toughness = true;
+  const it = intelFor(l, p.id);
+  it.medical = true;
+  it.revealed.injuryProne = true;
+  it.revealed.toughness = true;
   return null;
 }
 
@@ -117,9 +120,10 @@ export function applyRecordScoutReads(l: League, season: number): void {
   l.scoutRecords ??= [];
   if (l.scoutRecords.some((r) => r.season === season)) return;
   for (const p of Object.values(l.players)) {
-    if (p.draft?.season !== season || !p.looks) continue;
-    for (const id in p.looks) {
-      const n = p.looks[id]!;
+    const looks = intelOf(l, p.id).looks;
+    if (p.draft?.season !== season || !looks) continue;
+    for (const id in looks) {
+      const n = looks[id]!;
       const s = scoutById(l, Number(id));
       if (!s || n < CONFIG.scouts.recordMin) continue;
       const r = scoutRead(l, s, p);
@@ -168,16 +172,15 @@ export function scoutLean(l: League, scoutId: number, minSeasons: number = CONFI
   return { n: mine.length, lean: Math.round((avg(all) - avg(mine)) * 10) / 10 };
 }
 
+/** What an interview reveals: character and the makeup traits a conversation shows. */
+const INTERVIEW_REVEALS = ['character', 'workEthic', 'coachability', 'leadership', 'ego', 'competitiveness'] as const;
+
 export function applyInterview(league: League, p: Player): boolean {
-  if (p.interviewed || league.scoutPoints < CONFIG.league.interviewCost) return false;
+  if (intelOf(league, p.id).interviewed || league.scoutPoints < CONFIG.league.interviewCost) return false;
   league.scoutPoints -= CONFIG.league.interviewCost;
-  p.interviewed = true;
-  p.userRevealed.character = true;
-  p.userRevealed.workEthic = true;
-  p.userRevealed.coachability = true;
-  p.userRevealed.leadership = true;
-  p.userRevealed.ego = true;
-  p.userRevealed.competitiveness = true;
+  const it = intelFor(league, p.id);
+  it.interviewed = true;
+  for (const t of INTERVIEW_REVEALS) it.revealed[t] = true;
   return true;
 }
 
@@ -238,7 +241,7 @@ function priorities(league: League, focus: AutoScoutFocus): { p: Player; w: numb
     } else if (mode === 'needs') w = Math.exp(-rank / S.needDecay) * (1 + needOf(p.pos));
     else w = Math.exp(-rank / S.topDecay);
     if (isSpecialist(sportOf(league), p.pos)) w *= S.specialistMult;
-    if (p.tag) w = (w + S.targetBase) * S.targetMult;
+    if (intelOf(league, p.id).tag) w = (w + S.targetBase) * S.targetMult;
     return { p, w };
   });
 }
@@ -264,11 +267,12 @@ export function applyAutoScout(league: League): AutoScoutResult {
     let interview = false;
     for (const { p, w } of pri) {
       if (w <= 0) continue;
-      if (p.userScout < S.maxPerProspect) {
-        const g = w / (1 + p.userScout);
+      const it = intelOf(league, p.id);
+      if (it.points < S.maxPerProspect) {
+        const g = w / (1 + it.points);
         if (g > bestGain) [best, bestGain, interview] = [p, g, false];
       }
-      if (cfg.interviews && !p.interviewed && p.userScout >= S.interviewMinScout && budget >= cost) {
+      if (cfg.interviews && !it.interviewed && it.points >= S.interviewMinScout && budget >= cost) {
         const g = (w * S.interviewValue) / (1 + S.interviewMinScout);
         if (g > bestGain) [best, bestGain, interview] = [p, g, true];
       }

@@ -21,6 +21,7 @@ import { createSim } from '../src/sports/football/match';
 import type { GameSim } from '../src/sports/football/match/game';
 import type { League } from '../src/engine/types';
 import { setRosterCheck } from '../src/engine/roster';
+import { intelOf } from '../src/engine/intel';
 
 export type Mode = 'coach' | 'owner' | 'career';
 export interface RunSpec {
@@ -91,7 +92,10 @@ export function project(l: League): Record<string, unknown> {
       retiredSeason: p.retiredSeason,
     })),
     stats: players.map((p) => [p.id, p.stats]),
-    intel: players.map((p) => [p.id, p.userScout, p.looks, p.workout, p.medical, p.userRevealed, p.interviewed, p.tag]),
+    intel: players.map((p) => {
+      const it = intelOf(l, p.id);
+      return [p.id, it.points, it.looks, it.workout, it.medical, it.revealed, it.interviewed, it.tag];
+    }),
     blocks: players.map((p) => [p.id, p.onBlock, p.blockReason]),
     teams: l.teams.map((t) => ({ id: t.id, depth: t.depth, plan: t.plan, deadCap: t.deadCap, capBonus: t.capBonus, mode: t.mode, staff: t.staff, staffDead: t.staffDead })),
     picks: l.picks,

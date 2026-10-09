@@ -19,6 +19,7 @@ import { archetypeEst, consensusTier, money, ovrEst, pname, POS_OPTIONS, POS_ORD
 import { ScoutStaff } from '../components/ScoutStaff';
 import { facilityScoutPoints } from '../../engine/club/facilities';
 import { draftYearCapSpace } from '../../engine/cap';
+import { intelFor, intelOf } from '../../engine/intel';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
 type BoardCol = 'cons' | 'tier' | 'pos' | 'arch' | 'name' | 'college' | 'age' | 'size' | 'ht' | 'wt' | DrillKey | 'ath' | 'ovr' | 'pot' | 'scouted' | 'range';
@@ -48,7 +49,7 @@ function useBoard(pos: Pos | 'ALL', tagged: boolean, init: BoardCol, near = fals
           ath: athleticScore(l, p) ?? -1,
         };
       })
-      .filter((x) => (pos === 'ALL' || x.p.pos === pos) && (!tagged || x.p.tag) && (!near || x.range));
+      .filter((x) => (pos === 'ALL' || x.p.pos === pos) && (!tagged || intelOf(l, x.p.id).tag) && (!near || x.range));
   }, [pos, tagged, near]);
   type Row = (typeof rows)[number];
   return useSort<Row, BoardCol>(
@@ -68,7 +69,7 @@ function useBoard(pos: Pos | 'ALL', tagged: boolean, init: BoardCol, near = fals
       ath: (r) => r.ath,
       ovr: (r) => r.ovr.mean,
       pot: (r) => r.pot.mean,
-      scouted: (r) => r.p.userScout + (r.p.interviewed ? 0.5 : 0),
+      scouted: (r) => intelOf(l, r.p.id).points + (intelOf(l, r.p.id).interviewed ? 0.5 : 0),
       range: (r) => (r.range ? r.range.overall * 1000 + r.rank : 1e9),
     },
     { key: init, dir: init === 'cons' ? 'asc' : 'desc' },
@@ -356,7 +357,7 @@ export function Scouting() {
                     <td className="text-muted">{p.pos}</td>
                     <td className="font-medium text-fg">
                       {pname(p)}
-                      {p.tag && <Star size={12} className="ml-1.5 inline fill-warn text-warn" />}
+                      {intelOf(l, p.id).tag && <Star size={12} className="ml-1.5 inline fill-warn text-warn" />}
                     </td>
                     <td className="truncate text-muted">{arch.name}</td>
                     <td className="text-muted">
@@ -376,17 +377,20 @@ export function Scouting() {
                     </td>
                     <td>{range ? <Badge tone="accent">#{range.overall}</Badge> : <span className="text-faint">—</span>}</td>
                     <td className="num text-muted">
-                      {p.userScout}×{p.interviewed && <span className="ml-1 text-xs">· int</span>}
+                      {intelOf(l, p.id).points}×{intelOf(l, p.id).interviewed && <span className="ml-1 text-xs">· int</span>}
                     </td>
                     <td className="!py-1 text-right" onClick={(e) => e.stopPropagation()}>
                       <IconButton label="Scout (1 pt)" disabled={l.scoutPoints < 1} onClick={() => act((lg) => applyScout(lg, lg.players[p.id]!))}>
                         <Search size={14} />
                       </IconButton>
                       <IconButton
-                        label={p.tag ? 'Remove target' : 'Mark as target'}
-                        onClick={() => act((lg) => (lg.players[p.id]!.tag = lg.players[p.id]!.tag ? undefined : 'Target'))}
+                        label={intelOf(l, p.id).tag ? 'Remove target' : 'Mark as target'}
+                        onClick={() => act((lg) => {
+                          const it = intelFor(lg, p.id);
+                          it.tag = it.tag ? undefined : 'Target';
+                        })}
                       >
-                        <Star size={14} className={cx(p.tag && 'fill-warn text-warn')} />
+                        <Star size={14} className={cx(intelOf(l, p.id).tag && 'fill-warn text-warn')} />
                       </IconButton>
                     </td>
                   </tr>
@@ -601,7 +605,7 @@ export function DraftRoom() {
                     <td className="text-muted">{p.pos}</td>
                     <td className="font-medium text-fg">
                       {pname(p)}
-                      {p.tag && <Star size={12} className="ml-1.5 inline fill-warn text-warn" />}
+                      {intelOf(l, p.id).tag && <Star size={12} className="ml-1.5 inline fill-warn text-warn" />}
                       <span className="ml-2 text-xs font-normal text-faint">
                         {arch.name} · {p.college}
                       </span>

@@ -93,6 +93,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
     nextPickId: 1,
     nextEventId: 1,
     userTeamId: NO_USER,
+    user: { intel: {} },
     coach: {
       name: coachName,
       age: 42,

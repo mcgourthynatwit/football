@@ -7,6 +7,7 @@ import { defaultTuning, generateLeague, setUserTeam, type GenTuning } from './le
 import { football } from '../../sports/football';
 import { teamPlayers } from '../roster';
 import { payroll } from '../cap';
+import { intelOf } from '../intel';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');
@@ -49,7 +50,7 @@ describe('generated prior season', () => {
     expect(
       Object.values(lg.players)
         .filter((p) => p.status === 'prospect')
-        .every((p) => p.userScout === 0),
+        .every((p) => intelOf(lg, p.id).points === 0),
     ).toBe(true);
   });
 

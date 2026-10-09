@@ -1,3 +1,4 @@
+import type { Intel } from './intel';
 import type { Attr, Pos, Side, StaffRole } from './sport';
 
 export type { Attr, Pos } from './sport';
@@ -115,16 +116,8 @@ export interface Player {
   draft: { season: number; round: number; pick: number; teamId: number } | null;
   stats: Record<number, StatLine & { teamId: number }>;
   awards: string[];
-  // user organization knowledge extras
-  userScout: number; // scouting points invested by the user
-  looks?: Record<number, number>; // the user's scouting points on him, by scout id (absent before scouts, or for points spent by events)
-  workout?: boolean; // the user ran a private workout (prospects)
-  medical?: boolean; // the user's doctors examined him (prospects)
-  userRevealed: Partial<Record<TraitKey, true>>;
-  interviewed?: boolean;
   onBlock?: boolean;
   blockReason?: string; // why an AI team is shopping him
-  tag?: string; // user board tag
   retiredSeason?: number;
   learned?: Pos[]; // other positions he has played (no learning cost to move back); absent in older saves
   posPenalty?: number; // contact-skill points docked for being undersized at his current position (restored if he moves)
@@ -549,6 +542,7 @@ export interface League {
   nextEventId: number;
   userTeamId: number;
   coach: Coach;
+  user: { intel: Record<number, Intel> }; // what the user's front office knows (engine/intel.ts)
   staff?: Record<number, Staffer>; // every coach, employed or not (absent in older saves until backfilled)
   nextStaffId?: number;
   games: Game[]; // current season (regular + playoffs)

@@ -22,6 +22,7 @@ import { sportOf } from '../sport';
 import { CONFIG } from '../config/balance';
 import { releasePlayer, teamPlayers } from '../roster';
 import { applyExtension, capHit, capSpace } from '../cap';
+import { intelFor } from '../intel';
 
 type Draft = Omit<GameEvent, 'uid' | 'defId'>;
 
@@ -77,7 +78,7 @@ const DEFS: EventDef[] = [
     resolve: (l, ev, c, rng) => {
       const p = P(l, ev);
       if (!p) return 'The situation resolved itself.';
-      p.userRevealed.character = true;
+      intelFor(l, p.id).revealed.character = true;
       if (c === 'suspend') {
         p.suspension += 2;
         p.morale = clamp(p.morale - 15, 0, 100);
@@ -124,7 +125,7 @@ const DEFS: EventDef[] = [
     resolve: (l, ev, c) => {
       const p = P(l, ev);
       if (!p) return 'Noted.';
-      p.userRevealed.workEthic = true;
+      intelFor(l, p.id).revealed.workEthic = true;
       if (c === 'praise') {
         p.morale = clamp(p.morale + 10, 0, 100);
         adjust(l, { chem: 3 });
@@ -307,7 +308,7 @@ const DEFS: EventDef[] = [
       }
       if (c === 'challenge') {
         p.morale = clamp(p.morale - 10, 0, 100);
-        p.userRevealed.coachability = true;
+        intelFor(l, p.id).revealed.coachability = true;
         if (rng.chance(p.traits.coachability / 100)) {
           l.weekBoosts[l.userTeamId] = (l.weekBoosts[l.userTeamId] ?? 0) + 1.2;
           return `${p.last} responds with the best practice week of his career. The team feels it.`;
@@ -344,7 +345,7 @@ const DEFS: EventDef[] = [
         p.injury = { weeks: 1, desc: 'hamstring (precaution)' };
         return `${p.last} sits this week as a precaution.`;
       }
-      p.userRevealed.injuryProne = true;
+      intelFor(l, p.id).revealed.injuryProne = true;
       if (rng.chance(0.15 + p.traits.injuryProne / 250)) {
         const w = rng.int(3, 6);
         p.injury = { weeks: w, desc: 'hamstring strain' };
@@ -404,7 +405,7 @@ const DEFS: EventDef[] = [
     },
     resolve: (l, ev, c) => {
       const p = P(l, ev);
-      if (p) p.userRevealed.character = true;
+      if (p) intelFor(l, p.id).revealed.character = true;
       if (c === 'attend') {
         adjust(l, { fans: 4, chem: 2 });
         if (p) p.morale = clamp(p.morale + 8, 0, 100);
@@ -659,8 +660,8 @@ const DEFS: EventDef[] = [
       if (!p || c !== 'cross') return 'Noted.';
       if (l.scoutPoints < 3) return 'Not enough scouting points.';
       l.scoutPoints -= 3;
-      p.userScout += 5;
-      p.tag = p.tag ?? 'Sleeper?';
+      intelFor(l, p.id).points += 5;
+      intelFor(l, p.id).tag ??= 'Sleeper?';
       return `Report filed on ${p.last}. Check his player card for the tighter evaluation.`;
     },
   },
@@ -744,7 +745,7 @@ const DEFS: EventDef[] = [
     resolve: (l, ev, c, rng) => {
       const p = P(l, ev);
       if (!p) return '';
-      p.userRevealed.character = true;
+      intelFor(l, p.id).revealed.character = true;
       if (c === 'cooperate') {
         if (rng.chance(0.5)) {
           adjust(l, { trust: 2 });
@@ -793,7 +794,7 @@ const DEFS: EventDef[] = [
     resolve: (l, ev, c) => {
       const p = P(l, ev);
       if (!p) return '';
-      p.userScout += 4;
+      intelFor(l, p.id).points += 4;
       if (c === 'promote' && p.teamId === l.userTeamId) {
         const team = l.teams[l.userTeamId]!;
         const arr = team.depth[p.pos].filter((x) => x !== p.id);

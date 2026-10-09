@@ -515,7 +515,10 @@ function compactOldPlayers(l: League) {
     const p = l.players[id]!;
     if (p.status === 'retired' && (p.retiredSeason ?? 0) < l.season - 1) {
       const hasStats = Object.keys(p.stats).length > 0;
-      if (!hasStats && !p.awards.length) delete l.players[id];
+      if (!hasStats && !p.awards.length) {
+        delete l.players[id];
+        delete l.user.intel[p.id];
+      }
     }
   }
   rosterChanged(l);
