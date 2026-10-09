@@ -8,7 +8,7 @@ import { addNews } from '../news';
 import { rulesOf, sportOf } from '../sport';
 import { coachArchetype, schemeById, schemesFor, type CoachArchetype, type StaffSpec } from './model';
 import { applyFire, staffOf, SKILLS, type Skill } from './staff';
-import { modeOf } from '../modes/mode';
+import { coachOf, modeOf } from '../modes/mode';
 import { asStaffId, type TeamId } from '../ids';
 
 const U = CONFIG.staff.userCoach;
@@ -94,9 +94,9 @@ export function applyUserCoach(l: League, b: CoachBuild): string | null {
   if (staffOf(l, l.userTeamId, st.head)) applyFire(l, l.userTeamId, st.head, { quiet: true, noBuyout: true });
   const s: Staffer = {
     id: asStaffId(l.nextStaffId!++),
-    ...splitName(l.coach.name),
+    ...splitName(coachOf(l).name),
     role: st.head,
-    age: l.coach.age,
+    age: coachOf(l).age,
     arch: b.arch,
     tactics: b.tactics,
     develop: b.develop,

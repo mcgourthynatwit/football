@@ -100,7 +100,7 @@ export function project(l: League): Record<string, unknown> {
       const it = intelOf(l, p.id);
       return [p.id, it.points, it.looks, it.workout, it.medical, it.revealed, it.interviewed, it.tag];
     }),
-    blocks: players.map((p) => [p.id, p.onBlock, p.blockReason]),
+    blocks: l.teams.map((t) => t.block),
     teams: l.teams.map((t) => ({ id: t.id, depth: t.depth, plan: t.plan, deadCap: t.deadCap, capBonus: t.capBonus, mode: t.mode, staff: t.staff, staffDead: t.staffDead })),
     picks: l.picks,
     draft: [l.draft, l.draftClassSeason],

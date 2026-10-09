@@ -6,7 +6,7 @@ import { CONFIG } from '../src/engine/config/balance';
 import { activeRosterCount, rosterChanged, teamPlayers } from '../src/engine/roster';
 import { capSpace } from '../src/engine/cap';
 import { jobOffers } from '../src/engine/modes/coach';
-import { stayOnJob, takeJob } from '../src/engine/modes/mode';
+import { coachOf, stayOnJob, takeJob } from '../src/engine/modes/mode';
 import { rulesOf } from '../src/engine/sport';
 import { asTeamId } from '../src/engine/ids';
 
@@ -15,11 +15,11 @@ describe('season loop', () => {
     const lg = testLeague('stay-on-job');
     setUserTeam(lg, asTeamId(4));
     lg.phase = 'fired';
-    lg.coach.trust = 0;
+    coachOf(lg).trust = 0;
     stayOnJob(lg);
     expect(lg.userTeamId).toBe(4);
     expect(lg.phase).toBe('seasonEnd');
-    expect(lg.coach.trust).toBeGreaterThanOrEqual(CONFIG.owner.fireThreshold);
+    expect(coachOf(lg).trust).toBeGreaterThanOrEqual(CONFIG.owner.fireThreshold);
     expect(advance(lg).ok).toBe(true);
   });
 

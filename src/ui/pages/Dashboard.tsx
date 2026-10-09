@@ -19,6 +19,7 @@ import { ovrEst, pname, teamName } from '../view';
 import { OwnerSummary } from './Owner';
 import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
 import { rulesOf } from '../../engine/sport';
+import { coachOf } from '../../engine/modes/mode';
 
 export function Dashboard() {
   const l = useLeague();
@@ -42,7 +43,7 @@ export function Dashboard() {
 }
 
 function CoachCard({ l }: { l: League }) {
-  const c = l.coach;
+  const c = coachOf(l);
   if (l.owner && l.mode === 'owner')
     return (
       <Card title="Owner and general manager">
@@ -213,7 +214,7 @@ function CurrentEvent({ l }: { l: League }) {
         <div className="grid grid-cols-3 gap-4">
           <Stat label="Roster" value={`${n} / ${rulesOf(l).rosterMax}`} tone={over ? 'bad' : undefined} />
           <Stat label="Week 1" value={opp ? `${first!.home === team.id ? 'vs' : 'at'} ${opp.abbrev}` : '—'} />
-          <Stat label="Owner's goal" value={l.coach.goal.text} small />
+          <Stat label="Owner's goal" value={coachOf(l).goal.text} small />
         </div>
         <p className="mt-3 text-[13px] text-muted">
           {over

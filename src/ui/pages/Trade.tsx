@@ -26,7 +26,7 @@ import { Badge, Button, Card, cx, Empty, PageHeader, Segmented, Select, SortTh, 
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst, teamName } from '../view';
 import { FitHint } from '../components/PositionChange';
 import { addNews } from '../../engine/news';
-import { teamPlayers } from '../../engine/roster';
+import { blockReason, onBlock, setBlock, teamPlayers } from '../../engine/roster';
 import { capHit, capSpace } from '../../engine/cap';
 import { rulesOf } from '../../engine/sport';
 import { asPlayerId, asTeamId, type PlayerId, type TeamId } from '../../engine/ids';
@@ -126,14 +126,14 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
       cap: (r) => capHit(r.p.contract),
       // Your own players have no single asking price — each partner values them differently.
       value: (r) => (r.mine ? -Infinity : outgoingValue(l, r.p.teamId!, { kind: 'player', id: r.p.id })),
-      reason: (r) => (r.mine ? 'Listed by you' : (r.p.blockReason ?? '')),
+      reason: (r) => (r.mine ? 'Listed by you' : (blockReason(l, r.p) ?? '')),
     },
     { key: 'ovr', dir: 'desc' },
     ['pos', 'name', 'age', 'team', 'reason'],
   );
   const th = { sort, onSort };
   const candidates = teamPlayers(l, l.userTeamId)
-    .filter((p) => !p.onBlock)
+    .filter((p) => !onBlock(l, p))
     .sort((a, b) => POS_ORDER[a.pos] - POS_ORDER[b.pos] || ovrEst(l, b).mean - ovrEst(l, a).mean);
   const windowOpen = tradeWindowOpen(l);
   return (
@@ -155,7 +155,7 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
               value={null}
               placeholder="List a player"
               width="w-48"
-              onChange={(id) => act((lg) => (lg.players[id]!.onBlock = true))}
+              onChange={(id) => act((lg) => setBlock(lg, lg.players[id]!, ''))}
               options={candidates.map((p) => ({ value: p.id, label: `${p.pos} ${pname(p)}` }))}
             />
           )}
@@ -226,10 +226,10 @@ function BlockBoard({ l, pos, setPos, onOffer }: { l: League; pos: Pos | 'ALL'; 
                     {money(capHit(p.contract))} · {p.contract?.yearsLeft ?? 0}y
                   </td>
                   {mine ? <td className="num w-20 text-faint">—</td> : <ValueCell v={outgoingValue(l, p.teamId!, { kind: 'player', id: p.id })} />}
-                  <td className="text-muted">{mine ? 'Listed by you' : (p.blockReason ?? '—')}</td>
+                  <td className="text-muted">{mine ? 'Listed by you' : blockReason(l, p) || '—'}</td>
                   <td className="!py-1 text-right" onClick={(ev) => ev.stopPropagation()}>
                     {mine ? (
-                      <Button size="sm" icon={<X size={13} />} onClick={() => act((lg) => (lg.players[p.id]!.onBlock = false))}>
+                      <Button size="sm" icon={<X size={13} />} onClick={() => act((lg) => setBlock(lg, lg.players[p.id]!, null))}>
                         Remove
                       </Button>
                     ) : (
@@ -753,7 +753,7 @@ function AssetList({
       <td>
         <PlayerLink id={p.id}>{pname(p)}</PlayerLink>
         <span className="ml-1.5 text-xs text-faint">{p.age}</span>
-        {p.onBlock && !sel && (
+        {onBlock(l, p) && !sel && (
           <span className="ml-2">
             <Badge tone="accent">Block</Badge>
           </span>

@@ -12,8 +12,8 @@ import { depthBonus, isControlled } from '../modes/mode';
 import { addNews } from '../news';
 import { fmtM } from '../format';
 import { isSpecialist, rulesOf, sportOf } from '../sport';
-import { rosterChanged, teamPlayers } from '../roster';
-import { capHit, capSpace, deadMoneyIfReleased, makeContract } from '../cap';
+import { releasePlayer, rosterChanged, teamPlayers } from '../roster';
+import { capHit, capSpace, makeContract } from '../cap';
 import type { TeamId } from '../ids';
 
 export function askingAav(league: League, p: Player): number {
@@ -228,13 +228,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
     const minKeep = Math.max(1, sp.starters[p.pos] + (isSpecialist(sp, p.pos) ? 0 : R.keepExtra));
     if (c <= minKeep) continue;
     counts.set(p.pos, c - 1);
-    const t = league.teams[p.teamId!]!;
-    t.deadCap += deadMoneyIfReleased(league, p.contract);
-    p.teamId = null;
-    p.status = 'fa';
-    rosterChanged(league);
-    p.contract = null;
-    p.yearsWithTeam = 0;
+    releasePlayer(league, p);
     cut.push(p);
     n--;
   }
@@ -266,12 +260,7 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
     const c = counts.get(p.pos) ?? 0;
     if (c <= sportOf(league).starters[p.pos]) continue;
     counts.set(p.pos, c - 1);
-    team.deadCap += deadMoneyIfReleased(league, p.contract);
-    p.teamId = null;
-    p.status = 'fa';
-    rosterChanged(league);
-    p.contract = null;
-    p.yearsWithTeam = 0;
+    releasePlayer(league, p);
     cut.push(p);
   }
   fixDepth(league, team);

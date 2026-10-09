@@ -10,6 +10,7 @@ import { addNews } from '../news';
 import { fmtMoney } from '../format';
 import { teamPlayers } from '../roster';
 import { capHit } from '../cap';
+import { coachOf } from '../modes/mode';
 
 const O = CONFIG.ownerMode;
 
@@ -84,7 +85,7 @@ const DEFS: OwnerEventDef[] = [
   },
   {
     id: 'ow_boycott',
-    weight: (l, o) => (o.prices.ticket > refTicket(l, o.market) * 1.25 && l.coach.fans < 55 ? 2 : 0),
+    weight: (l, o) => (o.prices.ticket > refTicket(l, o.market) * 1.25 && coachOf(l).fans < 55 ? 2 : 0),
     build: (l, o) => ({
       title: 'Fans Organize a Boycott',
       icon: 'megaphone',
@@ -142,7 +143,7 @@ const DEFS: OwnerEventDef[] = [
   },
   {
     id: 'ow_viral',
-    weight: (l) => (l.coach.fans >= 55 ? 0.6 : 0.15),
+    weight: (l) => (coachOf(l).fans >= 55 ? 0.6 : 0.15),
     build: (l) => ({
       title: 'A Shirt Goes Viral',
       icon: 'sparkles',
@@ -218,7 +219,7 @@ const DEFS: OwnerEventDef[] = [
   },
   {
     id: 'ow_gala',
-    weight: (l) => (l.coach.fans < 45 ? 0.8 : 0.3),
+    weight: (l) => (coachOf(l).fans < 45 ? 0.8 : 0.3),
     build: (l) => ({
       title: 'Community Foundation Gala',
       icon: 'hand-heart',

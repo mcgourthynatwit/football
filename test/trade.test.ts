@@ -6,7 +6,7 @@ import { testLeague } from './fixtures';
 import { perceivedOverall } from '../src/engine/perception';
 import { assetValue, evaluateTrade, executeTrade, playerValue, retainedSalary, rosterSize, teamAssets, type Asset } from '../src/engine/trade/trade';
 import type { League } from '../src/engine/types';
-import { releasePlayer, rosterChanged, teamPlayers } from '../src/engine/roster';
+import { blockReason, releasePlayer, rosterChanged, setBlock, teamPlayers } from '../src/engine/roster';
 import { capHit, capSpace } from '../src/engine/cap';
 import { rulesOf } from '../src/engine/sport';
 import { football } from '../src/sports/football';
@@ -267,8 +267,8 @@ describe('AI trade block', () => {
     const perTeam = new Map<number, number>();
     for (const p of b) {
       expect(p.teamId).not.toBe(USER);
-      expect(p.blockReason).toBeTruthy();
-      if (p.pos === 'K' || p.pos === 'P') expect(p.blockReason).toBe('Requested a trade');
+      expect(blockReason(l, p)).toBeTruthy();
+      if (p.pos === 'K' || p.pos === 'P') expect(blockReason(l, p)).toBe('Requested a trade');
       perTeam.set(p.teamId!, (perTeam.get(p.teamId!) ?? 0) + 1);
     }
     for (const n of perTeam.values()) expect(n).toBeLessThanOrEqual(4);
@@ -283,7 +283,7 @@ describe('AI trade block', () => {
       .filter((a) => a.kind === 'pick')
       .slice(0, 1);
     const on = evaluateTrade(l, target.teamId!, USER, offer, [{ kind: 'player', id: target.id }]);
-    target.onBlock = false;
+    setBlock(l, target, null);
     const off = evaluateTrade(l, target.teamId!, USER, offer, [{ kind: 'player', id: target.id }]);
     expect(on.valueOut).toBeLessThan(off.valueOut);
   });
@@ -293,9 +293,9 @@ describe('AI trade block', () => {
     const l = testLeague('block-test-2');
     setUserTeam(l, USER);
     const dump = teamPlayers(l, AI).find((p) => assetValue(l, AI, P(p.id), false) < 0)!;
-    dump.onBlock = false;
+    setBlock(l, dump, null);
     const off = outgoingValue(l, AI, P(dump.id));
-    dump.onBlock = true;
+    setBlock(l, dump, 'Cap relief');
     expect(outgoingValue(l, AI, P(dump.id))).toBeLessThanOrEqual(off);
   });
 });

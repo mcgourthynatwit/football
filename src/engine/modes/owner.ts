@@ -6,6 +6,7 @@ import { OWNER_VOICE_EVENTS, ownerOf } from '../owner/hooks';
 import { applyOwnerWeek, bailOut, buyFranchise, closeOwnerSeason, openOwnerProjects, openOwnerYear } from '../owner/owner';
 import { coachMode, reviewForOwner, startJob } from './coach';
 import type { Mode } from './mode';
+import { coachOf } from './mode';
 
 export const ownerMode: Mode = {
   ...coachMode,
@@ -26,10 +27,10 @@ export const ownerMode: Mode = {
   },
   reviewSeason(l, res, wins, record) {
     const met = reviewForOwner(l, res, wins);
-    addNews(l, `Season review: ${record}, ${res.label}. Fan expectation (${l.coach.goal.text}) ${met ? 'met' : 'missed'}.`, 'career', met ? 'briefcase' : 'alert');
+    addNews(l, `Season review: ${record}, ${res.label}. Fan expectation (${coachOf(l).goal.text}) ${met ? 'met' : 'missed'}.`, 'career', met ? 'briefcase' : 'alert');
     l.phase = closeOwnerSeason(l, res.champion) ? 'fired' : 'seasonEnd';
   },
-  seasonOpener: (l) => `Week 1 is here. The fans expect you to ${l.coach.goal.text.charAt(0).toLowerCase() + l.coach.goal.text.slice(1)}.`,
+  seasonOpener: (l) => `Week 1 is here. The fans expect you to ${coachOf(l).goal.text.charAt(0).toLowerCase() + coachOf(l).goal.text.slice(1)}.`,
   takeJob: (l, teamId) => startJob(l, teamId, () => buyFranchise(l, teamId), `You've bought the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}. Fresh start.`),
   stayOnJob(l) {
     if (bailOut(l)) return; // refused: not an insolvency sale

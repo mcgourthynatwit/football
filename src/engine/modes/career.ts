@@ -12,7 +12,6 @@ import { clamp, Rng } from '../core/rng';
 import { autoResolveEvents } from '../events/events';
 import { fmtMoney } from '../format';
 import { signPlayer } from '../offseason/market';
-import { retire } from '../offseason/progression';
 import { MEDIA, perceivedOverall } from '../perception';
 import { letterGrade } from '../ratings';
 import { advance, aiWantsToResign } from '../season/flow';
@@ -21,6 +20,7 @@ import { NO_USER, type Game, type League, type Phase, type Player } from '../typ
 import { coachMode } from './coach';
 import type { Mode } from './mode';
 import type { PlayerId, TeamId } from '../ids';
+import { retirePlayer } from '../roster';
 
 const K = CONFIG.career;
 
@@ -30,6 +30,7 @@ const teamName = (l: League, id: number) => `${l.teams[id]!.city} ${l.teams[id]!
 export function startCareer(l: League, playerId: PlayerId, fame?: number): void {
   const p = l.players[playerId]!;
   l.mode = 'career';
+  delete l.coach; // nobody coaches: the user plays
   l.userTeamId = NO_USER;
   l.career = newCareer(playerId, l.season, fame ?? takeoverFame(l, p));
   l.events = [];
@@ -208,7 +209,7 @@ export function retireCareer(l: League) {
   const c = l.career;
   const p = careerPlayer(l);
   if (!c || !p || c.retired) return;
-  retire(l, p);
+  retirePlayer(l, p);
   c.retired = true;
   careerLog(l, `You retired after ${p.experience} season${p.experience === 1 ? '' : 's'}.`, 'retire');
 }

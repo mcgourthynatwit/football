@@ -9,7 +9,7 @@ import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
 import { rulesOf, sportOf } from '../sport';
-import { onIr, teamPlayers, transferPlayer } from '../roster';
+import { onBlock, onIr, teamPlayers, transferPlayer } from '../roster';
 import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
 import type { Money, PickId, PlayerId, TeamId } from '../ids';
 
@@ -145,7 +145,7 @@ export function incomingValue(league: League, aiTeam: TeamId, a: Asset): number 
 export function outgoingValue(league: League, aiTeam: TeamId, a: Asset): number {
   const v = assetValue(league, aiTeam, a, false);
   // Only discount real value: shopping a negative-value contract shouldn't make it harder to dump.
-  return a.kind === 'player' && league.players[a.id]?.onBlock && v > 0 ? v * BLOCK_DISCOUNT : v;
+  return a.kind === 'player' && onBlock(league, league.players[a.id]!) && v > 0 ? v * BLOCK_DISCOUNT : v;
 }
 
 function assetOwner(league: League, a: Asset): number | null {

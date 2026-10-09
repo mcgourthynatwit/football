@@ -13,6 +13,7 @@ import { useStore } from '../src/store/store';
 import { simCoaching } from '../src/sports/football/match/coaching';
 import { releasePlayer, teamPlayers } from '../src/engine/roster';
 import { asGameId, asTeamId } from '../src/engine/ids';
+import { coachOf } from '../src/engine/modes/mode';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -74,7 +75,7 @@ describe('shared state', () => {
     const rev0 = useStore.getState().rev;
     expect(() =>
       useStore.getState().act((lg) => {
-        lg.coach.fans = 1;
+        coachOf(lg).fans = 1;
         throw new Error('boom');
       }),
     ).toThrow('boom');

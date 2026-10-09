@@ -166,7 +166,7 @@ export function StartScreen() {
       const problem = saveProblem(data);
       if (problem) throw new Error(problem);
       const id = `save-${Date.now()}`;
-      await saveStore.put({ id, name: `${data.coach.name} (imported)`, updatedAt: Date.now(), summary: 'Imported', data });
+      await saveStore.put({ id, name: `${saveName(data)} (imported)`, updatedAt: Date.now(), summary: 'Imported', data });
       setLeague(data, id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));

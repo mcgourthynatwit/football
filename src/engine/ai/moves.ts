@@ -13,7 +13,7 @@ import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
 import { rulesOf, sportOf } from '../sport';
-import { onIr, releasePlayer, teamPlayers } from '../roster';
+import { onBlock, onIr, releasePlayer, teamPlayers } from '../roster';
 import { capSpace, deadMoneyIfReleased } from '../cap';
 import type { TeamId } from '../ids';
 
@@ -52,7 +52,7 @@ export function applyAiTrades(l: League, rng: Rng): string[] {
     const deal = (() => {
       const bar = weakestFor(buyer.id);
       const targets = block
-        .filter((p): p is Player & { teamId: TeamId } => !!p.onBlock && isAi(l, p.teamId) && p.teamId !== buyer.id && !dealt.has(p.teamId) && !moved.has(p.id) && !outLong(p))
+        .filter((p): p is Player & { teamId: TeamId } => onBlock(l, p) && isAi(l, p.teamId) && p.teamId !== buyer.id && !dealt.has(p.teamId) && !moved.has(p.id) && !outLong(p))
         .filter((p) => perceivedOverall(l, buyer.id, p).mean - bar.get(p.pos)! >= M.minUpgrade) // cheap cut before the full valuation
         .map((p) => ({ p, v: incomingValue(l, buyer.id, { kind: 'player', id: p.id }) }))
         .filter((x) => x.v > 0)

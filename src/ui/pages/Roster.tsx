@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { autoDepth } from '../../engine/ai/depth';
 import { rosterBestTradeValues } from '../../engine/trade/trade';
-import type { Player, Pos } from '../../engine/types';
+import type { League, Player, Pos } from '../../engine/types';
 import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade, TeamChip } from '../components/bits';
 import { Badge, Button, Card, IconButton, PageHeader, Select, SortTh, Tabs, cx, useSort } from '../components/ui';
@@ -16,7 +16,7 @@ import { FitBadge } from '../components/Staff';
 import { MEDIA } from '../../engine/perception';
 import { archetypeEst, money, mood, ovrEst, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEst, viewer } from '../view';
 import { football } from '../../sports/football';
-import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
+import { activeRosterCount, onBlock, onIr, teamPlayers } from '../../engine/roster';
 import { capHit } from '../../engine/cap';
 import { rulesOf } from '../../engine/sport';
 import { asTeamId } from '../../engine/ids';
@@ -24,11 +24,11 @@ import { asTeamId } from '../../engine/ids';
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
 
 /** Higher = needs attention: injuries, then suspensions, trade block, unhappy players. */
-function statusScore(p: Player): number {
+function statusScore(l: League, p: Player): number {
   let v = 0;
   if (p.injury && p.injury.weeks > 0) v += 100 + p.injury.weeks;
   if (p.suspension > 0) v += 50 + p.suspension;
-  if (p.onBlock) v += 10;
+  if (onBlock(l, p)) v += 10;
   if (p.morale < 55) v += (55 - p.morale) / 10;
   return v;
 }
@@ -68,7 +68,7 @@ export function Roster() {
       cap: (r) => capHit(r.p.contract),
       yrs: (r) => r.p.contract?.yearsLeft ?? 0,
       tv: (r) => r.tv?.value ?? 0,
-      status: (r) => statusScore(r.p),
+      status: (r) => statusScore(l, r.p),
     },
     { key: 'pos', dir: 'asc' },
     ['pos', 'name', 'age'],
@@ -176,7 +176,7 @@ export function Roster() {
                           </Badge>
                         )}
                         {p.suspension > 0 && <Badge tone="warn">Suspended {p.suspension}</Badge>}
-                        {p.onBlock && <Badge tone="accent">Trade block</Badge>}
+                        {onBlock(l, p) && <Badge tone="accent">Trade block</Badge>}
                         {m && (m.tone === 'warn' || m.tone === 'bad' || m.tags.some((t) => t.tone !== 'good')) && <MoodBadge m={m} gripe />}
                         <FitHint l={l} p={p} />
                         <FitBadge l={l} p={p} teamId={tid} />

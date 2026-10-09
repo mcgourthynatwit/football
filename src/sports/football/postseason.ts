@@ -5,6 +5,7 @@ import { computeStandings, divisionOrder, rankTeams, type Standing } from '../..
 import { rulesOf, type PostseasonResult } from '../../engine/sport';
 import { NO_USER, type Game, type League } from '../../engine/types';
 import { asGameId, type TeamId } from '../../engine/ids';
+import { coachOf } from '../../engine/modes/mode';
 
 /** Wild card, divisional, conference, final. */
 export const ROUNDS = 4;
@@ -43,7 +44,7 @@ export function startPostseason(l: League) {
       'league',
       inIt ? 'ticket' : 'sun',
     );
-  if (inIt) l.coach.playoffApps++;
+  if (inIt) coachOf(l).playoffApps++;
   for (const seeds of l.playoffSeeds) {
     for (const [a, b] of [
       [1, 6],

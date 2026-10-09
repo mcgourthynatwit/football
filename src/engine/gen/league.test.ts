@@ -10,6 +10,7 @@ import { payroll } from '../cap';
 import { intelOf } from '../intel';
 import { rulesOf } from '../sport';
 import { asTeamId } from '../ids';
+import { coachOf } from '../modes/mode';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');
@@ -87,10 +88,10 @@ describe('generated prior season', () => {
     const games = JSON.stringify(l.games);
     setUserTeam(l, asTeamId(7));
     expect(l.userTeamId).toBe(7);
-    expect(l.coach.goal.text).not.toBe('');
+    expect(coachOf(l).goal.text).not.toBe('');
     expect(Object.values(l.players).filter((p) => p.status === 'prospect').length).toBe(prospects);
     expect(JSON.stringify(l.games)).toBe(games);
-    expect(teamPlayers(l, asTeamId(7)).some((p) => p.onBlock)).toBe(false);
+    expect(l.teams[7]!.block).toEqual({});
   });
 });
 

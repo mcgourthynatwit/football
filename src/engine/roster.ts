@@ -49,19 +49,35 @@ export function teamPlayers(league: League, teamId: TeamId): Player[] {
   return out;
 }
 
-/** Release a player: the cap model says what stays on this league year's books. */
+/** Release a player (a cut, or a deal that ran out): the cap model says what stays on this league year's books. */
 export function releasePlayer(league: League, p: Player): number {
   const team = p.teamId === null ? null : league.teams[p.teamId];
   const dead = capModel(league).deadOnRelease(p.contract);
   if (team) team.deadCap += dead;
-  p.teamId = null;
+  leaveTeam(league, p);
   p.status = 'fa';
   p.contract = null;
-  p.yearsWithTeam = 0;
-  p.onBlock = false;
-  rosterChanged(league);
-  if (team) removeFromDepth(team, p.id);
   return dead;
+}
+
+/** Retirement: off the roster with no money owed. */
+export function retirePlayer(league: League, p: Player): void {
+  leaveTeam(league, p);
+  p.status = 'retired';
+  p.contract = null;
+  p.injury = null;
+  p.retiredSeason = league.season;
+}
+
+function leaveTeam(league: League, p: Player): void {
+  const team = p.teamId === null ? null : league.teams[p.teamId];
+  p.teamId = null;
+  p.yearsWithTeam = 0;
+  rosterChanged(league);
+  if (team) {
+    removeFromDepth(team, p.id);
+    delete team.block[p.id];
+  }
 }
 
 /** Trade: the cap model splits the deal between what the sending club keeps and what the new one takes on. */
@@ -72,11 +88,13 @@ export function transferPlayer(league: League, p: Player, toTeam: TeamId): void 
     from.deadCap += dead;
     p.contract = contract;
   }
-  if (from) removeFromDepth(from, p.id);
+  if (from) {
+    removeFromDepth(from, p.id);
+    delete from.block[p.id];
+  }
   p.teamId = toTeam;
   rosterChanged(league);
   p.yearsWithTeam = 0;
-  p.onBlock = false;
   const to = league.teams[toTeam]!;
   to.depth[p.pos].push(p.id);
 }
@@ -87,6 +105,21 @@ export function removeFromDepth(team: Team, pid: PlayerId): void {
     const i = arr.indexOf(pid);
     if (i >= 0) arr.splice(i, 1);
   }
+}
+
+/** Why his club is shopping him ('' when the user listed him), or undefined when he isn't on its trade block. */
+export function blockReason(league: League, p: Player): string | undefined {
+  return p.status === 'active' && p.teamId !== null ? league.teams[p.teamId]!.block[p.id] : undefined;
+}
+
+export const onBlock = (league: League, p: Player): boolean => blockReason(league, p) !== undefined;
+
+/** Put a player on his club's trade block (`reason` null takes him off). */
+export function setBlock(league: League, p: Player, reason: string | null): void {
+  if (p.teamId === null) return;
+  const block = league.teams[p.teamId]!.block;
+  if (reason === null) delete block[p.id];
+  else block[p.id] = reason;
 }
 
 /** Players out `irWeeks`+ are on IR and don't count against the in-season roster limit. */

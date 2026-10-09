@@ -47,6 +47,7 @@ import { LiveBanner, LiveDot } from './LiveGame';
 import { PlayerModal } from './PlayerModal';
 import { Button, cx, IconButton } from './ui';
 import { capSpace } from '../../engine/cap';
+import { coachOf } from '../../engine/modes/mode';
 
 const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[] = [
   {
@@ -199,9 +200,9 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="font-medium text-fg">{phaseLabel(l)}</span>
           </div>
           <div className="hidden gap-4 lg:flex">
-            {!owner && <Meter label="Owner" icon={<Briefcase size={11} />} value={l.coach.trust} />}
-            <Meter label="Fans" icon={<Megaphone size={11} />} value={l.coach.fans} />
-            <Meter label="Locker room" icon={<Handshake size={11} />} value={l.coach.chemistry} />
+            {!owner && <Meter label="Owner" icon={<Briefcase size={11} />} value={coachOf(l).trust} />}
+            <Meter label="Fans" icon={<Megaphone size={11} />} value={coachOf(l).fans} />
+            <Meter label="Locker room" icon={<Handshake size={11} />} value={coachOf(l).chemistry} />
           </div>
           <div className="hidden gap-4 text-xs text-muted xl:flex">
             {owner && (

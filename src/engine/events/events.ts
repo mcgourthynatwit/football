@@ -7,12 +7,11 @@ import type { GameEvent, League, Player, Staffer } from '../types';
 import { askingAav } from '../offseason/market';
 import { assetValue, evaluateTrade, executeTrade, teamAssets, tradeWindowOpen, type Asset } from '../trade/trade';
 import { fixDepth } from '../ai/depth';
-import { retire } from '../offseason/progression';
 import { consensusBoard } from '../offseason/draft';
 import { computeStandings } from '../season/standings';
 import { rememberMorale } from '../morale';
 import { resolveCareerEvent } from '../career/events';
-import { allowsEvent } from '../modes/mode';
+import { allowsEvent, coachOf } from '../modes/mode';
 import { roleGroup } from '../staff/model';
 import { applyFire, reputation, staffName, staffOf } from '../staff/staff';
 import { resolveOwnerEvent } from '../owner/events';
@@ -20,7 +19,7 @@ import { addNews } from '../news';
 import { fmtM } from '../format';
 import { sportOf } from '../sport';
 import { CONFIG } from '../config/balance';
-import { releasePlayer, teamPlayers } from '../roster';
+import { onBlock, releasePlayer, retirePlayer, setBlock, teamPlayers } from '../roster';
 import { applyExtension, capHit, capSpace } from '../cap';
 import { intelFor } from '../intel';
 import { asPickId, asPlayerId, asTeamId } from '../ids';
@@ -39,7 +38,7 @@ const nm = (p: Player) => `${p.pos} ${p.first} ${p.last}`;
 const P = (l: League, ev: GameEvent, key = 'pid') => l.players[Number(ev.ctx[key])];
 
 export function adjust(l: League, d: { trust?: number; fans?: number; chem?: number }) {
-  const c = l.coach;
+  const c = coachOf(l);
   if (d.trust) c.trust = clamp(c.trust + d.trust, 0, 100);
   if (d.fans) c.fans = clamp(c.fans + d.fans, 0, 100);
   if (d.chem) c.chemistry = clamp(c.chemistry + d.chem, 0, 100);
@@ -188,7 +187,7 @@ const DEFS: EventDef[] = [
       p.morale = clamp(p.morale - 22, 0, 100);
       adjust(l, { chem: -4 });
       if (rng.chance(0.35)) {
-        p.onBlock = true;
+        setBlock(l, p, 'Requested a trade');
         return `${p.last} formally requests a trade. He's been placed on the trade block.`;
       }
       return `${p.last} is unhappy but reports to work.`;
@@ -197,7 +196,7 @@ const DEFS: EventDef[] = [
   {
     id: 'locker_fight',
     when: 'season',
-    weight: (l) => (l.coach.chemistry < 60 ? 1.2 : 0.6),
+    weight: (l) => (coachOf(l).chemistry < 60 ? 1.2 : 0.6),
     build: (l, rng) => {
       const r = roster(l);
       const a = weightedPlayer(
@@ -561,7 +560,7 @@ const DEFS: EventDef[] = [
     }),
     resolve: (l, _ev, c, rng) => {
       if (c === 'meeting') {
-        if (rng.chance(l.coach.chemistry / 100)) {
+        if (rng.chance(coachOf(l).chemistry / 100)) {
           adjust(l, { chem: 8 });
           return 'Leaders step up. Something clicked in there.';
         }
@@ -693,10 +692,10 @@ const DEFS: EventDef[] = [
           p.morale = clamp(p.morale + 10, 0, 100);
           return `${p.last} is back for one more run.`;
         }
-        retire(l, p);
+        retirePlayer(l, p);
         return `${p.last} thanks you, but he's done. He retires.`;
       }
-      retire(l, p);
+      retirePlayer(l, p);
       adjust(l, { chem: 2 });
       return `${p.last} retires. The team holds a send-off.`;
     },
@@ -704,7 +703,7 @@ const DEFS: EventDef[] = [
   {
     id: 'ultimatum',
     when: 'season',
-    weight: (l) => (l.coach.trust < 30 && l.week >= 6 ? 2.5 : 0),
+    weight: (l) => (coachOf(l).trust < 30 && l.week >= 6 ? 2.5 : 0),
     build: () => ({
       title: 'Summoned Upstairs',
       icon: 'alert',
@@ -718,7 +717,7 @@ const DEFS: EventDef[] = [
     resolve: (l, _ev, c) => {
       if (c === 'promise') {
         adjust(l, { trust: 10 });
-        l.coach.goal = { text: 'Make the playoffs (you promised!)', wins: 0, kind: 'playoffs' };
+        coachOf(l).goal = { text: 'Make the playoffs (you promised!)', wins: 0, kind: 'playoffs' };
         return 'The owner nods slowly. You had better deliver.';
       }
       adjust(l, { trust: -4, chem: 3 });
@@ -819,7 +818,7 @@ function streak(l: League): number {
 function buildTradeOffer(l: League, rng: Rng): Draft | null {
   const all = roster(l).filter((p) => !p.contract?.rookie || p.age > 23);
   // Players you've put on the block draw calls first.
-  const block = all.filter((p) => p.onBlock);
+  const block = all.filter((p) => onBlock(l, p));
   const mine = block.length && rng.chance(0.75) ? block : all;
   const teams = l.teams.filter((t) => t.id !== l.userTeamId);
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -827,7 +826,7 @@ function buildTradeOffer(l: League, rng: Rng): Draft | null {
     // AI targets a user player it values and that would start for it.
     const targets = mine
       .map((p) => ({ p, v: assetValue(l, ai.id, { kind: 'player', id: p.id }, true) }))
-      .filter((x) => x.v > (x.p.onBlock ? 15 : 60))
+      .filter((x) => x.v > (onBlock(l, x.p) ? 15 : 60))
       .sort((a, b) => b.v - a.v)
       .slice(0, 6);
     if (!targets.length) continue;

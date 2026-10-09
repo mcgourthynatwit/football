@@ -10,9 +10,10 @@ import { applyStaffClubScouts } from '../scouts';
 import { computeStandings, rankTeams } from '../season/standings';
 import { sportOf, type PostseasonResult } from '../sport';
 import { moveUserCoach } from '../staff/user-coach';
-import { NO_USER, type Game, type League } from '../types';
+import { NO_USER, type Coach, type Game, type League } from '../types';
 import type { Mode } from './mode';
 import type { TeamId } from '../ids';
+import { coachOf } from './mode';
 
 const O = CONFIG.owner;
 
@@ -22,7 +23,7 @@ function onUserGame(l: League, g: Game): void {
   const my = g.score![us];
   const their = g.score![us === 0 ? 1 : 0];
   const opp = l.teams[us === 0 ? g.away : g.home]!;
-  const c = l.coach;
+  const c = coachOf(l);
   if (my > their) {
     c.careerW++;
     adjust(l, { trust: O.winDelta * (g.playoffRound ? O.playoffWinMult : 1), fans: O.winFans, chem: O.winChem });
@@ -43,7 +44,7 @@ function onUserGame(l: League, g: Game): void {
 
 /** The owner's verdict on the season: trust and fans for the goal, the playoff run and a title. Returns whether the goal was met. */
 export function reviewForOwner(l: League, res: PostseasonResult, wins: number): boolean {
-  const c = l.coach;
+  const c = coachOf(l);
   const met = goalMet(l, res, wins);
   const rounds = res.depth + (res.champion ? 1 : 0); // rounds reached, the title counting as one more
   adjust(l, { trust: (met ? O.goalMetBonus : -O.goalMissPenalty) + rounds * O.playoffRoundBonus + (res.champion ? O.titleBonus : 0), fans: met ? O.goalFans : -O.goalFans });
@@ -57,13 +58,13 @@ export function reviewForOwner(l: League, res: PostseasonResult, wins: number): 
 
 function reviewSeason(l: League, res: PostseasonResult, wins: number, record: string): void {
   const met = reviewForOwner(l, res, wins);
-  addNews(l, `Season review: ${record}, ${res.label}. Owner goal (${l.coach.goal.text}) ${met ? 'met' : 'missed'}.`, 'career', met ? 'briefcase' : 'alert');
-  l.phase = l.coach.trust < O.fireThreshold ? 'fired' : 'seasonEnd';
+  addNews(l, `Season review: ${record}, ${res.label}. Owner goal (${coachOf(l).goal.text}) ${met ? 'met' : 'missed'}.`, 'career', met ? 'briefcase' : 'alert');
+  l.phase = coachOf(l).trust < O.fireThreshold ? 'fired' : 'seasonEnd';
   if (l.phase === 'fired') addNews(l, `You have been fired by the ${l.teams[l.userTeamId]!.name}.`, 'career', 'fired');
 }
 
 function goalMet(l: League, res: PostseasonResult, wins: number): boolean {
-  const g = l.coach.goal;
+  const g = coachOf(l).goal;
   switch (g.kind) {
     case 'wins':
       return wins >= g.wins;
@@ -84,11 +85,11 @@ function goalMet(l: League, res: PostseasonResult, wins: number): boolean {
 
 /** Owner goal from public expectations. */
 export function setOwnerGoal(l: League) {
-  l.coach.goal = ownerGoalFor(l, l.userTeamId);
+  coachOf(l).goal = ownerGoalFor(l, l.userTeamId);
 }
 
 /** The goal an owner would set for a new coach of `teamId`, from the media's preseason ranking. */
-export function ownerGoalFor(l: League, teamId: TeamId): League['coach']['goal'] {
+export function ownerGoalFor(l: League, teamId: TeamId): Coach['goal'] {
   const ranks = [...l.teams].sort((a, b) => perceivedStrength(l, b, MEDIA) - perceivedStrength(l, a, MEDIA)).map((t) => t.id);
   const r = ranks.indexOf(teamId);
   const R = O.goalRanks;
@@ -118,10 +119,10 @@ export function startJob(l: League, teamId: TeamId, takeOver: () => void, text: 
   applyStaffClubScouts(l, teamId);
   takeOver();
   const J = O.newJob;
-  l.coach.trust = J.trust;
-  l.coach.fans = J.fans;
-  l.coach.chemistry = J.chem;
-  if (!l.coach.teamsCoached.includes(teamId)) l.coach.teamsCoached.push(teamId);
+  coachOf(l).trust = J.trust;
+  coachOf(l).fans = J.fans;
+  coachOf(l).chemistry = J.chem;
+  if (!coachOf(l).teamsCoached.includes(teamId)) coachOf(l).teamsCoached.push(teamId);
   l.phase = 'seasonEnd';
   addNews(l, text, 'career', 'handshake');
 }
@@ -139,10 +140,10 @@ export const coachMode: Mode = {
   },
   onUserGame: (l, g) => onUserGame(l, g),
   reviewSeason: (l, res, wins, record) => reviewSeason(l, res, wins, record),
-  seasonOpener: (l) => `Week 1 is here. Owner's goal: ${l.coach.goal.text}.`,
+  seasonOpener: (l) => `Week 1 is here. Owner's goal: ${coachOf(l).goal.text}.`,
   takeJob: (l, teamId) => startJob(l, teamId, () => {}, `You've been hired as head coach and GM of the ${l.teams[teamId]!.city} ${l.teams[teamId]!.name}. Fresh start.`),
   stayOnJob(l) {
-    l.coach.trust = O.forceStayTrust;
+    coachOf(l).trust = O.forceStayTrust;
     l.phase = 'seasonEnd';
     addNews(
       l,

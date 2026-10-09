@@ -3,8 +3,7 @@ import { clamp, sigmoid, type Rng } from '../core/rng';
 import { keyAttrs, posOverall } from '../ratings';
 import type { Sport } from '../sport';
 import { competeDev, peakAgeOf, retireAgeOf } from '../makeup';
-import type { League, Player } from '../types';
-import { rosterChanged } from '../roster';
+import type { Player } from '../types';
 
 const D = CONFIG.dev;
 const SD = CONFIG.staff.dev;
@@ -65,19 +64,3 @@ export function retirementChance(sport: Sport, p: Player): number {
   return sigmoid(x);
 }
 
-export function retire(league: League, p: Player) {
-  const team = p.teamId === null ? null : league.teams[p.teamId];
-  if (team) {
-    for (const pos in team.depth) {
-      const arr = team.depth[pos as keyof typeof team.depth];
-      const i = arr.indexOf(p.id);
-      if (i >= 0) arr.splice(i, 1);
-    }
-  }
-  p.status = 'retired';
-  p.teamId = null;
-  rosterChanged(league);
-  p.contract = null;
-  p.injury = null;
-  p.retiredSeason = league.season;
-}

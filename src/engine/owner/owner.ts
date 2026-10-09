@@ -15,6 +15,7 @@ import { marketOf, marketT } from '../club/market';
 import { payroll } from '../cap';
 import { rulesOf } from '../sport';
 import type { TeamId } from '../ids';
+import { coachOf } from '../modes/mode';
 
 export { budgetLevel, isOwnerMode, ownerOf } from './hooks';
 
@@ -57,7 +58,7 @@ export function ownerLog(l: League, text: string, icon: string, tone?: 'good' | 
 const news = (l: League, text: string, icon: string) => addNews(l, text, 'career', icon);
 
 export function adjustFans(l: League, d: number) {
-  if (d) l.coach.fans = clamp(l.coach.fans + d, 0, 100);
+  if (d) coachOf(l).fans = clamp(coachOf(l).fans + d, 0, 100);
 }
 
 // ---------- setup ----------
@@ -142,7 +143,7 @@ export function demandIndex(l: League, o: OwnerState, opp?: TeamId): number {
   const rival = opp !== undefined && l.teams[opp]!.conf === team.conf && l.teams[opp]!.div === team.div ? G.rivalK : 0;
   const x =
     G.base +
-    G.fansK * (l.coach.fans - 50) +
+    G.fansK * (coachOf(l).fans - 50) +
     G.winK * (formWinPct(l, o.teamId) - 0.5) +
     rival +
     O.budgets.marketing.demand[budgetLevel(o, 'marketing')]! +
@@ -228,7 +229,7 @@ export function maintenanceCost(l: League, o: OwnerState): number {
 }
 
 export function sponsorIncome(l: League, o: OwnerState): number {
-  const local = O.sponsors.local * inflation(l) * o.market * Math.pow(Math.max(1, l.coach.fans) / 50, O.sponsors.localFansExp);
+  const local = O.sponsors.local * inflation(l) * o.market * Math.pow(Math.max(1, coachOf(l).fans) / 50, O.sponsors.localFansExp);
   return Math.round(local + o.sponsors.reduce((s, x) => s + x.annual, 0));
 }
 
@@ -250,7 +251,7 @@ export function merchWeek(l: League, o: OwnerState, playoffWeek = false): { reve
     M.base *
     inflation(l) *
     o.market *
-    Math.pow(Math.max(1, l.coach.fans) / 50, M.fansExp) *
+    Math.pow(Math.max(1, coachOf(l).fans) / 50, M.fansExp) *
     Math.max(0.3, 1 + M.winK * (formWinPct(l, o.teamId) - 0.5)) *
     title *
     (playoffWeek ? M.playoffWeek : 1) *
@@ -280,7 +281,7 @@ export function applyOwnerWeek(l: League): void {
     spend(o, 'stadium', maintenanceCost(l, o) / W);
     spend(o, 'interest', (o.debt * O.debtRate + Math.max(0, -o.cash) * O.overdraftRate) / W);
     adjustFans(l, O.budgets.marketing.fans[budgetLevel(o, 'marketing')]!);
-    adjustFans(l, (50 - l.coach.fans) * O.fanRevert);
+    adjustFans(l, (50 - coachOf(l).fans) * O.fanRevert);
   } else {
     earn(o, 'league', O.playoffPayout * inflation(l));
   }
@@ -379,7 +380,7 @@ export function stadiumValue(o: OwnerState): number {
 
 export function franchiseValue(l: League, o: OwnerState): number {
   const [lo, hi] = O.valueFans;
-  const premium = lo + ((hi - lo) * l.coach.fans) / 100;
+  const premium = lo + ((hi - lo) * coachOf(l).fans) / 100;
   return Math.max(0, Math.round(trailingRevenue(l, o) * O.valueMultiple * premium + stadiumValue(o) - o.debt));
 }
 
@@ -418,7 +419,7 @@ export function closeOwnerSeason(l: League, champion: boolean): boolean {
     profit,
     value: 0,
     attendance: gates.length ? Math.round(gates.reduce((s, g) => s + g.attendance, 0) / gates.length) : 0,
-    fans: Math.round(l.coach.fans),
+    fans: Math.round(coachOf(l).fans),
   });
   o.history.at(-1)!.value = franchiseValue(l, o);
   ownerLog(
@@ -483,7 +484,7 @@ export const sponsorKindLabel = (k: Sponsor['kind']) => ({ naming: 'naming right
 function sponsorOffer(l: League, o: OwnerState, kind: Sponsor['kind'], rng: Rng): Sponsor {
   const S = O.sponsors;
   const band = S[kind];
-  const pull = clamp(S.marketPull * marketT(o.market) + (1 - S.marketPull) * (l.coach.fans / 100), 0, 1);
+  const pull = clamp(S.marketPull * marketT(o.market) + (1 - S.marketPull) * (coachOf(l).fans / 100), 0, 1);
   const base = lerp(band, pull) * inflation(l) * rng.float(S.noise[0], S.noise[1]);
   const names = SPONSOR_NAMES[kind];
   return {
@@ -671,7 +672,7 @@ export function relocateBlocked(l: League, o: OwnerState): string | null {
 
 export function relocateChance(l: League, o: OwnerState): number {
   const R = O.relocate;
-  return clamp(R.baseChance + R.marketK * (o.market - 1) + R.fansK * (l.coach.fans - 50), 0.05, 0.9);
+  return clamp(R.baseChance + R.marketK * (o.market - 1) + R.fansK * (coachOf(l).fans - 50), 0.05, 0.9);
 }
 
 /** What the city would pay if it caves (bigger markets have more to lose). */

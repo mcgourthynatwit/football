@@ -14,6 +14,7 @@ import { fmtM } from './format';
 import { rulesOf, sportOf } from './sport';
 import { facilitiesMorale } from './club/facilities';
 import type { TeamId } from './ids';
+import { coachOf } from './modes/mode';
 
 const M = CONFIG.morale;
 
@@ -181,7 +182,7 @@ function winningDriver(l: League, p: Player, memo?: TeamMemo): MoodDriver | null
 
 function chemistryDriver(l: League, p: Player): MoodDriver | null {
   if (p.teamId !== l.userTeamId) return null;
-  const delta = (l.coach.chemistry - 50) * M.chemistry;
+  const delta = (coachOf(l).chemistry - 50) * M.chemistry;
   if (Math.abs(delta) < 1) return null;
   return delta > 0
     ? { key: 'chemistry', label: 'Locker room', delta, why: 'The locker room is close-knit.' }

@@ -11,9 +11,10 @@ import { generateStaff } from '../staff/carousel';
 import { openScouting } from '../scouts';
 import { SAVE_VERSION } from '../schema';
 import { isSpecialist, rulesOf, type Sport, sportOf } from '../sport';
-import { rosterChanged, teamPlayers } from '../roster';
+import { rosterChanged } from '../roster';
 import { makeContract, payroll } from '../cap';
 import { setOwnerGoal } from '../modes/coach';
+import { coachOf } from '../modes/mode';
 import { asTeamId, type TeamId } from '../ids';
 
 /** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
@@ -75,6 +76,7 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       deadCap: 0,
       capBonus: 0,
       mode: 'balanced',
+      block: {},
       staff: {},
       staffDead: 0,
       history: [],
@@ -226,12 +228,8 @@ function initialContract(sp: Sport, rng: Rng, p: Player, season: number) {
 
 export function setUserTeam(league: League, teamId: TeamId) {
   league.userTeamId = teamId;
-  league.coach.teamsCoached = [teamId];
-  // The previous front office's trade block doesn't carry over.
-  for (const p of teamPlayers(league, teamId)) {
-    p.onBlock = false;
-    p.blockReason = undefined;
-  }
+  coachOf(league).teamsCoached = [teamId];
+  league.teams[teamId]!.block = {}; // the previous front office's trade block doesn't carry over
   openScouting(league);
   invalidateCaches();
   setOwnerGoal(league);

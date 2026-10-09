@@ -54,6 +54,7 @@ import { Badge, Button, Card, cx, Empty, IconButton, KV, PageHeader, Segmented, 
 import { Icon } from '../icons';
 import { money } from '../view';
 import { rulesOf } from '../../engine/sport';
+import { coachOf } from '../../engine/modes/mode';
 
 const O = CONFIG.ownerMode;
 
@@ -809,7 +810,7 @@ export function OwnerSummary({ l }: { l: League }) {
           <div className="font-medium tabular text-fg">{money(franchiseValue(l, o))}</div>
         </div>
       </div>
-      <div className="mt-2 text-xs text-faint">Fans expect: {l.coach.goal.text.toLowerCase()}</div>
+      <div className="mt-2 text-xs text-faint">Fans expect: {coachOf(l).goal.text.toLowerCase()}</div>
     </div>
   );
 }

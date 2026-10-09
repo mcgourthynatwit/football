@@ -1,4 +1,4 @@
-import { gameForm } from '../../../engine/modes/mode';
+import { coachOf, gameForm } from '../../../engine/modes/mode';
 import { FB } from '../balance';
 import { clamp, type Rng } from '../../../engine/core/rng';
 import { posOverall } from '../../../engine/ratings';
@@ -68,7 +68,7 @@ export function buildSimTeam(league: League, team: Team, rng: Rng, opts: { isUse
     }
   }
   let boost = league.weekBoosts[team.id] ?? 0;
-  if (opts.isUser) boost += (league.coach.chemistry - 50) * FB.sim.chemistryScale;
+  if (opts.isUser) boost += (coachOf(league).chemistry - 50) * FB.sim.chemistryScale;
   const coaching = simCoaching(league, team.id);
   return { teamId: team.id, abbrev: team.abbrev, name: `${team.city} ${team.name}`, isUser: opts.isUser, plan: copyPlan(team.plan), g, boost, coaching };
 }

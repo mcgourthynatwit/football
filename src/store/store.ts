@@ -20,6 +20,7 @@ import type { Game, League } from '../engine/types';
 import { saves } from './saves';
 import { computeStandings, recordStr } from '../engine/season/standings';
 import type { GameId } from '../engine/ids';
+import { coachOf } from '../engine/modes/mode';
 
 export const MAX_COMPARE = 4;
 const SAVE_DELAY_MS = 400;
@@ -81,7 +82,7 @@ export function saveName(l: League): string {
     const p = l.players[l.career.playerId];
     return p ? `${p.first} ${p.last} (${p.pos} career)` : 'Player career';
   }
-  return l.coach.name + ' — ' + l.teams[l.userTeamId]!.name + (l.mode === 'owner' ? ' (owner)' : '');
+  return coachOf(l).name + ' — ' + l.teams[l.userTeamId]!.name + (l.mode === 'owner' ? ' (owner)' : '');
 }
 
 export const useStore = create<AppState>((set, get) => {

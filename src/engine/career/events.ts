@@ -8,7 +8,7 @@ import { perceivedOverall } from '../perception';
 import type { GameEvent, League, Player } from '../types';
 import { applyTraining, mind } from './activities';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
-import { teamPlayers } from '../roster';
+import { setBlock, teamPlayers } from '../roster';
 import { capSpace } from '../cap';
 import { rulesOf } from '../sport';
 
@@ -326,8 +326,7 @@ const DEFS: CareerEventDef[] = [
     }),
     resolve: (l, p, _ev, c) => {
       if (c === 'demand') {
-        p.onBlock = true;
-        p.blockReason = 'Requested a trade';
+        setBlock(l, p, 'Requested a trade');
         adjustCareer(l, { trust: -10, chem: -4, fame: 3 });
         return 'The front office is now taking calls on you.';
       }

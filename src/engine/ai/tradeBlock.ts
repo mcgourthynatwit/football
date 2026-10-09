@@ -5,7 +5,7 @@ import { hashUniform } from '../core/rng';
 import { perceivedOverall } from '../perception';
 import type { League, Player, Pos } from '../types';
 import { isSpecialist, sportOf } from '../sport';
-import { teamPlayers } from '../roster';
+import { onBlock, teamPlayers } from '../roster';
 import { capHit, capSpace } from '../cap';
 
 const B = CONFIG.tradeBlock;
@@ -13,12 +13,13 @@ const B = CONFIG.tradeBlock;
 export function refreshTradeBlocks(l: League) {
   const sp = sportOf(l);
   for (const team of l.teams) {
-    if (team.id === l.userTeamId) continue;
     const roster = teamPlayers(l, team.id);
-    for (const p of roster) {
-      p.onBlock = false;
-      p.blockReason = undefined;
+    if (team.id === l.userTeamId) {
+      // The user's own listings stay; drop anyone who has since left (retired, expired).
+      for (const id in team.block) if (!roster.some((p) => p.id === Number(id))) delete team.block[id];
+      continue;
     }
+    team.block = {};
     const est = new Map<number, number>(roster.map((p) => [p.id, perceivedOverall(l, team.id, p).mean]));
     const byPos = new Map<Pos, Player[]>();
     for (const p of roster) byPos.set(p.pos, [...(byPos.get(p.pos) ?? []), p]);
@@ -43,16 +44,15 @@ export function refreshTradeBlocks(l: League) {
     let n = 0;
     for (const c of cands) {
       if (n >= B.maxByMode[team.mode]) break;
-      if (c.p.onBlock) continue;
+      if (team.block[c.p.id] !== undefined) continue;
       if (isSpecialist(sp, c.p.pos) && c.reason !== 'Requested a trade') continue;
       if (sp.protectedStarters.includes(c.p.pos) && isStarter(c.p) && team.mode !== 'rebuild') continue;
-      c.p.onBlock = true;
-      c.p.blockReason = c.reason;
+      team.block[c.p.id] = c.reason;
       n++;
     }
   }
 }
 
 export function blockedPlayers(l: League): Player[] {
-  return Object.values(l.players).filter((p) => p.status === 'active' && p.onBlock);
+  return Object.values(l.players).filter((p) => onBlock(l, p));
 }

@@ -78,8 +78,6 @@ interface PlayerBase {
   draft: { season: number; round: number; pick: number; teamId: TeamId } | null;
   stats: Record<number, StatLine & { teamId: TeamId }>; // by season
   awards: string[];
-  onBlock?: boolean;
-  blockReason?: string; // why an AI team is shopping him
   retiredSeason?: number;
 }
 
@@ -98,6 +96,7 @@ export interface Team {
   climate: 'warm' | 'mild' | 'cold';
   depth: DepthChart;
   plan: GamePlan;
+  block: Record<number, string>; // trade block: PlayerId -> why the club is shopping him ('' = listed by the user)
   deadCap: Money;
   capBonus: Money; // cheat cap credit for the current league year
   mode: 'contend' | 'balanced' | 'rebuild';
@@ -403,7 +402,7 @@ export interface League {
   nextPickId: number;
   nextEventId: number;
   userTeamId: TeamId;
-  coach: Coach;
+  coach?: Coach; // coach and owner modes (engine/modes: coachOf)
   user: { intel: Record<number, Intel> }; // what the user's front office knows (engine/intel.ts)
   staff: Record<number, Staffer>; // by StaffId: every coach, employed or not
   nextStaffId: number;

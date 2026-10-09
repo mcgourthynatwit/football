@@ -25,7 +25,7 @@ import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
 import { sportOf } from '../../engine/sport';
 import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
-import { releasePlayer } from '../../engine/roster';
+import { blockReason, onBlock, releasePlayer, setBlock } from '../../engine/roster';
 import { applyExtension, capHit, capSpace, deadMoneyIfReleased, restructure } from '../../engine/cap';
 import type { TeamId } from '../../engine/ids';
 
@@ -94,7 +94,7 @@ function PlayerCard({ l, p }: { l: League; p: Player }) {
                 Suspended {p.suspension}
               </Badge>
             )}
-            {p.onBlock && <Badge tone="accent">On trade block{p.blockReason ? ` · ${p.blockReason}` : ''}</Badge>}
+            {onBlock(l, p) && <Badge tone="accent">On trade block{blockReason(l, p) ? ` · ${blockReason(l, p)}` : ''}</Badge>}
             <FitHint l={l} p={p} />
             {/* A free agent or prospect is read against our schemes. */}
             <FitBadge l={l} p={p} teamId={p.teamId ?? (l.userTeamId >= 0 ? l.userTeamId : null)} />
@@ -444,8 +444,8 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
             Restructure
           </Button>
         )}
-        <Button size="sm" icon={<Megaphone size={13} />} onClick={() => act((lg) => (lg.players[p.id]!.onBlock = !lg.players[p.id]!.onBlock))}>
-          {p.onBlock ? 'Remove from trade block' : 'Add to trade block'}
+        <Button size="sm" icon={<Megaphone size={13} />} onClick={() => act((lg) => setBlock(lg, lg.players[p.id]!, onBlock(lg, lg.players[p.id]!) ? null : ''))}>
+          {onBlock(l, p) ? 'Remove from trade block' : 'Add to trade block'}
         </Button>
         <Button size="sm" icon={<ArrowRightLeft size={13} />} onClick={() => setMoving(!moving)}>
           Change position

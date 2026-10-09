@@ -101,7 +101,7 @@ describe('owner mode', () => {
     expect(a.owner!.rev).toEqual(b.owner!.rev);
     expect(a.owner!.cost).toEqual(b.owner!.cost);
     expect(a.owner!.cash).toBe(b.owner!.cash);
-    expect(a.coach.fans).toBe(b.coach.fans);
+    expect(a.coach!.fans).toBe(b.coach!.fans);
   });
 
   it('coach mode never touches the owner books', () => {
@@ -130,7 +130,7 @@ describe('owner mode', () => {
     const dear = ownerLeague('fans');
     setTicketPrice(dear, refTicket(dear, dear.owner!.market) * 1.6);
     for (const l of [cheap, dear]) runUntil(l, (x) => x.phase === 'regular' && x.week >= 10);
-    expect(dear.coach.fans).toBeLessThan(cheap.coach.fans);
+    expect(dear.coach!.fans).toBeLessThan(cheap.coach!.fans);
     const avg = (l: League) => l.owner!.gates.reduce((s, g) => s + g.attendance, 0) / l.owner!.gates.length;
     expect(avg(dear)).toBeLessThan(avg(cheap));
   });

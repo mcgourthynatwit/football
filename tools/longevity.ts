@@ -11,6 +11,7 @@ import { FACILITY_IDS, facilityLevel } from '../src/engine/club/facilities';
 import { teamPlayers } from '../src/engine/roster';
 import { payroll } from '../src/engine/cap';
 import { asTeamId } from '../src/engine/ids';
+import { coachOf } from '../src/engine/modes/mode';
 
 const args = process.argv.slice(2);
 const n = Number(args[args.indexOf('--seasons') + 1] || 10);
@@ -70,7 +71,7 @@ for (let s = 0; s < n; s++) {
   }
   if (lg.phase === 'fired') {
     lg.phase = 'seasonEnd';
-    lg.coach.trust = 50;
+    coachOf(lg).trust = 50;
   }
   // run the offseason up to the next regular season
   for (let i = 0; i < 40 && lg.phase !== 'regular'; i++) {

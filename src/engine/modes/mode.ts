@@ -2,7 +2,7 @@
 // owner (the user owns the club and runs the business too) and career (the user is one player). Core never checks
 // which mode is on; it asks the generic questions below, runs the mode's tick handlers and lets the mode wrap the
 // season step.
-import type { FacilityId, Game, League, ModeId, Player } from '../types';
+import type { Coach, FacilityId, Game, League, ModeId, Player } from '../types';
 import type { PostseasonResult } from '../sport';
 import type { AdvanceResult } from '../season/flow';
 import type { Tick, TickHandler } from '../season/ticks';
@@ -62,3 +62,9 @@ export const allowsEvent = (l: League, defId: string): boolean => modeOf(l).allo
 /** After a firing (or a forced sale): take another club, or stay on where the mode allows it. */
 export const takeJob = (l: League, teamId: TeamId): void => modeOf(l).takeJob(l, teamId);
 export const stayOnJob = (l: League): void => modeOf(l).stayOnJob(l);
+
+/** The user as head coach and GM (coach and owner modes): owner trust, fans, chemistry, record and the season's goal. */
+export function coachOf(l: League): Coach {
+  if (!l.coach) throw new Error(`no head coach in ${l.mode} mode`);
+  return l.coach;
+}

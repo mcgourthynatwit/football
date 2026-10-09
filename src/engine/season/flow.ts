@@ -11,15 +11,15 @@ import { invalidateCaches } from '../core/cache';
 import { Rng } from '../core/rng';
 import { autoResolveEvents, generateEvents } from '../events/events';
 import { injuryWeeksFor, mentorGrowth } from '../makeup';
-import { isControlled, modeOf } from '../modes/mode';
+import { coachOf, isControlled, modeOf } from '../modes/mode';
 import { advanceMorale } from '../morale';
 import { addNews } from '../news';
 import { draftDone, finishDraft, runDraftUntilUser, setupDraft } from '../offseason/draft';
 import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
-import { progressPlayer, retire, retirementChance } from '../offseason/progression';
+import { progressPlayer, retirementChance } from '../offseason/progression';
 import { clearPerceptionCache, perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
-import { activeRosterCount, rosterChanged, teamPlayers } from '../roster';
+import { activeRosterCount, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
 import { rulesOf, sportOf, type MatchResult, type Sport } from '../sport';
@@ -278,7 +278,7 @@ function applyRetirements(l: League) {
     if (rng.fork('ret', p.id).chance(retirementChance(sp, p))) {
       const notable = p.teamId === l.userTeamId || posOverall(sp, p.ratings, p.pos) >= OFF.notableRetireOvr || p.awards.length > 0;
       if (notable) news(l, `${p.pos} ${p.first} ${p.last} retires after ${p.experience} seasons.`, 'transaction', 'retire');
-      retire(l, p);
+      retirePlayer(l, p);
     }
   }
 }
@@ -382,11 +382,7 @@ function enterFreeAgency(l: League) {
     if (p.status === 'active' && p.contract && p.contract.yearsLeft <= 0) {
       const team = p.teamId === null ? null : l.teams[p.teamId];
       if (team?.id === l.userTeamId) news(l, `${p.pos} ${p.first} ${p.last} hits free agency.`, 'transaction', 'door');
-      p.status = 'fa';
-      p.teamId = null;
-      rosterChanged(l);
-      p.contract = null;
-      p.yearsWithTeam = 0;
+      releasePlayer(l, p);
       if (team) fixDepth(l, team);
     }
   }
@@ -576,12 +572,12 @@ function beginRegularSeason(l: League): AdvanceResult {
     const ovr = posOverall(sportOf(l), p.ratings, p.pos);
     const R = OFF.faRetire;
     const chance = (p.age >= R.vetAge ? R.vetChance : R.baseChance) + (ovr < R.poorOvr ? R.poorChance : ovr < R.weakOvr ? R.weakChance : 0);
-    if (rng.fork(p.id).chance(chance)) retire(l, p);
+    if (rng.fork(p.id).chance(chance)) retirePlayer(l, p);
   }
   l.phase = 'regular';
   l.week = 1;
   if (!userTeam) return { ok: true };
-  if (!l.coach.teamsCoached.includes(l.userTeamId)) l.coach.teamsCoached.push(l.userTeamId);
+  if (!coachOf(l).teamsCoached.includes(l.userTeamId)) coachOf(l).teamsCoached.push(l.userTeamId);
   news(l, modeOf(l).seasonOpener(l), 'league', 'football');
   generateEvents(l, 'season', 1, `${l.season}-w1`);
   return { ok: true };

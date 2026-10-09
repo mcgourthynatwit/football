@@ -17,7 +17,7 @@ import { money, pname, POS_ORDER, teamName } from '../view';
 import { teamPlayers } from '../../engine/roster';
 import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 import { jobOffers } from '../../engine/modes/coach';
-import { stayOnJob, takeJob } from '../../engine/modes/mode';
+import { coachOf, stayOnJob, takeJob } from '../../engine/modes/mode';
 import { rulesOf } from '../../engine/sport';
 import type { TeamId } from '../../engine/ids';
 
@@ -306,7 +306,7 @@ export function Leaders() {
 
 export function History() {
   const l = useLeague();
-  const c = l.coach;
+  const c = coachOf(l);
   const team = l.teams[l.userTeamId]; // none in a player career (§13)
   return (
     <div>
@@ -531,7 +531,7 @@ export function SettingsPage() {
     const blob = new Blob([JSON.stringify(l)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `front-office-${l.coach.name.replace(/\W+/g, '_')}-${l.season}.json`;
+    a.download = `front-office-${coachOf(l).name.replace(/\W+/g, '_')}-${l.season}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -633,7 +633,7 @@ export function FiredPage() {
   const act = useStore((s) => s.act);
   const setLeague = useStore((s) => s.setLeague);
   const nav = useNavigate();
-  const c = l.coach;
+  const c = coachOf(l);
   if (l.phase !== 'fired')
     return (
       <Card title="You're employed">
