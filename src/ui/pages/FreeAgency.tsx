@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { fixDepth } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
-import { capSpace, teamPlayers } from '../../engine/contracts';
 import { askingAav, askingYears, offerUtility, reservation, signPlayer, willingToResign } from '../../engine/offseason/market';
 import { tagValue } from '../../engine/ratings';
 import type { Player, Pos } from '../../engine/types';
@@ -12,6 +11,8 @@ import { NeedsBar } from '../components/Needs';
 import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, SortTh, TextInput, useSort } from '../components/ui';
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
 import { sportOf } from '../../engine/sport';
+import { teamPlayers } from '../../engine/roster';
+import { capSpace } from '../../engine/cap';
 
 function priorities(p: Player): string {
   const { money: m, winning, role } = p.prefs;

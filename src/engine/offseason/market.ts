@@ -2,7 +2,6 @@
 import { resignLean } from '../makeup';
 import { CONFIG } from '../config/balance';
 import { clamp, hashUniform, type Rng } from '../core/rng';
-import { capHit, capSpace, makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { MEDIA, perceivedOverall, perceivedPotential } from '../perception';
 import { marketValue, minSalary, posOverall } from '../ratings';
 import type { FaOffer, League, Player, Pos, Team } from '../types';
@@ -13,6 +12,8 @@ import { careerDepthBonus, isCareerPlayer } from '../career/hooks';
 import { addNews } from '../news';
 import { fmtM } from '../format';
 import { isSpecialist, sportOf } from '../sport';
+import { rosterChanged, teamPlayers } from '../roster';
+import { capHit, capSpace, deadMoneyIfReleased, makeContract } from '../cap';
 
 export function askingAav(league: League, p: Player): number {
   const e = perceivedOverall(league, MEDIA, p).mean;
@@ -227,7 +228,7 @@ export function aiTrimRoster(league: League, team: Team, max: number): Player[] 
     if (c <= minKeep) continue;
     counts.set(p.pos, c - 1);
     const t = league.teams[p.teamId!]!;
-    t.deadCap += p.contract ? p.contract.proration * p.contract.yearsLeft : 0;
+    t.deadCap += deadMoneyIfReleased(league, p.contract);
     p.teamId = null;
     p.status = 'fa';
     rosterChanged(league);
@@ -264,7 +265,7 @@ export function aiCapCleanup(league: League, team: Team): Player[] {
     const c = counts.get(p.pos) ?? 0;
     if (c <= sportOf(league).starters[p.pos]) continue;
     counts.set(p.pos, c - 1);
-    team.deadCap += p.contract!.proration * p.contract!.yearsLeft;
+    team.deadCap += deadMoneyIfReleased(league, p.contract);
     p.teamId = null;
     p.status = 'fa';
     rosterChanged(league);

@@ -5,7 +5,6 @@
 import { classifyArchetype, type Archetype } from '../../engine/archetypes';
 import { FB } from './balance';
 import { clamp } from '../../engine/core/rng';
-import { teamPlayers } from '../../engine/contracts';
 import { BODY } from './gen';
 import { perceivedAttr, perceivedOverall, perceivedOverallWith, type Estimate } from '../../engine/perception';
 import { posOverall } from '../../engine/ratings';
@@ -13,6 +12,7 @@ import type { Attr, League, Player, Pos } from '../../engine/types';
 import { addNews } from '../../engine/news';
 import { sportOf } from '../../engine/sport';
 import { STARTERS } from './rules';
+import { teamPlayers } from '../../engine/roster';
 
 const C = FB.positionChange;
 /** Skills that suffer when a player is too light for where he lines up. */

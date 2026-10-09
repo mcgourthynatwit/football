@@ -1,5 +1,4 @@
 // UI-side helpers. Anything shown about ratings goes through the user's PERCEPTION, never truth.
-import { capHit } from '../engine/contracts';
 import { confidenceDots, MEDIA, perceivedOverall, perceivedPotential, range80, type Estimate } from '../engine/perception';
 import { moodLabel, moodReport, type MoodReport } from '../engine/morale';
 import { perceivedArchetype, projectionTier, scoutingNotes, type Note, type Tier } from '../engine/prospect-report';
@@ -13,6 +12,7 @@ import { schemeFor } from '../engine/staff/staff';
 import { POSITIONS } from '../sports/football/keys';
 import { football } from '../sports/football';
 import { type Fit, type Scheme, schemeFit } from '../engine/staff/model';
+import { capHit } from '../engine/cap';
 
 export const POS_ORDER: Record<Pos, number> = Object.fromEntries(POSITIONS.map((p, i) => [p, i])) as Record<Pos, number>;
 

@@ -2,7 +2,6 @@
 // knows little about (lower confidence bound), and demands to win the deal by a margin.
 import { CONFIG } from '../config/balance';
 import { registerCache } from '../core/cache';
-import { capHit, capSpace, deadMoneyIfReleased, onIr, teamPlayers, transferPlayer } from '../contracts';
 import { perceivedOverall, perceivedPotential } from '../perception';
 import { computeStandings, pct } from '../season/standings';
 import { marketValue } from '../ratings';
@@ -10,6 +9,8 @@ import type { DraftPick, League, Player, Pos, TradedAsset } from '../types';
 import { currentDraftSeason, pickUsed } from '../offseason/draft';
 import { fixDepth, perceivedStrength } from '../ai/depth';
 import { sportOf } from '../sport';
+import { onIr, teamPlayers, transferPlayer } from '../roster';
+import { capHit, capSpace, deadMoneyIfReleased } from '../cap';
 
 const rankCache = new Map<string, number[]>();
 registerCache('trade-rank', () => rankCache.clear());
@@ -195,7 +196,7 @@ export function tradeCapImpact(league: League, teamId: number, out: Asset[], inn
     const c = a.kind === 'player' ? league.players[a.id]!.contract : null;
     if (!c) continue;
     sent += capHit(c);
-    dead += deadMoneyIfReleased(c);
+    dead += deadMoneyIfReleased(league, c);
     retained += retainedSalary(league, a);
     if (c.yearsLeft >= 2) nextYear += c.salary + c.proration;
   }

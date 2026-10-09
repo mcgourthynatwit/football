@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { capHit, capSpace, teamPlayers } from '../contracts';
 import { runDraftUntilUser, setupDraft } from '../offseason/draft';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
 import { executeTrade, tradeCapImpact, type Asset } from './trade';
+import { teamPlayers } from '../roster';
+import { capHit, capSpace } from '../cap';
 
 const P = (id: number, retain?: number): Asset => ({ kind: 'player', id, ...(retain ? { retain } : {}) });
 

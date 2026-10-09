@@ -2,7 +2,6 @@
 // Everything comes from the user's perception via teamOutlook (never truth).
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { biggestNeeds, teamOutlook, type PosOutlook, type Tier } from '../../engine/ai/outlook';
-import { capHit, teamPlayers } from '../../engine/contracts';
 import { playerGrade } from '../../engine/ratings';
 import type { League, Player, Pos } from '../../engine/types';
 import { useDerived, useStore } from '../../store/store';
@@ -11,6 +10,8 @@ import { Grade } from './bits';
 import { CompareCheck } from './Compare';
 import { Badge, Card, cx } from './ui';
 import { football } from '../../sports/football';
+import { teamPlayers } from '../../engine/roster';
+import { capHit } from '../../engine/cap';
 
 export const TIER: Record<Tier, { label: string; tone: 'good' | 'neutral' | 'warn' | 'bad'; bar: string }> = {
   strength: { label: 'Strength', tone: 'good', bar: 'bg-good' },

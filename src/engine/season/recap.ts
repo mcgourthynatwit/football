@@ -1,8 +1,9 @@
 // Read-only summaries of what already happened: a finished season's table, a draft class, and how a
 // roster was put together. Used by the franchise picker and the History page.
 import { CONFIG } from '../config/balance';
-import { capSpace, payroll, teamPlayers } from '../contracts';
 import type { League, Player, Team } from '../types';
+import { teamPlayers } from '../roster';
+import { capSpace, payroll } from '../cap';
 
 export interface FinalRow {
   team: Team;

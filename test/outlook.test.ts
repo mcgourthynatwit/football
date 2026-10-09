@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { biggestNeeds, teamOutlook } from '../src/engine/ai/outlook';
-import { teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { POSITIONS } from '../src/sports/football/keys';
+import { teamPlayers } from '../src/engine/roster';
 
 describe('team outlook', () => {
   it('covers every position with ranks inside the league', () => {

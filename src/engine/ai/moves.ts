@@ -4,7 +4,6 @@
 // shopping a veteran to a contender for picks), not because either side is handed free value.
 import { CONFIG } from '../config/balance';
 import type { Rng } from '../core/rng';
-import { capSpace, deadMoneyIfReleased, onIr, releasePlayer, teamPlayers } from '../contracts';
 import { askingAav, signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { minSalary } from '../ratings';
@@ -14,6 +13,8 @@ import { autoDepth, starters } from './depth';
 import { blockedPlayers } from './tradeBlock';
 import { fmtM } from '../format';
 import { sportOf } from '../sport';
+import { onIr, releasePlayer, teamPlayers } from '../roster';
+import { capSpace, deadMoneyIfReleased } from '../cap';
 
 const M = CONFIG.aiMoves;
 
@@ -102,7 +103,7 @@ function surplusBackups(l: League, team: Team): Player[] {
 /** Release the team's least valuable spare backup (with little dead money) to open a roster spot. */
 function openRosterSpot(l: League, team: Team): boolean {
   const cut = surplusBackups(l, team)
-    .filter((p) => deadMoneyIfReleased(p.contract) <= M.capReserve)
+    .filter((p) => deadMoneyIfReleased(l, p.contract) <= M.capReserve)
     .map((p) => ({ p, v: perceivedOverall(l, team.id, p).mean }))
     .sort((a, b) => a.v - b.v || a.p.id - b.p.id)[0];
   if (!cut) return false;

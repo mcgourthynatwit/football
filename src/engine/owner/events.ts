@@ -3,12 +3,13 @@
 // Ids start with `ow_`; events.ts routes them here. The last choice is the passive one (auto-resolve).
 import { CONFIG } from '../config/balance';
 import { Rng } from '../core/rng';
-import { capHit, teamPlayers } from '../contracts';
 import { applyMoraleChange } from '../morale';
 import type { GameEvent, League, OwnerState } from '../types';
 import { adjustFans, earn, inflation, ownerLog, ownerOf, refTicket, spend } from './owner';
 import { addNews } from '../news';
 import { fmtMoney } from '../format';
+import { teamPlayers } from '../roster';
+import { capHit } from '../cap';
 
 const O = CONFIG.ownerMode;
 

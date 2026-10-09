@@ -3,12 +3,13 @@
 // which is what auto-resolve picks when weeks are simmed.
 import { CONFIG } from '../config/balance';
 import { clamp, Rng } from '../core/rng';
-import { capSpace, teamPlayers } from '../contracts';
 import { askingAav, askingYears, signPlayer } from '../offseason/market';
 import { perceivedOverall } from '../perception';
 import type { GameEvent, League, Player } from '../types';
 import { applyTraining, mind } from './activities';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
+import { teamPlayers } from '../roster';
+import { capSpace } from '../cap';
 
 const K = CONFIG.career;
 const A = K.act;

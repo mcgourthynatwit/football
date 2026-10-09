@@ -4,7 +4,6 @@ import { ArrowLeft, Briefcase } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { teamOutlook, type PosOutlook, type Tier } from '../../engine/ai/outlook';
 import { CONFIG } from '../../engine/config/balance';
-import { capHit, teamPlayers } from '../../engine/contracts';
 import { MEDIA } from '../../engine/perception';
 import { franchiseValue, newOwner } from '../../engine/owner/owner';
 import { ownerGoalFor } from '../../engine/season/flow';
@@ -22,6 +21,8 @@ import { CoachRankings, SchemeFitCard, StaffTable } from './Staff';
 import { money, ovrEstAs, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEstAs, teamName } from '../view';
 import { POSITIONS } from '../../sports/football/keys';
 import { MARKET_TIER_LABEL, marketTier } from '../../engine/club/market';
+import { teamPlayers } from '../../engine/roster';
+import { capHit } from '../../engine/cap';
 
 type Tone = 'good' | 'accent' | 'neutral' | 'bad';
 

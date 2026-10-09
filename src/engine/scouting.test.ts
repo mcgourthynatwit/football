@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
-import { capSpace, draftYearCapSpace, teamPlayers } from './contracts';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { consensusBoard, projectedDraftOrder, projectedPicks } from './offseason/draft';
@@ -10,6 +9,8 @@ import { advance } from './season/flow';
 import { computeStandings, pct } from './season/standings';
 import type { League } from './types';
 import { facilityScoutPoints } from './club/facilities';
+import { teamPlayers } from './roster';
+import { capSpace, draftYearCapSpace } from './cap';
 
 function league(seed: string): League {
   invalidateCaches(); // perception caches key on player id, not league

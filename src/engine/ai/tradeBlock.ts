@@ -2,10 +2,11 @@
 // shop surplus depth, cap-strapped teams shop inefficient contracts, unhappy players ask out.
 import { CONFIG } from '../config/balance';
 import { hashUniform } from '../core/rng';
-import { capHit, capSpace, teamPlayers } from '../contracts';
 import { perceivedOverall } from '../perception';
 import type { League, Player, Pos } from '../types';
 import { isSpecialist, sportOf } from '../sport';
+import { teamPlayers } from '../roster';
+import { capHit, capSpace } from '../cap';
 
 const B = CONFIG.tradeBlock;
 

@@ -5,7 +5,6 @@ import { CONFIG } from '../../engine/config/balance';
 import { FB } from './balance';
 import { invalidateCaches } from '../../engine/core/cache';
 import { clamp, Rng } from '../../engine/core/rng';
-import { makeContract, rosterChanged, teamPlayers } from '../../engine/contracts';
 import { autoResolveEvents } from '../../engine/events/events';
 import { createPlayer, makeDrills, makeMeasurables, makeRatings } from './gen';
 import { signPlayer } from '../../engine/offseason/market';
@@ -22,6 +21,8 @@ import { contractTalks, generateCareerEvent } from '../../engine/career/events';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId, newCareer } from '../../engine/career/state';
 import { fmtMoney } from '../../engine/format';
 import { sportOf } from '../../engine/sport';
+import { rosterChanged, teamPlayers } from '../../engine/roster';
+import { makeContract } from '../../engine/cap';
 
 const K = CONFIG.career;
 const M = CONFIG.market;

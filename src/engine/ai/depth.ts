@@ -1,9 +1,9 @@
 import { careerDepthBonus } from '../career/hooks';
-import { teamPlayers } from '../contracts';
 import { perceivedOverall } from '../perception';
 import { posOverall } from '../ratings';
 import { sportOf, type Sport } from '../sport';
 import type { League, Player, Pos, Team } from '../types';
+import { teamPlayers } from '../roster';
 
 export function emptyDepth(sport: Sport): Record<Pos, number[]> {
   const d = {} as Record<Pos, number[]>;

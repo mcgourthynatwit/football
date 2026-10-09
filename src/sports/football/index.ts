@@ -1,5 +1,6 @@
 // American football as a Sport (PLAN §16.3).
 import { defineSport } from '../../engine/sport';
+import { hardCap } from '../../engine/cap';
 import { ARCHETYPES } from './archetypes';
 import { athleticScore } from './combine';
 import { ATTR_LABELS, ATTRS, POSITIONS, type FootballAttr } from './keys';
@@ -55,6 +56,7 @@ export const football = defineSport({
   athleticScore,
   archetypes: ARCHETYPES,
   scoutGroups: { groups: SCOUT_GROUPS, of: SCOUT_GROUP_OF, label: SCOUT_GROUP_LABEL },
+  cap: hardCap,
   staff: STAFF,
   vocab: {
     leagueAdjectives: ['Continental', 'United', 'National Premier', 'American Gridiron', 'Federal', 'Pro', 'Grand'],

@@ -1,7 +1,6 @@
 import { careerForm } from '../../../engine/career/hooks';
 import { FB } from '../balance';
 import { clamp, type Rng } from '../../../engine/core/rng';
-import { teamPlayers } from '../../../engine/contracts';
 import { posOverall } from '../../../engine/ratings';
 import { fitInScheme, teamSchemes } from '../../../engine/staff/staff';
 import { sideOf } from '../staff-defs';
@@ -12,6 +11,7 @@ import { ATTRS, POSITIONS } from '../keys';
 import { STARTERS } from '../rules';
 import { fitRatingBonus, simCoaching } from './coaching';
 import type { Scheme } from '../../../engine/staff/model';
+import { teamPlayers } from '../../../engine/roster';
 
 const NEED: Record<Pos, number> = { QB: 2, RB: 2, WR: 4, TE: 2, OT: 3, IOL: 4, EDGE: 3, DT: 3, LB: 3, CB: 4, S: 3, K: 1, P: 1 };
 

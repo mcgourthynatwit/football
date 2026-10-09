@@ -12,7 +12,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyActivity, ACTIVITIES } from '../src/engine/career/activities';
-import { setRosterCheck } from '../src/engine/contracts';
 import { advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie } from '../src/sports/football/career';
 import { resolveEvent } from '../src/engine/events/events';
 import { generateLeague, setUserTeam } from '../src/engine/gen/league';
@@ -21,6 +20,7 @@ import { advance, applyCutDown, applyGame, jobOffers, rosterLimitProblem, takeJo
 import { createSim } from '../src/sports/football/match';
 import type { GameSim } from '../src/sports/football/match/game';
 import type { League } from '../src/engine/types';
+import { setRosterCheck } from '../src/engine/roster';
 
 export type Mode = 'coach' | 'owner' | 'career';
 export interface RunSpec {

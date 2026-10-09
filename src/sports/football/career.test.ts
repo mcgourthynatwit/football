@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../engine/config/balance';
 import { FB } from './balance';
-import { rosterChanged } from '../../engine/contracts';
 import { resolveEvent } from '../../engine/events/events';
 import { testLeague } from '../../../test/fixtures';
 import { resolveOffers } from '../../engine/offseason/market';
@@ -11,6 +10,7 @@ import { ACTIVITIES, activityBlock, applyActivity, applyTraining } from '../../e
 import { acceptOffer, advanceCareer, applyCareerGame, careerWeekGame, createCareerSim, createRookie, simCareer, startCareer } from './career';
 import { adjustCeiling, careerPlayer } from '../../engine/career/state';
 import { football } from '.';
+import { rosterChanged } from '../../engine/roster';
 
 const K = CONFIG.career;
 

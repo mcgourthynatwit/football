@@ -32,7 +32,6 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { capSpace } from '../../engine/contracts';
 import { ownerOf } from '../../engine/owner/owner';
 import { currentPick } from '../../engine/offseason/draft';
 import { advance, simUntil, userGameThisWeek, userWeekGame } from '../../engine/season/flow';
@@ -47,6 +46,7 @@ import { EventModal } from './EventModal';
 import { LiveBanner, LiveDot } from './LiveGame';
 import { PlayerModal } from './PlayerModal';
 import { Button, cx, IconButton } from './ui';
+import { capSpace } from '../../engine/cap';
 
 const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[] = [
   {

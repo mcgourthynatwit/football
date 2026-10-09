@@ -1,7 +1,6 @@
 // BitLife-style random life events for the franchise. Many are driven by hidden traits, and
 // resolving them often reveals those traits — events are an information source, not just flavor.
 import { clamp, Rng } from '../core/rng';
-import { applyExtension, capHit, capSpace, releasePlayer, teamPlayers } from '../contracts';
 import { perceivedOverall } from '../perception';
 import { keyAttrs, posOverall } from '../ratings';
 import type { GameEvent, League, Player, Staffer } from '../types';
@@ -21,6 +20,8 @@ import { addNews } from '../news';
 import { fmtM } from '../format';
 import { sportOf } from '../sport';
 import { CONFIG } from '../config/balance';
+import { releasePlayer, teamPlayers } from '../roster';
+import { applyExtension, capHit, capSpace } from '../cap';
 
 type Draft = Omit<GameEvent, 'uid' | 'defId'>;
 

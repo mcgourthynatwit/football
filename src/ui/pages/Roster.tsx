@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { autoDepth } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
-import { activeRosterCount, capHit, onIr, teamPlayers } from '../../engine/contracts';
 import { rosterBestTradeValues } from '../../engine/trade/trade';
 import type { Player, Pos } from '../../engine/types';
 import { useLeague, useStore, useDerived } from '../../store/store';
@@ -18,6 +17,8 @@ import { FitBadge } from '../components/Staff';
 import { MEDIA } from '../../engine/perception';
 import { archetypeEst, money, mood, ovrEst, pname, POS_NAMES, POS_OPTIONS, POS_ORDER, potEst, viewer } from '../view';
 import { football } from '../../sports/football';
+import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
+import { capHit } from '../../engine/cap';
 
 type RosterCol = 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'cap' | 'yrs' | 'tv' | 'status';
 

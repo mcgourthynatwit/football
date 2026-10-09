@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { blockedPlayers } from '../../engine/ai/tradeBlock';
 import { CONFIG } from '../../engine/config/balance';
-import { capHit, capSpace, teamPlayers } from '../../engine/contracts';
 import { currentDraftSeason, pickUsed } from '../../engine/offseason/draft';
 import {
   BLOCK_DISCOUNT,
@@ -27,6 +26,8 @@ import { Badge, Button, Card, cx, Empty, PageHeader, Segmented, Select, SortTh, 
 import { money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst, teamName } from '../view';
 import { FitHint } from '../components/PositionChange';
 import { addNews } from '../../engine/news';
+import { teamPlayers } from '../../engine/roster';
+import { capHit, capSpace } from '../../engine/cap';
 
 const key = (a: Asset) => `${a.kind}:${a.id}`;
 

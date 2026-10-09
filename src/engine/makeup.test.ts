@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
 import { Rng } from './core/rng';
-import { teamPlayers } from './contracts';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { createPlayer } from '../sports/football/gen';
@@ -11,6 +10,7 @@ import { progressPlayer } from './offseason/progression';
 import { playerGrade } from './ratings';
 import { MAKEUP_TRAITS, type League, type Player } from './types';
 import { football } from '../sports/football';
+import { teamPlayers } from './roster';
 
 function league(seed: string, prior = false): League {
   invalidateCaches();

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fixDepth } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
-import { applyExtension, capHit, capSpace, deadMoneyIfReleased, releasePlayer, restructure } from '../../engine/contracts';
 import { consensusBoard } from '../../engine/offseason/draft';
 import { askingAav, askingYears, signPlayer, willingToResign } from '../../engine/offseason/market';
 import { projectedRound } from '../../engine/prospect-report';
@@ -26,6 +25,8 @@ import { Badge, Button, cx, Hover, KV, Modal, Tabs } from './ui';
 import { sportOf } from '../../engine/sport';
 import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
+import { releasePlayer } from '../../engine/roster';
+import { applyExtension, capHit, capSpace, deadMoneyIfReleased, restructure } from '../../engine/cap';
 
 export function PlayerModal() {
   const l = useLeague();
@@ -374,7 +375,7 @@ function ContractTab({ l, p }: { l: League; p: Player }) {
           ['Base salary', money(c.salary - (c.baseCut ?? 0))],
           ['Prorated bonus / yr', money(c.proration)],
           ['Years remaining', `${c.yearsLeft}${c.rookie ? ' · rookie deal' : ''}${c.tagged ? ' · franchise tag' : ''}`],
-          ['Dead money if released', money(deadMoneyIfReleased(c))],
+          ['Dead money if released', money(deadMoneyIfReleased(l, c))],
         ]}
       />
     </div>
@@ -389,7 +390,7 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
   const c = p.contract;
   const ask = askingAav(l, p);
   const years = askingYears(p);
-  const dead = deadMoneyIfReleased(c);
+  const dead = deadMoneyIfReleased(l, c);
   const canExtend = c && c.yearsLeft <= 1 && !c.tagged && ['regular', 'preseason', 'resign', 'seasonEnd'].includes(l.phase);
   const tagUsed = Object.values(l.players).some((x) => x.teamId === l.userTeamId && x.contract?.tagged && x.contract.signedSeason === l.season);
   return (
@@ -434,7 +435,7 @@ function Actions({ l, p, onContract }: { l: League; p: Player; onContract: () =>
             size="sm"
             icon={<Wrench size={13} />}
             onClick={() => {
-              const saved = act((lg) => restructure(lg.players[p.id]!));
+              const saved = act((lg) => restructure(lg, lg.players[p.id]!));
               if (saved === undefined) return;
               notify(saved > 0 ? `Restructured: ${money(saved)} of cap space this year, pushed into future years.` : 'Nothing to restructure.');
             }}

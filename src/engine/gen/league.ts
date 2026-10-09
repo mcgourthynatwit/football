@@ -2,7 +2,6 @@ import { autoDepth, emptyDepth, fixDepth } from '../ai/depth';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { clamp, Rng } from '../core/rng';
-import { makeContract, payroll, rosterChanged, teamPlayers } from '../contracts';
 import { marketValue, posOverall, rookieSalary } from '../ratings';
 import { NO_USER, type League, type Player, type Team } from '../types';
 import { settleMorale } from '../morale';
@@ -11,6 +10,8 @@ import { leagueName, teamColors, teamIdentities } from './names';
 import { generateStaff } from '../staff/carousel';
 import { applyStaffClubScouts, ensureScouts } from '../scouts';
 import { isSpecialist, sportOf, type Sport } from '../sport';
+import { rosterChanged, teamPlayers } from '../roster';
+import { makeContract, payroll } from '../cap';
 
 /** Knobs for the initial rosters. Each defaults to its `CONFIG.gen` value. */
 export interface GenTuning {

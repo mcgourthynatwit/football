@@ -4,7 +4,6 @@
 // the books: the choices are about where to spend it.
 import { CONFIG } from '../config/balance';
 import { hashUniform, clamp, Rng } from '../core/rng';
-import { payroll } from '../contracts';
 import { computeStandings } from '../season/standings';
 import { staffPayroll } from '../staff/staff';
 import type { BudgetKey, CostLine, FacilityId, FoodSupplier, Game, League, MerchSupplier, OwnerState, PriceLevel, ProjectId, RevLine, Sponsor, Staffing } from '../types';
@@ -13,6 +12,7 @@ import { addNews } from '../news';
 import { fmtMoney } from '../format';
 import { FACILITY_IDS, facilityBaseline } from '../club/facilities';
 import { marketOf, marketT } from '../club/market';
+import { payroll } from '../cap';
 
 export { budgetLevel, isOwnerMode, ownerOf } from './hooks';
 

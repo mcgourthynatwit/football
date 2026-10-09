@@ -1,10 +1,11 @@
 // Position-by-position roster outlook, computed entirely from a team's PERCEPTION (never truth):
 // starter quality vs the league, depth, age, expiring deals, cap spend and a next-season projection.
 import { CONFIG } from '../config/balance';
-import { capHit, teamPlayers } from '../contracts';
 import { perceivedOverall, perceivedPotential, type Estimate } from '../perception';
 import type { League, Player, Pos } from '../types';
 import { isSpecialist, sportOf } from '../sport';
+import { teamPlayers } from '../roster';
+import { capHit } from '../cap';
 
 export type Tier = 'strength' | 'solid' | 'weak' | 'critical';
 

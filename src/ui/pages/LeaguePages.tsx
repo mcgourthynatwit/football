@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { perceivedStrength } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
-import { applyCapBonus, capHit, capSpace, payroll, teamPlayers } from '../../engine/contracts';
 import { MEDIA } from '../../engine/perception';
 import { jobOffers, stayOnJob, takeJob } from '../../engine/season/flow';
 import { powerRankings } from '../../engine/season/power';
@@ -16,6 +15,8 @@ import { Badge, Button, Card, cx, Empty, KV, PageHeader, Segmented, Select, Sort
 import { useGo } from '../crumbs';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { money, pname, POS_ORDER, teamName } from '../view';
+import { teamPlayers } from '../../engine/roster';
+import { applyCapBonus, capHit, capSpace, payroll } from '../../engine/cap';
 
 const weekLabel = (w: number) => (w <= 18 ? `Week ${w}` : (['Wild Card', 'Divisional', 'Conference', 'Final'][w - 19] ?? `Week ${w}`));
 

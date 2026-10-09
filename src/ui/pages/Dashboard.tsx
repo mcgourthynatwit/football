@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { perceivedStrength } from '../../engine/ai/depth';
 import { CONFIG } from '../../engine/config/balance';
-import { activeRosterCount, onIr, teamPlayers } from '../../engine/contracts';
 import { advance, nextUserGame, userGameThisWeek, userWeekGame } from '../../engine/season/flow';
 import { computeStandings, divisionOrder, recordStr } from '../../engine/season/standings';
 import type { Game, League, StatLine } from '../../engine/types';
@@ -18,6 +17,7 @@ import { CoachGrade } from '../components/Staff';
 import { staffAlerts } from './Staff';
 import { ovrEst, pname, teamName } from '../view';
 import { OwnerSummary } from './Owner';
+import { activeRosterCount, onIr, teamPlayers } from '../../engine/roster';
 
 export function Dashboard() {
   const l = useLeague();

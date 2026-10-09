@@ -2,7 +2,6 @@
 // plus public facts (measurables once measured, contracts, stats).
 import { Check, Columns3, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { capHit } from '../../engine/contracts';
 import { askingAav, askingYears } from '../../engine/offseason/market';
 import { infoLevel, perceivedAttr, traitSignals, type Estimate } from '../../engine/perception';
 import { keyAttrs } from '../../engine/ratings';
@@ -14,6 +13,7 @@ import { Button, cx, IconButton, Modal } from './ui';
 import { ATTRS } from '../../sports/football/keys';
 import { ATTR_LABELS } from '../../sports/football/keys';
 import { football } from '../../sports/football';
+import { capHit } from '../../engine/cap';
 
 /** Row-level toggle used as a leading table cell. Stops the row click from opening the card. */
 export function CompareCheck({ id }: { id: number }) {

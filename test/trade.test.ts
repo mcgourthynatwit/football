@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/engine/config/balance';
 import { Rng } from '../src/engine/core/rng';
-import { capHit, capSpace, releasePlayer, rosterChanged, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { perceivedOverall } from '../src/engine/perception';
 import { assetValue, evaluateTrade, executeTrade, playerValue, retainedSalary, rosterSize, teamAssets, type Asset } from '../src/engine/trade/trade';
 import type { League } from '../src/engine/types';
+import { releasePlayer, rosterChanged, teamPlayers } from '../src/engine/roster';
+import { capHit, capSpace } from '../src/engine/cap';
 
 let lg: League;
 const USER = 0;

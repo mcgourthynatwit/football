@@ -2,7 +2,6 @@ import { ArrowDownRight, ArrowUpRight, Bot, FastForward, Search, SkipForward, St
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CONFIG } from '../../engine/config/balance';
-import { draftYearCapSpace } from '../../engine/contracts';
 import { aiSelect, consensusBoard, currentPick, makePick, projectedDraftOrder, prospects, runDraftUntilUser, simOnePick, type DraftOrderBasis } from '../../engine/offseason/draft';
 import { applyPickDeal, pickName, remainingDraftPicks, tradeDownOffers, tradeUpOffers, type PickDeal } from '../../engine/trade/draft-trade';
 import { applyAutoScout, applyScout, autoScoutSettings, pickInRange, setAutoScout, userPickWindows } from '../../engine/scouting';
@@ -19,6 +18,7 @@ import { Badge, Button, Card, cx, Empty, IconButton, PageHeader, Segmented, Sele
 import { archetypeEst, consensusTier, money, ovrEst, pname, POS_OPTIONS, POS_ORDER, potEst } from '../view';
 import { ScoutStaff } from '../components/ScoutStaff';
 import { facilityScoutPoints } from '../../engine/club/facilities';
+import { draftYearCapSpace } from '../../engine/cap';
 
 const ht = (i: number) => `${Math.floor(i / 12)}'${i % 12}"`;
 type BoardCol = 'cons' | 'tier' | 'pos' | 'arch' | 'name' | 'college' | 'age' | 'size' | 'ht' | 'wt' | DrillKey | 'ath' | 'ovr' | 'pot' | 'scouted' | 'range';

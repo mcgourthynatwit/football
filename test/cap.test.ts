@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyCapBonus, applyExtension, capHit, capSpace, deadMoneyIfReleased, makeContract, releasePlayer, restructure, transferPlayer, teamPlayers } from '../src/engine/contracts';
 import { setUserTeam } from '../src/engine/gen/league';
 import { testLeague } from './fixtures';
 import { rookieSalary } from '../src/engine/ratings';
 import { Rng } from '../src/engine/core/rng';
 import { advance } from '../src/engine/season/flow';
+import { releasePlayer, teamPlayers, transferPlayer } from '../src/engine/roster';
+import { applyCapBonus, applyExtension, capHit, capSpace, deadMoneyIfReleased, makeContract, restructure } from '../src/engine/cap';
 
 describe('cap math', () => {
   it('cap bonus cheat adds space for the current league year only', () => {
@@ -55,7 +56,7 @@ describe('cap math', () => {
     const p = teamPlayers(lg, 0).find((x) => x.contract && x.contract.proration > 0 && x.contract.yearsLeft >= 2)!;
     const before = capSpace(lg, team);
     const hit = capHit(p.contract);
-    const dead = deadMoneyIfReleased(p.contract);
+    const dead = deadMoneyIfReleased(lg, p.contract);
     expect(dead).toBe(p.contract!.proration * p.contract!.yearsLeft);
     releasePlayer(lg, p);
     expect(capSpace(lg, team)).toBe(before + hit - dead);
@@ -81,7 +82,7 @@ describe('cap math', () => {
     const c0 = { ...p.contract! };
     const hit0 = capHit(p.contract);
     const n = Math.min(c0.yearsLeft, 5);
-    const savings = restructure(p);
+    const savings = restructure(lg, p);
     const X = hit0 - capHit(p.contract) + Math.round(savings / (n - 1)) * 0; // placeholder for clarity
     void X;
     expect(capHit(p.contract)).toBe(hit0 - savings);

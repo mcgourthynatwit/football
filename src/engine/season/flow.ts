@@ -6,7 +6,6 @@ import { refreshTradeBlocks } from '../ai/tradeBlock';
 import { CONFIG } from '../config/balance';
 import { invalidateCaches } from '../core/cache';
 import { Rng } from '../core/rng';
-import { activeRosterCount, capSpace, rosterChanged, teamPlayers } from '../contracts';
 import { adjust, autoResolveEvents, generateEvents } from '../events/events';
 import { finishDraft, runDraftUntilUser, setupDraft, draftDone } from '../offseason/draft';
 import { aiCapCleanup, aiFillRoster, aiMakeOffers, aiTrimRoster, askingAav, askingYears, resolveOffers, signPlayer } from '../offseason/market';
@@ -27,6 +26,8 @@ import { NO_USER, type Game, type League, type Player, type SeasonHistory, type 
 import { computeStandings, pct, rankTeams, recordStr } from './standings';
 import { addNews } from '../news';
 import { applyFacilityMedical, facilityGrowth, facilityScoutPoints } from '../club/facilities';
+import { activeRosterCount, rosterChanged, teamPlayers } from '../roster';
+import { capModel, capSpace } from '../cap';
 
 const L = CONFIG.league;
 const OFF = CONFIG.offseason;
@@ -374,11 +375,7 @@ function newLeagueYear(l: League) {
   clearPerceptionCache();
   // The coaches who developed this group move on (or don't) only after the development pass.
   advanceStaffYear(l);
-  for (const t of l.teams) {
-    t.deadCap = 0;
-    t.capBonus = 0;
-  }
-  l.cap = Math.round(l.cap * (1 + L.capGrowth));
+  capModel(l).rollover(l);
   l.season++;
   l.week = 0;
   l.phase = 'resign';

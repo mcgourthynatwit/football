@@ -2,7 +2,6 @@
 // cash cost, a reason it's unavailable (if any), and what it does. Effects live in CONFIG.career.
 import { CONFIG } from '../config/balance';
 import { clamp, Rng } from '../core/rng';
-import { activeRosterCount, capSpace, teamPlayers } from '../contracts';
 import { signPlayer } from '../offseason/market';
 import { MEDIA, perceivedOverall } from '../perception';
 import { minSalary, posOverall } from '../ratings';
@@ -10,6 +9,8 @@ import type { Attr, League, Player } from '../types';
 import { trainingMult } from '../staff/staff';
 import { adjustCareer, adjustCeiling, careerLog, careerPlayer, careerTeamId } from './state';
 import { sportOf } from '../sport';
+import { activeRosterCount, teamPlayers } from '../roster';
+import { capSpace } from '../cap';
 
 const K = CONFIG.career;
 const T = K.train;

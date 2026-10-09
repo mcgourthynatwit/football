@@ -9,6 +9,7 @@ import type { Archetype } from './archetypes';
 import type { StaffSpec } from './staff/model';
 import type { Rng } from './core/rng';
 import type { BoxScore, DecisionRecord, Game, GamePlan, League, Player, StatLine, Team } from './types';
+import type { CapModel } from './cap';
 
 /** How far a team went in the postseason: the label history shows, the deepest round played (0 = missed), the title. */
 export interface PostseasonResult {
@@ -126,6 +127,8 @@ export interface Sport {
     of: Readonly<Record<Pos, string | null>>;
     label: Readonly<Record<string, string>>;
   };
+  /** Spending limits, dead money, trades and the league-year rollover (engine/cap.ts). */
+  cap: CapModel;
   /** The coaching staff: roles, sides, archetypes, schemes and role tables (staff/model.ts). */
   staff: StaffSpec;
   /** Generated league names, and words core text uses for the sport. */

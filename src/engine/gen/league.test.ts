@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
-import { payroll, teamPlayers } from '../contracts';
 import { posOverall } from '../ratings';
 import { acquisition, departures, draftClass, finalStandings } from '../season/recap';
 import { NO_USER, type League } from '../types';
 import { defaultTuning, generateLeague, setUserTeam, type GenTuning } from './league';
 import { football } from '../../sports/football';
+import { teamPlayers } from '../roster';
+import { payroll } from '../cap';
 
 describe('generated prior season', () => {
   const lg = generateLeague('prior-season');

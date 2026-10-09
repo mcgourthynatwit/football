@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config/balance';
 import { Rng } from '../core/rng';
-import { activeRosterCount, capSpace, releasePlayer, teamPlayers } from '../contracts';
 import { setUserTeam } from '../gen/league';
 import { testLeague } from '../../../test/fixtures';
 import { askingAav } from '../offseason/market';
@@ -10,6 +9,8 @@ import { rosterLimit, rosterSize } from '../trade/trade';
 import type { League } from '../types';
 import { applyAiTrades, applyInjurySignings } from './moves';
 import { refreshTradeBlocks } from './tradeBlock';
+import { activeRosterCount, releasePlayer, teamPlayers } from '../roster';
+import { capSpace } from '../cap';
 
 const USER = 0;
 

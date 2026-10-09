@@ -1,10 +1,10 @@
 import { CONFIG } from '../config/balance';
-import { rosterChanged } from '../contracts';
 import { clamp, sigmoid, type Rng } from '../core/rng';
 import { keyAttrs, posOverall } from '../ratings';
 import type { Sport } from '../sport';
 import { competeDev, peakAgeOf, retireAgeOf } from '../makeup';
 import type { League, Player } from '../types';
+import { rosterChanged } from '../roster';
 
 const D = CONFIG.dev;
 const SD = CONFIG.staff.dev;

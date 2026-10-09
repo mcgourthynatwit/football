@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config/balance';
 import { invalidateCaches } from './core/cache';
-import { makeContract, teamPlayers } from './contracts';
 import { setUserTeam } from './gen/league';
 import { testLeague } from '../../test/fixtures';
 import { advanceMorale, applyMoraleChange, moodReport, moraleTarget } from './morale';
 import { resolveEvent } from './events/events';
 import { MEDIA, perceivedOverall } from './perception';
 import type { League, Player } from './types';
+import { teamPlayers } from './roster';
+import { makeContract } from './cap';
 
 function league(seed: string): League {
   invalidateCaches();

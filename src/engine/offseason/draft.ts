@@ -2,7 +2,6 @@
 import { CONFIG } from '../config/balance';
 import { perceivedStrength } from '../ai/depth';
 import { hashUniform } from '../core/rng';
-import { makeContract, rosterChanged, teamPlayers } from '../contracts';
 import { MEDIA, perceivedOverall } from '../perception';
 import { projectionScore } from '../prospect-report';
 import { rookieSalary } from '../ratings';
@@ -10,6 +9,8 @@ import { computeStandings, rankTeams } from '../season/standings';
 import type { DraftPick, League, Player, Pos } from '../types';
 import { addNews } from '../news';
 import { isSpecialist, sportOf } from '../sport';
+import { rosterChanged, teamPlayers } from '../roster';
+import { makeContract } from '../cap';
 
 export function prospects(league: League): Player[] {
   return Object.values(league.players).filter((p) => p.status === 'prospect');
