@@ -26,6 +26,7 @@ export const BB = {
     faPoolSize: 80, // unsigned veterans at generation
     initialSlotMax: 300, // latest draft slot a generated young player's first deal is priced at
     goalWins: { high: 78, low: 66 }, // of 162
+    proven: { years: 4, floor: 0.2 }, // an undrafted or minor-league free agent gets close to the minimum
     // The farm: drafted and optioned players off the 26. Levels are where the club's read places him, not rosters the
     // user manages.
     farm: {

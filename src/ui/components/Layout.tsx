@@ -27,7 +27,6 @@ import {
   Ticket,
   TrendingUp,
   Users,
-  Sprout,
   Star,
   Wallet,
   Whistle,
@@ -58,7 +57,6 @@ const NAV: { group: string; items: [string, typeof LayoutDashboard, string][] }[
     items: [
       ['/', LayoutDashboard, 'Dashboard'],
       ['/roster', Users, 'Roster'],
-      ['/farm', Sprout, 'Farm system'],
       ['/depth', ListOrdered, 'Depth chart'],
       ['/plan', ClipboardList, 'Game plan'],
       ['/staff', Whistle, 'Coaching staff'],
@@ -104,7 +102,7 @@ const BUSINESS: (typeof NAV)[number] = {
   ],
 };
 // Pages only a sport with a farm system has.
-const FARM_PATHS = ['/farm', '/prospects'];
+const FARM_PATHS = ['/prospects'];
 const navFor = (owner: boolean) => (owner ? [NAV[0]!, BUSINESS, ...NAV.slice(1)] : NAV);
 
 const NAV_ITEMS = [...NAV, BUSINESS].flatMap((g) => g.items);

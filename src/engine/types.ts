@@ -198,6 +198,8 @@ export interface Coach {
   seasons: number;
   teamsCoached: TeamId[];
   goal: { text: string; wins: number; kind: 'wins' | 'playoffs' | 'division' | 'conf' | 'title' };
+  points: number; // coach mode: skill points earned and not yet spent
+  pointLog: { season: number; text: string; points: number }[]; // how they were earned, newest first
 }
 
 export type { Side, StaffRole } from './sport';

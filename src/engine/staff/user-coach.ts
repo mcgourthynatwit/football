@@ -145,3 +145,37 @@ export function moveUserCoach(l: League, fromTeamId: TeamId, toTeamId: TeamId) {
   s.since = l.season;
   l.teams[toTeamId]!.staff = { ...l.teams[toTeamId]!.staff, [head]: s.id };
 }
+
+// ---------- skill points earned on the job ----------
+
+/** Points to raise one of the user coach's skills by one (2 above `costAbove`). */
+export const skillPointCost = (value: number) => (value >= U.costAbove ? 2 : 1);
+
+/** Credit the user coach with skill points (coach mode), with the reasons, and say so. */
+export function applyCoachPoints(l: League, earned: { text: string; points: number }[]): void {
+  const c = coachOf(l);
+  const got = earned.filter((e) => e.points > 0);
+  const total = got.reduce((s, e) => s + e.points, 0);
+  if (!total) return;
+  c.points += total;
+  c.pointLog = [...got.map((e) => ({ season: l.season, ...e })), ...c.pointLog].slice(0, U.logMax);
+  addNews(
+    l,
+    `You earned ${total} skill point${total === 1 ? '' : 's'} (${got.map((e) => e.text.toLowerCase()).join(', ')}). Spend them on the coaching staff page.`,
+    'career',
+    'award',
+  );
+}
+
+/** Spend points to raise a skill by one. Returns why not, or null. */
+export function spendCoachPoint(l: League, skill: Skill): string | null {
+  const me = userCoach(l);
+  if (!me) return 'You are not the head coach here.';
+  const c = coachOf(l);
+  if (me[skill] >= U.max) return `${skill} is at the cap (${U.max}).`;
+  const cost = skillPointCost(me[skill]);
+  if (c.points < cost) return `That takes ${cost} point${cost === 1 ? '' : 's'}; you have ${c.points}.`;
+  c.points -= cost;
+  me[skill]++;
+  return null;
+}

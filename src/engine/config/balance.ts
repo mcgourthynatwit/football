@@ -330,6 +330,11 @@ export const CONFIG = {
       points: 75, // points to spend at creation
       max: 95, // highest a skill can be built to
       archCost: { legendary: 45, elite: 20, pro: 0 } as Record<'legendary' | 'elite' | 'pro', number>,
+      // Skill points earned each season (coach mode), spent one skill point at a time.
+      earn: { season: 2, goalMet: 3, playoffs: 1, perRound: 1, title: 3 },
+      develop: { maxAge: 25, minGain: 4, per: 1, max: 3 }, // a point per young player who gained this much overall in the offseason, up to max
+      costAbove: 80, // a skill point costs 2 above this, 1 below
+      logMax: 12, // earnings kept for display
     },
   },
 
@@ -584,6 +589,8 @@ export const CONFIG = {
     etaMaxYears: 6, // farther out than this, no ETA
     etaGrowth: { fast: 1.2, normal: 1, slow: 0.8 } as Record<'fast' | 'normal' | 'slow', number>, // read growth rate multiplier
     etaSureInfo: 70, // knowledge at which the ETA is one season rather than a two-season window
+    minorDealAsk: 1.5, // a free agent takes a minor-league deal when his asking price is within this multiple of the minimum
+    minorDealMinPot: 60, // an AI club signs free agents to its farm only on a read of this ceiling or better
     aiSkipMargin: 8, // an AI club promotes a prospect who didn't play the top level only on a read this far past ready
     rushPotentialChance: 0.5, // chance a rushed season costs ceiling at all
   },

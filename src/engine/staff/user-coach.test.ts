@@ -6,8 +6,21 @@ import { STAFF_ROLES } from '../../sports/football/keys';
 import { advanceStaffYear } from './carousel';
 import { coachArchetype, DEF_SCHEMES, OFF_SCHEMES, STAFF } from '../../sports/football/staff-defs';
 import { applyExtend, applyFire, hireProblem, reputation, staffOf, staffPool, staffPayroll, teamSchemes } from './staff';
-import { applyUserCoach, applyUserSchemes, archCost, buildLeft, buildProblem, defaultBuild, userCoach, userCoachSalary, type CoachBuild } from './user-coach';
-import { takeJob } from '../modes/mode';
+import {
+  applyCoachPoints,
+  applyUserCoach,
+  applyUserSchemes,
+  archCost,
+  buildLeft,
+  buildProblem,
+  defaultBuild,
+  skillPointCost,
+  spendCoachPoint,
+  userCoach,
+  userCoachSalary,
+  type CoachBuild,
+} from './user-coach';
+import { coachOf, takeJob } from '../modes/mode';
 import { asTeamId } from '../ids';
 
 const U = CONFIG.staff.userCoach;
@@ -125,5 +138,32 @@ describe('the user as head coach', () => {
     const l = coachLeague();
     l.mode = 'owner';
     expect(applyUserCoach(l, build())).toMatch(/head coach and GM/);
+  });
+});
+
+describe('skill points earned on the job', () => {
+  it('a season earns points, and a playoff run and the owner goal earn more; spending raises a skill, dearer near the top', () => {
+    const l = testLeague('coach-points');
+    setUserTeam(l, asTeamId(4));
+    applyUserCoach(l, defaultBuild(STAFF));
+    const c = coachOf(l);
+    applyCoachPoints(l, [
+      { text: 'A season on the job', points: 2 },
+      { text: 'Made the playoffs', points: 1 },
+      { text: 'Missed the goal', points: 0 },
+    ]);
+    expect(c.points).toBe(3);
+    expect(c.pointLog.map((e) => e.text)).toEqual(['A season on the job', 'Made the playoffs']);
+    const me = userCoach(l)!;
+    const before = me.lead;
+    expect(spendCoachPoint(l, 'lead')).toBeNull();
+    expect(me.lead).toBe(before + 1);
+    expect(c.points).toBe(3 - skillPointCost(before));
+    me.tactics = CONFIG.staff.userCoach.costAbove;
+    c.points = 1;
+    expect(spendCoachPoint(l, 'tactics')).toMatch(/takes 2/);
+    me.develop = CONFIG.staff.userCoach.max;
+    c.points = 5;
+    expect(spendCoachPoint(l, 'develop')).toMatch(/cap/);
   });
 });

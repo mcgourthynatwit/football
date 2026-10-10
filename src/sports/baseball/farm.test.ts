@@ -2,7 +2,19 @@
 // prospect, user call-ups and send-downs, and the rankings.
 import { describe, expect, it } from 'vitest';
 import { testLeague } from '../../../test/fixtures';
-import { applyCallUp, applySendDown, eta, farmLevel, farmRankings, isProspect, rushedBy, setFarmPriority, topProspects } from '../../engine/club/farm';
+import {
+  applyMinorDeal,
+  minorDealProblem,
+  applyCallUp,
+  applySendDown,
+  eta,
+  farmLevel,
+  farmRankings,
+  isProspect,
+  rushedBy,
+  setFarmPriority,
+  topProspects,
+} from '../../engine/club/farm';
 import { Rng } from '../../engine/core/rng';
 import { setUserTeam } from '../../engine/gen/league';
 import { asTeamId } from '../../engine/ids';
@@ -12,6 +24,8 @@ import { callUp, farmPlayers, rosterLimit, rosterSize, rosterChanged, teamPlayer
 import { rulesOf, sportOf } from '../../engine/sport';
 import type { Player } from '../../engine/types';
 import { farmSeason } from './farm';
+import { askingAav } from '../../engine/offseason/market';
+import { perceivedOverall } from '../../engine/perception';
 import { bbLine } from './types';
 
 const league = () => testLeague('bb-farm', 'You', { sport: 'baseball', priorSeason: false });
@@ -113,5 +127,31 @@ describe('baseball farm', () => {
     expect(young.status).toBe('farm');
     expect(applyCallUp(l, prospect)).toBeNull();
     expect(prospect.status).toBe('active');
+  });
+
+  it('signs a raw free agent to a minor-league deal into the farm, but not a ready one', () => {
+    const l = league();
+    const t = l.teams[1]!;
+    const farm = rulesOf(l).farm!;
+    while (farmPlayers(l, t.id).length >= farm.max) farmPlayers(l, t.id)[0]!.status = 'retired';
+    rosterChanged(l);
+    const fas = Object.values(l.players).filter((p) => p.status === 'fa');
+    const raw = fas.find((p) => !minorDealProblem(l, t.id, p))!;
+    expect(raw).toBeDefined();
+    expect(applyMinorDeal(l, t.id, raw)).toBeNull();
+    expect(raw.status).toBe('farm');
+    expect(raw.teamId).toBe(t.id);
+    const ready = fas.find((p) => p.status === 'fa' && perceivedOverall(l, t.id, p).mean >= farm.ready);
+    if (ready) expect(minorDealProblem(l, t.id, ready)).toMatch(/big-league/);
+  });
+
+  it('an unproven free agent asks far less than a proven one with the same read', () => {
+    const l = league();
+    const p = Object.values(l.players)
+      .filter((x) => x.status === 'fa' && x.experience >= rulesOf(l).proven.years)
+      .sort((a, b) => askingAav(l, b) - askingAav(l, a))[0]!;
+    const vet = askingAav(l, p);
+    const rookie = askingAav(l, { ...p, experience: 0 });
+    expect(rookie).toBeLessThan(vet);
   });
 });

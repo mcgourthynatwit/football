@@ -8,8 +8,9 @@ import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade } from '../components/bits';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { NeedsBar } from '../components/Needs';
+import { applyMinorDeal, minorDealProblem } from '../../engine/club/farm';
 import { Badge, Button, Card, Empty, KV, Modal, PageHeader, Segmented, Select, SortTh, TextInput, useSort } from '../components/ui';
-import { money, ovrEst, pname, posOptions, posOrder, potEst } from '../view';
+import { etaText, money, ovrEst, pname, posOptions, posOrder, potEst } from '../view';
 import { rulesOf } from '../../engine/sport';
 import { teamPlayers } from '../../engine/roster';
 import { capModel, capSpace } from '../../engine/cap';
@@ -156,7 +157,7 @@ function Market() {
     [pos],
   );
   type Row = (typeof fas)[number];
-  const { sorted, sort, onSort } = useSort<Row, 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'ask' | 'prio' | 'suitors'>(
+  const { sorted, sort, onSort } = useSort<Row, 'pos' | 'name' | 'age' | 'ovr' | 'pot' | 'ask' | 'prio' | 'eta' | 'suitors'>(
     fas,
     {
       pos: (r) => posOrder(l)[r.p.pos] * 1000 - r.e.mean,
@@ -166,10 +167,14 @@ function Market() {
       pot: (r) => (r.p.age <= 26 ? potEst(l, r.p).mean : -1),
       ask: (r) => askingAav(l, r.p),
       prio: (r) => priorities(r.p),
+      eta: (r) => {
+        const t = etaText(l, r.p);
+        return t === 'Ready' ? 0 : t === '—' ? 9999 : Number(t.slice(0, 4));
+      },
       suitors: (r) => l.faOffers.filter((o) => o.playerId === r.p.id).length,
     },
     { key: 'ovr', dir: 'desc' },
-    ['pos', 'name', 'age', 'prio'],
+    ['pos', 'name', 'age', 'prio', 'eta'],
   );
   const th = { sort, onSort };
   const inFa = l.phase === 'freeAgency';
@@ -177,6 +182,9 @@ function Market() {
   const committed = l.faOffers.filter((o) => o.teamId === l.userTeamId).reduce((s, o) => s + o.aav, 0);
   const rosterMax = l.phase === 'regular' || l.phase === 'playoffs' ? rulesOf(l).rosterMax : rulesOf(l).offseasonRosterMax;
   const rosterN = teamPlayers(l, team.id).length;
+  const farm = rulesOf(l).farm;
+  const act = useStore((s) => s.act);
+  const notify = useStore((s) => s.notify);
 
   return (
     <div>
@@ -230,6 +238,11 @@ function Market() {
                 <SortTh k="ask" {...th} num className="w-32">
                   Asking
                 </SortTh>
+                {farm && (
+                  <SortTh k="eta" {...th} className="w-24">
+                    ETA
+                  </SortTh>
+                )}
                 <SortTh k="prio" {...th} className="w-36">
                   Priority
                 </SortTh>
@@ -238,7 +251,7 @@ function Market() {
                     Suitors
                   </SortTh>
                 )}
-                <th className="w-36" />
+                <th className={farm ? 'w-72' : 'w-36'} />
               </tr>
             </thead>
             <tbody>
@@ -261,9 +274,24 @@ function Market() {
                     <td className="num">
                       {money(askingAav(l, p))} × {askingYears(p)}
                     </td>
+                    {farm && <td className="tabular text-muted">{p.age <= CONFIG.farm.prospectMaxAge ? etaText(l, p) : ''}</td>}
                     <td className="text-muted">{priorities(p)}</td>
                     {inFa && <td className="num text-muted">{suitors}</td>}
                     <td className="text-right" onClick={(ev) => ev.stopPropagation()}>
+                      {farm && !minorDealProblem(l, team.id, p) && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="mr-1"
+                          title="Sign him at the minimum to your farm: no roster spot, no payroll"
+                          onClick={() => {
+                            const why = act((lg) => applyMinorDeal(lg, lg.userTeamId, lg.players[p.id]!));
+                            if (why !== undefined) notify(why ?? `${p.last} signs a minor-league deal and joins your farm.`);
+                          }}
+                        >
+                          Minor-league deal
+                        </Button>
+                      )}
                       <Button size="sm" variant={mine ? 'secondary' : 'primary'} onClick={() => setOfferFor(p)}>
                         {mine ? `Offered ${money(mine.aav)}` : inFa ? 'Make offer' : 'Sign'}
                       </Button>

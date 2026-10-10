@@ -9,7 +9,9 @@ import { MEDIA } from '../perception';
 import { applyStaffClubScouts } from '../scouts';
 import { computeStandings, rankTeams } from '../season/standings';
 import { rulesOf, sportOf, type PostseasonResult } from '../sport';
-import { moveUserCoach } from '../staff/user-coach';
+import { applyCoachPoints, moveUserCoach } from '../staff/user-coach';
+import { posOverall } from '../ratings';
+import { farmPlayers, teamPlayers } from '../roster';
 import { NO_USER, type Coach, type Game, type League } from '../types';
 import type { Mode } from './mode';
 import type { TeamId } from '../ids';
@@ -58,6 +60,15 @@ export function reviewForOwner(l: League, res: PostseasonResult, wins: number): 
 
 function reviewSeason(l: League, res: PostseasonResult, wins: number, record: string): void {
   const met = reviewForOwner(l, res, wins);
+  // Skill points for the season's work (the development points come after the offseason's growth).
+  const E = CONFIG.staff.userCoach.earn;
+  applyCoachPoints(l, [
+    { text: 'A season on the job', points: E.season },
+    { text: "Met the owner's goal", points: met ? E.goalMet : 0 },
+    { text: 'Made the playoffs', points: res.depth >= 1 ? E.playoffs : 0 },
+    { text: 'Playoff rounds won', points: Math.max(0, res.depth - 1 + (res.champion ? 1 : 0)) * E.perRound },
+    { text: 'Won the title', points: res.champion ? E.title : 0 },
+  ]);
   addNews(l, `Season review: ${record}, ${res.label}. Owner goal (${coachOf(l).goal.text}) ${met ? 'met' : 'missed'}.`, 'career', met ? 'briefcase' : 'alert');
   l.phase = coachOf(l).trust < O.fireThreshold ? 'fired' : 'seasonEnd';
   if (l.phase === 'fired') addNews(l, `You have been fired by the ${l.teams[l.userTeamId]!.name}.`, 'career', 'fired');
@@ -127,6 +138,26 @@ export function startJob(l: League, teamId: TeamId, takeOver: () => void, text: 
   addNews(l, text, 'career', 'handshake');
 }
 
+const youngBefore = new WeakMap<League, Map<number, number>>();
+const youngPlayers = (l: League) => [...teamPlayers(l, l.userTeamId), ...farmPlayers(l, l.userTeamId)].filter((p) => p.age <= CONFIG.staff.userCoach.develop.maxAge);
+
+function noteYoungOveralls(l: League) {
+  youngBefore.set(l, new Map(youngPlayers(l).map((p) => [p.id, posOverall(sportOf(l), p.ratings, p.pos)])));
+}
+
+function awardDevelopment(l: League) {
+  const D = CONFIG.staff.userCoach.develop;
+  const before = youngBefore.get(l);
+  youngBefore.delete(l);
+  if (!before) return;
+  let grew = 0;
+  for (const [id, was] of before) {
+    const p = l.players[id];
+    if (p && p.teamId === l.userTeamId && posOverall(sportOf(l), p.ratings, p.pos) - was >= D.minGain) grew++;
+  }
+  applyCoachPoints(l, [{ text: `${grew} young player${grew === 1 ? '' : 's'} took a step`, points: Math.min(D.max, grew * D.per) }]);
+}
+
 export const coachMode: Mode = {
   id: 'coach',
   controlledPlayerId: () => null,
@@ -137,6 +168,11 @@ export const coachMode: Mode = {
   ticks: {
     // The owner's goal for the season, from the media's preseason ranking (once there is a user club).
     preseason: [{ id: 'owner-goal', order: 50, run: (l) => l.userTeamId !== NO_USER && setOwnerGoal(l) }],
+    // Skill points for the young players who grew under you, read either side of the development pass (order 20).
+    newYear: [
+      { id: 'coach-dev-before', order: 19, run: (l) => l.userTeamId !== NO_USER && noteYoungOveralls(l) },
+      { id: 'coach-dev-points', order: 21, run: (l) => l.userTeamId !== NO_USER && awardDevelopment(l) },
+    ],
   },
   onUserGame: (l, g) => onUserGame(l, g),
   reviewSeason: (l, res, wins, record) => reviewSeason(l, res, wins, record),

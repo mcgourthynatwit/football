@@ -70,6 +70,11 @@ function CoachCard({ l }: { l: League }) {
         <div className="text-[13px] font-medium text-fg">{c.goal.text}</div>
         {c.trust < 30 && <div className="mt-1 text-xs text-bad">Your job is in danger.</div>}
       </div>
+      {c.points > 0 && (
+        <Link to="/staff" className="mt-3 block rounded-md border border-accent px-3 py-2 text-[13px] text-accent transition-colors hover:bg-hover">
+          {c.points} skill point{c.points === 1 ? '' : 's'} to spend on your coach
+        </Link>
+      )}
       <StaffSummary l={l} />
     </Card>
   );

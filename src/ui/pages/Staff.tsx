@@ -20,7 +20,9 @@ import {
   staffRankings,
   teamSchemes,
 } from '../../engine/staff/staff';
-import { applyUserSchemes, canChangeSchemes, userCoach, type CoachBuild } from '../../engine/staff/user-coach';
+import { applyUserSchemes, canChangeSchemes, skillPointCost, spendCoachPoint, userCoach, type CoachBuild } from '../../engine/staff/user-coach';
+import { SKILL_LABEL, SKILLS } from '../../engine/staff/staff';
+import { coachOf } from '../../engine/modes/mode';
 import type { League, Player, Staffer, StaffRole } from '../../engine/types';
 import { useDerived, useLeague, useStore } from '../../store/store';
 import { CoachBuilder } from '../components/CoachBuilder';
@@ -50,11 +52,70 @@ export function StaffPage() {
         actions={me && <SystemsButton l={l} me={me} />}
       />
       <div className="flex flex-col gap-4">
+        {me && <SkillPoints l={l} me={me} />}
         <StaffTable l={l} tid={l.userTeamId} editable />
         <SchemeFitCard l={l} tid={l.userTeamId} />
         <PoolCard l={l} />
       </div>
     </>
+  );
+}
+
+/** Coach mode: the skill points you've earned on the job, and what they buy. */
+function SkillPoints({ l, me }: { l: League; me: Staffer }) {
+  const act = useStore((s) => s.act);
+  const notify = useStore((s) => s.notify);
+  const c = coachOf(l);
+  const U = CONFIG.staff.userCoach;
+  return (
+    <Card
+      title="Your skill points"
+      subtitle={`${c.points} to spend. You earn them each season: a season on the job, meeting the owner's goal, playoff runs and titles, and young players who develop under you.`}
+    >
+      <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
+        <div className="flex flex-col gap-2">
+          {SKILLS.map((k) => {
+            const cost = skillPointCost(me[k]);
+            return (
+              <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
+                <span className="text-muted">{SKILL_LABEL[k]}</span>
+                <span className="flex items-center gap-3">
+                  <span className="w-8 text-right font-medium text-fg tabular">{me[k]}</span>
+                  <Button
+                    size="sm"
+                    disabled={c.points < cost || me[k] >= U.max}
+                    onClick={() => {
+                      const why = act((lg) => spendCoachPoint(lg, k));
+                      if (why) notify(why);
+                    }}
+                  >
+                    +1 · {cost} pt{cost === 1 ? '' : 's'}
+                  </Button>
+                </span>
+              </div>
+            );
+          })}
+          <span className="text-xs text-faint">
+            A point a step up to {U.costAbove}, two beyond it; skills cap at {U.max}.
+          </span>
+        </div>
+        <div className="text-[13px]">
+          <div className="mb-1 text-xs font-medium text-faint">Recently earned</div>
+          {c.pointLog.length === 0 ? (
+            <div className="text-muted">Nothing yet: your first points come at the end of the season.</div>
+          ) : (
+            c.pointLog.map((e, i) => (
+              <div key={i} className="flex justify-between gap-2 text-muted">
+                <span className="truncate">
+                  {e.season} · {e.text}
+                </span>
+                <span className="text-good tabular">+{e.points}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 

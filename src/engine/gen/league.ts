@@ -120,6 +120,8 @@ export function generateLeague(seed: string, coachName = 'You', opts: GenerateOp
       playoffApps: 0,
       seasons: 0,
       teamsCoached: [],
+      points: 0,
+      pointLog: [],
       goal: { text: '', wins: 0, kind: 'wins' },
     },
     games: [],

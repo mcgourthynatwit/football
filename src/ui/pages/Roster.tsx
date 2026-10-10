@@ -8,6 +8,7 @@ import { useLeague, useStore, useDerived } from '../../store/store';
 import { Grade, TeamChip } from '../components/bits';
 import { Badge, Button, Card, IconButton, PageHeader, Select, SortTh, Tabs, cx, useSort } from '../components/ui';
 import { RosterOutlook } from './RosterOutlook';
+import { FarmPage } from './Farm';
 import { TeamShell, useTeamNav } from './TeamPages';
 import { CompareCheck, CompareHeader } from '../components/Compare';
 import { MoodBadge } from '../components/Mood';
@@ -45,10 +46,10 @@ export function Roster() {
   // Under /team/:id the players/outlook split is a route (section tabs); on the user's own Roster page it's local.
   const inTeam = teamId !== undefined;
   const outlookRoute = useLocation().pathname.endsWith('/outlook');
-  const [localTab, setLocalTab] = useState<'players' | 'outlook'>('players');
+  const [localTab, setLocalTab] = useState<'players' | 'outlook' | 'farm'>('players');
   const teamNav = useTeamNav(tid);
   const tab = inTeam ? (outlookRoute ? 'outlook' : 'players') : localTab;
-  const setTab = (t: 'players' | 'outlook') => (inTeam ? teamNav(t === 'outlook' ? 'outlook' : 'roster') : setLocalTab(t));
+  const setTab = (t: 'players' | 'outlook' | 'farm') => (inTeam ? teamNav(t === 'outlook' ? 'outlook' : 'roster') : setLocalTab(t));
   const rows = useDerived(() => {
     const tvs = showTv ? rosterBestTradeValues(l, tid) : null;
     return teamPlayers(l, tid)
@@ -214,11 +215,12 @@ export function Roster() {
           onChange={setTab}
           tabs={[
             { value: 'players', label: 'Players' },
+            ...(rulesOf(l).farm ? [{ value: 'farm' as const, label: 'Farm system' }] : []),
             { value: 'outlook', label: 'Team outlook' },
           ]}
         />
       </div>
-      {body}
+      {tab === 'farm' ? <FarmPage embedded /> : body}
     </div>
   );
 }

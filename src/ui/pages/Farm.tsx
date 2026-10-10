@@ -31,7 +31,8 @@ function NoFarm() {
   );
 }
 
-export function FarmPage() {
+/** The user's farm. `embedded` on the Roster page's Farm tab (no page header of its own). */
+export function FarmPage({ embedded = false }: { embedded?: boolean }) {
   const l = useLeague();
   const act = useStore((s) => s.act);
   const open = useStore((s) => s.openPlayer);
@@ -61,10 +62,14 @@ export function FarmPage() {
   const season = l.season - 1;
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Farm system"
-        description={`${players.length} of ${farm.max} prospects${rank ? ` · farm ranked #${rank.rank} of ${l.teams.length}` : ''} · ${priority.size} of ${farm.priorityMax} playing every day. Levels follow your staff's read; call a prospect up when he's ready, since rushing one costs him development.`}
-      />
+      {embedded ? (
+        <p className="text-[13px] text-muted">{`${players.length} of ${farm.max} prospects${rank ? ` · farm ranked #${rank.rank} of ${l.teams.length}` : ''} · ${priority.size} of ${farm.priorityMax} playing every day. Levels follow your staff's read; call a prospect up when he's ready, since rushing one costs him development.`}</p>
+      ) : (
+        <PageHeader
+          title="Farm system"
+          description={`${players.length} of ${farm.max} prospects${rank ? ` · farm ranked #${rank.rank} of ${l.teams.length}` : ''} · ${priority.size} of ${farm.priorityMax} playing every day. Levels follow your staff's read; call a prospect up when he's ready, since rushing one costs him development.`}
+        />
+      )}
       <Card pad={false}>
         {players.length === 0 ? (
           <Empty>No prospects in the farm. Draftees start here.</Empty>

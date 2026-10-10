@@ -6,6 +6,8 @@ import { CONFIG } from '../config/balance';
 import { Rng } from '../core/rng';
 import { peakAgeOf, perceivedDev } from '../makeup';
 import { infoLevel, MEDIA, perceivedOverall, perceivedPotential } from '../perception';
+import { askingAav, signPlayer } from '../offseason/market';
+import { minSalary } from '../ratings';
 import { callUp, canSendDown, farmPlayers, rosterLimit, rosterSize, sendDown, teamPlayers } from '../roster';
 import { fixDepth } from '../ai/depth';
 import { rulesOf, sportOf } from '../sport';
@@ -162,4 +164,41 @@ export function applySendDown(l: League, p: Player): string | null {
   sendDown(l, p);
   fixDepth(l, l.teams[p.teamId]!);
   return null;
+}
+
+/** Why a free agent won't sign a minor-league deal with the club now, or null if he will: the club has a farm with
+ * room, its read has him short of ready, and he isn't asking much more than the minimum. */
+export function minorDealProblem(l: League, teamId: TeamId, p: Player): string | null {
+  const farm = rulesOf(l).farm;
+  if (!farm) return 'This league has no farm system.';
+  if (p.status !== 'fa') return "He isn't a free agent.";
+  if (farmPlayers(l, teamId).length >= farm.max) return `The farm is full (${farm.max}).`;
+  if (perceivedOverall(l, teamId, p).mean >= farm.ready) return 'He reads as big-league ready; he wants a big-league deal.';
+  if (askingAav(l, p) > minSalary(l, p.experience) * F.minorDealAsk) return 'He wants a big-league deal.';
+  return null;
+}
+
+/** Sign a free agent to a minor-league deal: the minimum, into the farm (no roster spot, no payroll). */
+export function applyMinorDeal(l: League, teamId: TeamId, p: Player): string | null {
+  const why = minorDealProblem(l, teamId, p);
+  if (why) return why;
+  signPlayer(l, p, teamId, minSalary(l, p.experience), rulesOf(l).rookieYears);
+  sendDown(l, p);
+  return null;
+}
+
+/** An AI club fills open farm spots with the free agents its read likes best. */
+export function aiFillFarm(l: League, team: Team): void {
+  const farm = rulesOf(l).farm;
+  if (!farm) return;
+  const room = farm.max - farmPlayers(l, team.id).length;
+  if (room <= 0) return;
+  Object.values(l.players)
+    .filter((p) => p.status === 'fa' && p.age <= F.prospectMaxAge)
+    .map((p) => ({ p, pot: perceivedPotential(l, team.id, p).mean }))
+    .filter((x) => x.pot >= F.minorDealMinPot)
+    .sort((a, b) => b.pot - a.pot || a.p.id - b.p.id)
+    .filter((x) => !minorDealProblem(l, team.id, x.p))
+    .slice(0, room)
+    .forEach((x) => applyMinorDeal(l, team.id, x.p));
 }

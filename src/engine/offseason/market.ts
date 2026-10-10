@@ -23,8 +23,12 @@ export function askingAav(league: League, p: Player): number {
   const pot = p.age <= M.askUpsideMaxAge ? perceivedPotential(league, MEDIA, p).mean : e;
   const eff = e + Math.max(0, pot - e) * M.askUpside;
   let v = marketValue(league, eff, p.pos, p.age, p.experience);
+  // Without a track record he can't command his rating's price (rules.proven).
+  const P = rulesOf(league).proven;
+  const min = minSalary(league, p.experience);
+  v = min + (v - min) * (P.floor + (1 - P.floor) * Math.min(1, p.experience / P.years));
   if (p.morale < M.unhappyAskMorale) v *= M.unhappyAskMult;
-  return Math.max(minSalary(league, p.experience), Math.round(v / M.askRound) * M.askRound);
+  return Math.max(min, Math.round(v / M.askRound) * M.askRound);
 }
 
 export function askingYears(p: Player): number {

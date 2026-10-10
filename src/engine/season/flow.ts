@@ -21,7 +21,7 @@ import { progressPlayer, retirementChance } from '../offseason/progression';
 import { clearPerceptionCache, perceivedOverall } from '../perception';
 import { minSalary, posOverall } from '../ratings';
 import { activeRosterCount, farmPlayers, releasePlayer, retirePlayer, rosterChanged, teamPlayers } from '../roster';
-import { applyFarmSeason, farmLevel, levelName, rushedBy } from '../club/farm';
+import { aiFillFarm, applyFarmSeason, farmLevel, levelName, rushedBy } from '../club/farm';
 import { applyAutoScout, applyRecordScoutReads } from '../scouting';
 import { applyScoutYear } from '../scouts';
 import { boxLines, indexed, type MatchResult, rulesOf, type Sport, sportOf } from '../sport';
@@ -598,6 +598,7 @@ export function applyCutDown(l: League, t: League['teams'][number]) {
   if (rulesOf(l).farm) aiPromoteFarm(l, t);
   aiTrimRoster(l, t, rulesOf(l).rosterMax);
   aiTrimFarm(l, t);
+  aiFillFarm(l, t);
   const cuts = aiCapCleanup(l, t);
   if (cuts.some((p) => posOverall(sportOf(l), p.ratings, p.pos) >= OFF.notableCutOvr))
     news(

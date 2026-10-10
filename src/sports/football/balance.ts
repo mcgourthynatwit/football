@@ -25,6 +25,7 @@ export const FB = {
     faPoolSize: 90, // unsigned veterans at generation
     initialSlotMax: 256, // latest draft slot a generated young player's rookie deal is priced at
     goalWins: { high: 8, low: 5 }, // of 17
+    proven: { years: 2, floor: 0.6 }, // most unproven players are on rookie deals anyway
     farm: null, // practice squads aren't modeled
     control: null, // rookie deals, then free agency
     venue: {

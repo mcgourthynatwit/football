@@ -58,7 +58,10 @@ export interface LeagueRules {
   rookieYears: number; // length of a rookie deal
   faPoolSize: number; // unsigned veterans at generation
   initialSlotMax: number; // latest draft slot a generated young player's rookie deal is priced at
-  goalWins: { high: number; low: number }; // an owner's win targets for mid and weak clubs
+  goalWins: { high: number; low: number };
+  /** The market pays for a track record: a player with no big-league seasons asks `floor` of what his rating is worth
+   * above the minimum, rising to all of it after `years` seasons. */
+  proven: { years: number; floor: number }; // an owner's win targets for mid and weak clubs
   /** The farm system: prospects a club controls off the active roster, placed in levels by their club's read and
    * developed without the user managing games. Null: the sport has no farm. */
   farm: {
